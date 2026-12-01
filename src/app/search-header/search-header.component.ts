@@ -4,9 +4,10 @@ import { CnouLegAPIService } from '../cnou-leg-api.service';
 import { Router } from '@angular/router';
 
 @Component({
-  selector: 'app-search-header',
-  templateUrl: './search-header.component.html',
-  styleUrl: './search-header.component.scss'
+    selector: 'app-search-header',
+    templateUrl: './search-header.component.html',
+    styleUrl: './search-header.component.scss',
+    standalone: false
 })
 export class SearchHeaderComponent {
   @ViewChild('themeIcon') themeIcon!: ElementRef<HTMLElement>;

@@ -5,12 +5,13 @@ import { CnouLegAPIService, Users } from '../cnou-leg-api.service';
 import KeenSlider, { KeenSliderInstance } from 'keen-slider';
 
 @Component({
-  selector: 'app-video-slider',
-  templateUrl: './video-slider.component.html',
-  styleUrls: [
-    './video-slider.component.scss',
-    '../../../node_modules/keen-slider/keen-slider.min.css',
-  ],
+    selector: 'app-video-slider',
+    templateUrl: './video-slider.component.html',
+    styleUrls: [
+        './video-slider.component.scss',
+        '../../../node_modules/keen-slider/keen-slider.min.css',
+    ],
+    standalone: false
 })
 export class VideoSliderComponent {
   public videosPath: string[] = [];

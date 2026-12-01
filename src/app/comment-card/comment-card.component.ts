@@ -17,9 +17,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
 
 @Component({
-  selector: 'app-comment-card',
-  templateUrl: './comment-card.component.html',
-  styleUrl: './comment-card.component.scss',
+    selector: 'app-comment-card',
+    templateUrl: './comment-card.component.html',
+    styleUrl: './comment-card.component.scss',
+    standalone: false
 })
 export class CommentCardComponent implements OnInit {
   @Input() data!: Comment;

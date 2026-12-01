@@ -14,9 +14,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipboard/snack-bar-copied-to-clipboard.component';
 
 @Component({
-  selector: 'app-user',
-  templateUrl: './user.component.html',
-  styleUrl: './user.component.scss',
+    selector: 'app-user',
+    templateUrl: './user.component.html',
+    styleUrl: './user.component.scss',
+    standalone: false
 })
 export class UserComponent {
   @ViewChild('usernameRef') usernameRef!: ElementRef<HTMLInputElement>;

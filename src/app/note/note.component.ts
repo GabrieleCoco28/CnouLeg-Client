@@ -21,19 +21,20 @@ import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
 
 @Component({
-  selector: 'app-note',
-  templateUrl: './note.component.html',
-  styleUrls: [
-    './note.component.scss',
-    '../../../node_modules/keen-slider/keen-slider.min.css',
-  ],
+    selector: 'app-note',
+    templateUrl: './note.component.html',
+    styleUrls: [
+        './note.component.scss',
+        '../../../node_modules/keen-slider/keen-slider.min.css',
+    ],
+    standalone: false
 })
 export class NoteComponent implements OnInit {
   @ViewChild('markdown') markdownElement!: ElementRef<HTMLElement>;
   readonly copyComponent = CopyButtonComponent;
   public noteInfo: Note = {} as Note;
-  public mermaidOptions: MermaidAPI.Config = {
-    theme: MermaidAPI.Theme.Dark,
+  public mermaidOptions: MermaidAPI.MermaidConfig = {
+    theme: 'dark',
   };
   public readyCalls = 0;
 

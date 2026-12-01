@@ -7,9 +7,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { FilterDialogComponent, FilterDialogData } from '../filter-dialog/filter-dialog.component';
 
 @Component({
-  selector: 'app-search',
-  templateUrl: './search.component.html',
-  styleUrl: './search.component.scss',
+    selector: 'app-search',
+    templateUrl: './search.component.html',
+    styleUrl: './search.component.scss',
+    standalone: false
 })
 export class SearchComponent {
   @ViewChild("search") searchBar!: ElementRef<HTMLInputElement>;

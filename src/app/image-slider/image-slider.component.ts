@@ -11,12 +11,13 @@ import { StaticVariables } from '../static-variables';
 import { CnouLegAPIService } from '../cnou-leg-api.service';
 
 @Component({
-  selector: 'app-image-slider',
-  templateUrl: './image-slider.component.html',
-  styleUrls: [
-    './image-slider.component.scss',
-    '../../../node_modules/keen-slider/keen-slider.min.css',
-  ],
+    selector: 'app-image-slider',
+    templateUrl: './image-slider.component.html',
+    styleUrls: [
+        './image-slider.component.scss',
+        '../../../node_modules/keen-slider/keen-slider.min.css',
+    ],
+    standalone: false
 })
 export class ImageSliderComponent {
   @ViewChild('imageSliderRef') imageSliderRef!: ElementRef<HTMLElement>;

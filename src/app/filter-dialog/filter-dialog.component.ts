@@ -14,9 +14,10 @@ export interface FilterDialogData {
 }
 
 @Component({
-  selector: 'app-filter-dialog',
-  templateUrl: './filter-dialog.component.html',
-  styleUrl: './filter-dialog.component.scss'
+    selector: 'app-filter-dialog',
+    templateUrl: './filter-dialog.component.html',
+    styleUrl: './filter-dialog.component.scss',
+    standalone: false
 })
 export class FilterDialogComponent {
   public tags: string[] = [];
