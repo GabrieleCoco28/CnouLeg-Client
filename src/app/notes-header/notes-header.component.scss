@@ -1,0 +1,15 @@
+.spacer {
+    flex: 1 1 auto;
+}
+
+mat-toolbar {
+    padding: 0;
+}
+
+.toolbar-avatar {
+    display: none;
+    background-image: url('../../assets/default.svg');
+    background-size: cover;
+    margin-bottom: 0 !important;
+    margin-left: 8px;
+}

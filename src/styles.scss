@@ -1,0 +1,213 @@
+@use '@angular/material' as mat;
+@use '@angular/material-experimental' as matx;
+
+@import url(~fullpage.js/dist/fullpage.min.css);
+
+@include mat.core();
+
+$light-theme: matx.define-theme((color: (theme-type: light,
+primary: matx.$m3-azure-palette ),
+density: (scale: -1)));
+
+$dark-theme: matx.define-theme((color: (theme-type: dark,
+primary: matx.$m3-azure-palette ),
+density: (scale: -1)));
+
+$my-primary: mat.define-palette(mat.$indigo-palette, 500);
+$my-accent: mat.define-palette(mat.$pink-palette, A200, A100, A400);
+$my-theme: mat.define-light-theme((
+ color: (
+   primary: $my-primary,
+   accent: $my-accent,
+ ),
+ typography: mat.define-typography-config(),
+ density: 0,
+));
+@include mat.core-theme($my-theme);
+
+.light-theme {
+  @include mat.all-component-themes($light-theme);
+  @include matx.color-variants-back-compat($light-theme);
+}
+
+.dark-theme {
+  @include mat.all-component-themes($dark-theme);
+  @include matx.color-variants-back-compat($dark-theme);
+}
+
+* {
+  -webkit-tap-highlight-color: rgba(255, 255, 255, 0) !important;
+  -webkit-focus-ring-color: rgba(255, 255, 255, 0) !important;
+
+  --cropper-outline-color: #1a1b1f !important;
+  --cropper-overlay-color	: #1a1b1f !important;
+
+  outline: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body.light-theme {
+  margin: 0;
+  padding: 0;
+  font-family: "Varela Round";
+  background-color: #fdfbff;
+  color: #1a1b1f;
+
+  mat-card {
+    box-shadow: 0 2px 1px -1px rgba(0, 0, 0, 0.2),
+      0 1px 1px 0 rgba(0, 0, 0, 0.2),
+      0 1px 3px 0 rgba(0, 0, 0, 0.2) !important;
+    transition: box-shadow 0.5s;
+    word-wrap: break-word;
+  }
+
+  mat-card.hover:hover {
+    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.2),
+      0 1px 4px 0 rgba(0, 0, 0, 0.2),
+      0 1px 6px 0 rgba(0, 0, 0, 0.2) !important;
+  }
+
+  #searchQueryInput {
+    border: 1px solid black;
+    color: #1a1b1f;
+  }
+  
+  #searchQuerySubmit {
+    border: 1px solid black;
+    color: #1a1b1f;
+    background-color: #e7e7e7;
+  }
+
+  .content-icon {
+    background-color: #eeedf1;
+    transition: box-shadow 0.3s;
+
+    &:hover {
+      cursor: pointer;
+      border-color: #111;
+      box-shadow: 5px 5px 10px 0 #c0bec5;
+    }
+  }
+
+  .add-icon {
+    background-color: #d0c7eb;
+    transition: box-shadow 0.3s;
+
+    &:hover {
+      cursor: pointer;
+      border-color: #111;
+      box-shadow: 5px 5px 10px 0 #c0bec5;
+    }
+  }
+  
+  markdown table {
+    border: 1px solid rgb(36, 34, 35);
+  }
+
+  markdown th {
+    border: 1px solid rgb(36, 34, 35);
+  }
+
+  markdown td {
+    border: 1px solid rgb(36, 34, 35);
+  }
+
+  blockquote {
+    border-left: 3px solid rgba(0,0,0,0.21);
+    padding-left: 12px;
+    color: rgba(0,0,0,0.54);
+  }
+}
+
+body.dark-theme {
+  margin: 0;
+  padding: 0;
+  font-family: "Varela Round";
+  background-color: #1a1b1f;
+  color: gainsboro;
+
+  mat-card {
+    box-shadow: 0 2px 1px -1px rgba(0, 0, 0, 1),
+      0 1px 1px 0 rgba(0, 0, 0, 1),
+      0 1px 3px 0 rgba(0, 0, 0, 1) !important;
+    transition: box-shadow 0.5s;
+    word-wrap: break-word;
+  }
+
+  mat-card.hover:hover {
+    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 1),
+      0 1px 4px 0 rgba(0, 0, 0, 1),
+      0 1px 6px 0 rgba(0, 0, 0, 1) !important;
+  }
+
+  #searchQueryInput {
+    border: 1px solid gray;
+    color: gainsboro;
+  }
+  
+  #searchQuerySubmit {
+    border: 1px solid gray;
+    color: gainsboro;
+    background-color: #3d3d3d;
+  }
+
+  .content-icon {
+    background-color: #9178db;
+    transition: box-shadow 0.3s;
+
+    &:hover {
+      cursor: pointer;
+      border-color: #111;
+      box-shadow: 5px 5px 10px 0 black;
+    }
+  }
+
+  .add-icon {
+    background-color: #cdc4e7;
+    transition: box-shadow 0.3s;
+
+    &:hover {
+      cursor: pointer;
+      border-color: #111;
+      box-shadow: 5px 5px 10px 0 black;
+    }
+  }
+
+  markdown table {
+    border: 1px solid gainsboro;
+  }
+
+  markdown th {
+    border: 1px solid gainsboro;
+  }
+
+  markdown td {
+    border: 1px solid gainsboro;
+  }
+
+  blockquote {
+    border-left: 3px solid rgba(255,255,255,0.21);
+    padding-left: 12px;
+    color: rgba(255,255,255,0.54);
+  }
+}
+
+body.light-theme img {
+  filter: brightness(100%);
+}
+
+body.dark-theme img {
+  filter: brightness(90%);
+}
+
+.filled {
+  font-variation-settings:
+    'FILL' 1,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24
+}
