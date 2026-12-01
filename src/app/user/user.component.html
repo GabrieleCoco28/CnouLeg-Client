@@ -115,7 +115,7 @@
                       @if (!isEditMode) {
                         <div style="margin-bottom: 16px;">
                           <mat-icon class="material-symbols-rounded icon">cake</mat-icon>
-                          {{translator.labels.birthDate[translator.getLanguage()]}}: {{$safeNavigationMigration(userInfo?.birthdate) | date:"dd/MM/YYYY"}}
+                          {{translator.labels.birthDate[translator.getLanguage()]}}: {{$safeNavigationMigration(userInfo?.birthdate) | date:"dd/MM/yyyy"}}
                         </div>
                       }
                       <div [hidden]="!isEditMode">
@@ -211,7 +211,7 @@
                                                 onerror="this.onerror=null;this.src='../../assets/default.svg'"></div>
                                                 <mat-card-subtitle style="opacity: 90%;">{{translator.labels.by[translator.getLanguage()]}} {{userInfo?.username}} •
                                                   {{note.data_last_modified|
-                                                date:"dd/MM/YYYY"}}</mat-card-subtitle>
+                                                date:"dd/MM/yyyy"}}</mat-card-subtitle>
                                               </mat-card-header>
                                               <div style="z-index: 10; position: absolute; right: 8px; top: 8px;">
                                                 @if (isCurrentUser) {
