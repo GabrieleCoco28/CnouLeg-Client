@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { StaticVariables } from '../static-variables';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CnouLegAPIService, Users } from '../cnou-leg-api.service';
@@ -11,6 +11,7 @@ import KeenSlider, { KeenSliderInstance } from 'keen-slider';
         './video-slider.component.scss',
         '../../../node_modules/keen-slider/keen-slider.min.css',
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class VideoSliderComponent {

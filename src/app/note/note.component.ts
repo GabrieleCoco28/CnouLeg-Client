@@ -4,6 +4,7 @@ import {
   ElementRef,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
 import { MermaidAPI } from 'ngx-markdown';
@@ -27,6 +28,7 @@ import { AccessDialogComponent } from '../access-dialog/access-dialog.component'
         './note.component.scss',
         '../../../node_modules/keen-slider/keen-slider.min.css',
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class NoteComponent implements OnInit {

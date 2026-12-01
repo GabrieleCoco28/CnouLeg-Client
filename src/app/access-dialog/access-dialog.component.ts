@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { TranslatorService } from '../translator.service';
 import { MatDialog } from '@angular/material/dialog';
 
@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
     selector: 'app-access-dialog',
     templateUrl: './access-dialog.component.html',
     styleUrl: './access-dialog.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AccessDialogComponent {

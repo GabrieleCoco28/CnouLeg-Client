@@ -3,13 +3,13 @@ import { RouterModule } from '@angular/router';
 import { BrowserModule } from '@angular/platform-browser';
 import { provideMarkdown } from 'ngx-markdown';
 import { MarkdownModule } from 'ngx-markdown';
-import { ImageCropperModule } from 'ngx-image-cropper';
+import { ImageCropperComponent } from 'ngx-image-cropper';
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 
 import { CopyButtonComponent } from './copy-button/copy-button.component';
@@ -102,7 +102,8 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         FilterDialogComponent
     ],
     bootstrap: [AppComponent],
-    schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [BrowserModule,
+    schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [
+        BrowserModule,
         AppRoutingModule,
         MarkdownModule.forRoot(),
         MarkdownModule.forRoot({ loader: HttpClient }),
@@ -135,7 +136,7 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         MatDialogContent,
         MatDialogTitle,
         MatMenuModule,
-        ImageCropperModule,
+        ImageCropperComponent,
         FormsModule,
         MatButtonToggleModule], providers: [
         provideMarkdown(),
@@ -157,6 +158,6 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
             provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
             useValue: { subscriptSizing: 'dynamic' },
         },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
     ] })
 export class AppModule {}

@@ -4,6 +4,7 @@ import {
   HostListener,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import KeenSlider, { KeenSliderInstance } from 'keen-slider';
@@ -17,6 +18,7 @@ import { CnouLegAPIService } from '../cnou-leg-api.service';
         './image-slider.component.scss',
         '../../../node_modules/keen-slider/keen-slider.min.css',
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ImageSliderComponent {

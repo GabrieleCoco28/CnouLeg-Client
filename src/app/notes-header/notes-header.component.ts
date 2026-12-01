@@ -1,4 +1,4 @@
-import { Component, ElementRef, Input, ViewChild } from '@angular/core';
+import { Component, ElementRef, Input, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { CnouLegAPIService, Note } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
 import { Router } from '@angular/router';
@@ -9,6 +9,7 @@ import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipb
     selector: 'app-notes-header',
     templateUrl: './notes-header.component.html',
     styleUrl: './notes-header.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class NotesHeaderComponent {
