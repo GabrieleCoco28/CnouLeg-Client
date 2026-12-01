@@ -1,9 +1,10 @@
 import { Component, ElementRef, ViewChild } from '@angular/core';
 
 @Component({
-  selector: 'app-login-register-header',
-  templateUrl: './login-register-header.component.html',
-  styleUrl: './login-register-header.component.scss'
+    selector: 'app-login-register-header',
+    templateUrl: './login-register-header.component.html',
+    styleUrl: './login-register-header.component.scss',
+    standalone: false
 })
 export class LoginRegisterHeaderComponent {
   @ViewChild('themeIcon', {read: ElementRef}) themeIcon!: ElementRef<HTMLElement>;

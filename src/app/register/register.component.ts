@@ -12,9 +12,10 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { MatStepper } from '@angular/material/stepper';
 
 @Component({
-  selector: 'app-register',
-  templateUrl: './register.component.html',
-  styleUrl: './register.component.scss',
+    selector: 'app-register',
+    templateUrl: './register.component.html',
+    styleUrl: './register.component.scss',
+    standalone: false
 })
 export class RegisterComponent {
   @ViewChild('usernameRef') usernameRef!: ElementRef<HTMLInputElement>;

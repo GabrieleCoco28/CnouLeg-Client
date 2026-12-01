@@ -20,6 +20,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
   selector: 'app-markdown-editor',
   templateUrl: './markdown-editor.component.html',
   styleUrl: './markdown-editor.component.scss',
+  standalone: false
 })
 export class MarkdownEditorComponent {
   @ViewChild('titleRef') titleRef!: ElementRef<HTMLInputElement>;
@@ -70,8 +71,8 @@ export class MarkdownEditorComponent {
 
   public announcer = inject(LiveAnnouncer);
 
-  public mermaidOptions: MermaidAPI.Config = {
-    theme: MermaidAPI.Theme.Dark,
+  public mermaidOptions: MermaidAPI.MermaidConfig = {
+    theme: 'dark',
   };
 
   public loadedImages: any[] = [];
@@ -104,11 +105,11 @@ export class MarkdownEditorComponent {
     setTimeout(() => {
       this.route.params.subscribe((params) => {
         this.parameters = params;
-        if(params['id']) {
+        if (params['id']) {
           cnoulegAPIService.getArticleByID(params['id']).subscribe({
             next: (note) => {
               this.cnoulegAPIService.auth().subscribe((v) => {
-                if(note.author_id === v.id) {
+                if (note.author_id === v.id) {
                   this.titleRef.nativeElement.value = note.title;
                   this.titleControl.setValue(note.title);
                   this.subjectValue = note.subject;
@@ -119,10 +120,10 @@ export class MarkdownEditorComponent {
                   this.markdownRef.nativeElement.value = note.markdown;
                   this.markdownControl.setValue(note.markdown);
                   this.markdownRef.nativeElement.dispatchEvent(new Event('change'))
-                  for(let i = 0; i < note.tags.length; i++) {
+                  for (let i = 0; i < note.tags.length; i++) {
                     this.tags.push(note.tags[i]);
                   }
-                }else {
+                } else {
                   router.navigateByUrl("/editor");
                 }
               })
@@ -134,7 +135,7 @@ export class MarkdownEditorComponent {
   }
 
   public add(event: MatChipInputEvent): void {
-    if(this.tags.length >= 5) return;
+    if (this.tags.length >= 5) return;
     const value = (event.value || '').trim();
     if (value && !this.tags.includes(value)) {
       this.tags.push(value);
@@ -372,8 +373,8 @@ export class MarkdownEditorComponent {
 
     setTimeout(() => {
       this.markdownRef.nativeElement.focus();
-      for(let i = positions[0] + (chars.length * positions.length); i < this.markdownRef.nativeElement.value.length; i++) {
-        if(this.markdownRef.nativeElement.value.charAt(i) === '\n' || i === this.markdownRef.nativeElement.value.length - 1) {
+      for (let i = positions[0] + (chars.length * positions.length); i < this.markdownRef.nativeElement.value.length; i++) {
+        if (this.markdownRef.nativeElement.value.charAt(i) === '\n' || i === this.markdownRef.nativeElement.value.length - 1) {
           const typeOfChar = (i === this.markdownRef.nativeElement.value.length - 1 ? 1 : 0)
           this.mdSelection.start = i + typeOfChar;
           this.mdSelection.end = i + typeOfChar;
@@ -544,18 +545,18 @@ export class MarkdownEditorComponent {
 
   uploadNote() {
 
-    
+
     this.titleRef.nativeElement.focus();
     this.titleRef.nativeElement.blur();
     this.descriptionRef.nativeElement.focus();
     this.descriptionRef.nativeElement.blur();
     this.markdownRef.nativeElement.focus();
     this.markdownRef.nativeElement.blur();
-    
+
     this.updateTitleErrorMessage();
     this.updateDescriptionErrorMessage();
     this.updateMarkdownErrorMessage();
-    
+
     if (
       this.markdownRef.nativeElement.value.trim().length < 100 ||
       this.descriptionRef.nativeElement.value.trim().length <= 0 ||
@@ -567,7 +568,7 @@ export class MarkdownEditorComponent {
       return;
     }
     this.spinner.show();
-    if(this.parameters['id']) {
+    if (this.parameters['id']) {
       this.cnoulegAPIService.auth().subscribe({
         next: () => {
           this.cnoulegAPIService
@@ -652,10 +653,10 @@ export class MarkdownEditorComponent {
   }
 
   checkMinMarkdownChars() {
-    if(this.markdownRef.nativeElement.value.trim().length < 100 && this.markdownRef.nativeElement.value.trim().length > 0)
-      this.markdownControl.setErrors({notEnough: true})
+    if (this.markdownRef.nativeElement.value.trim().length < 100 && this.markdownRef.nativeElement.value.trim().length > 0)
+      this.markdownControl.setErrors({ notEnough: true })
     else {
-      this.markdownControl.setErrors({notEnough: null})
+      this.markdownControl.setErrors({ notEnough: null })
       this.markdownControl.updateValueAndValidity();
     }
   }

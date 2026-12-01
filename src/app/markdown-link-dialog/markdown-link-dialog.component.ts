@@ -9,9 +9,10 @@ export interface LinkDialogData {
 }
 
 @Component({
-  selector: 'app-markdown-link-dialog',
-  templateUrl: './markdown-link-dialog.component.html',
-  styleUrl: './markdown-link-dialog.component.scss'
+    selector: 'app-markdown-link-dialog',
+    templateUrl: './markdown-link-dialog.component.html',
+    styleUrl: './markdown-link-dialog.component.scss',
+    standalone: false
 })
 export class MarkdownLinkDialogComponent {
   constructor(
