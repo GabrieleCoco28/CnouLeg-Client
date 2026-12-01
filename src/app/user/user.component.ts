@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CnouLegAPIService, Note, User } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
@@ -17,6 +17,7 @@ import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipb
     selector: 'app-user',
     templateUrl: './user.component.html',
     styleUrl: './user.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserComponent {

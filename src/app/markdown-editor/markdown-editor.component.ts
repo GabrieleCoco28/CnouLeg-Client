@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { TranslatorService } from '../translator.service';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { COMMA, ENTER, L, TAB } from '@angular/cdk/keycodes';
@@ -20,6 +20,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
   selector: 'app-markdown-editor',
   templateUrl: './markdown-editor.component.html',
   styleUrl: './markdown-editor.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class MarkdownEditorComponent {

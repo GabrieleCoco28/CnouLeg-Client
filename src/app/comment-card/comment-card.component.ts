@@ -5,6 +5,7 @@ import {
   Input,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   CnouLegAPIService,
@@ -20,6 +21,7 @@ import { AccessDialogComponent } from '../access-dialog/access-dialog.component'
     selector: 'app-comment-card',
     templateUrl: './comment-card.component.html',
     styleUrl: './comment-card.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CommentCardComponent implements OnInit {

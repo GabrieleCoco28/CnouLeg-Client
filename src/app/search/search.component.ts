@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { CnouLegAPIService, Note, User, Users } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
 import { StaticVariables } from '../static-variables';
@@ -10,6 +10,7 @@ import { FilterDialogComponent, FilterDialogData } from '../filter-dialog/filter
     selector: 'app-search',
     templateUrl: './search.component.html',
     styleUrl: './search.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SearchComponent {

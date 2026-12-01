@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { TranslatorService } from '../translator.service';
 import { CnouLegAPIService } from '../cnou-leg-api.service';
 import { Router } from '@angular/router';
@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
     selector: 'app-search-header',
     templateUrl: './search-header.component.html',
     styleUrl: './search-header.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SearchHeaderComponent {

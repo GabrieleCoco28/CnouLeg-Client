@@ -1,4 +1,4 @@
-import { Component, Inject, inject } from '@angular/core';
+import { Component, Inject, inject, ChangeDetectionStrategy } from '@angular/core';
 import { SearchComponent } from '../search/search.component';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TranslatorService } from '../translator.service';
@@ -17,6 +17,7 @@ export interface FilterDialogData {
     selector: 'app-filter-dialog',
     templateUrl: './filter-dialog.component.html',
     styleUrl: './filter-dialog.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FilterDialogComponent {

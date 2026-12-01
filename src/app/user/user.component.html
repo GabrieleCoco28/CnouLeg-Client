@@ -71,7 +71,7 @@
             <br>
               <mat-form-field appearance="outline" style="width: min(320px, 100%);">
                 <mat-label>Username</mat-label>
-                <input matInput maxlength="30" [value]="userInfo?.username" required #usernameRef>
+                <input matInput maxlength="30" [value]="$safeNavigationMigration(userInfo?.username)" required #usernameRef>
               </mat-form-field>
             </div>
           }
@@ -98,7 +98,7 @@
                     <mat-card-content>
                       <mat-form-field appearance="outline" style="width: 100%;">
                         <mat-label>Bio</mat-label>
-                        <textarea matInput rows="5" maxlength="500" style="resize: none;" [value]="userInfo?.bio"
+                        <textarea matInput rows="5" maxlength="500" style="resize: none;" [value]="$safeNavigationMigration(userInfo?.bio)"
                           oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"'
                         #bioRef></textarea>
                       </mat-form-field>
@@ -115,7 +115,7 @@
                       @if (!isEditMode) {
                         <div style="margin-bottom: 16px;">
                           <mat-icon class="material-symbols-rounded icon">cake</mat-icon>
-                          {{translator.labels.birthDate[translator.getLanguage()]}}: {{userInfo?.birthdate | date:"dd/MM/YYYY"}}
+                          {{translator.labels.birthDate[translator.getLanguage()]}}: {{$safeNavigationMigration(userInfo?.birthdate) | date:"dd/MM/YYYY"}}
                         </div>
                       }
                       <div [hidden]="!isEditMode">
@@ -125,7 +125,7 @@
                           <mat-label
                           [for]="datepicker">{{this.translator.labels.birthDate[this.translator.getLanguage()]}}</mat-label>
                           <input matInput [matDatepicker]="datepicker" readonly required #birthRef (click)="datepicker.open()"
-                            [value]="userInfo?.birthdate">
+                            [value]="$safeNavigationMigration(userInfo?.birthdate)">
                           <mat-datepicker-toggle matIconSuffix [for]="datepicker"></mat-datepicker-toggle>
                           <mat-datepicker #datepicker (closed)="datepicker.restoreFocus"></mat-datepicker>
                         </mat-form-field>
@@ -169,7 +169,7 @@
                               <br>
                                 <mat-form-field appearance="outline" style="width: min(256px, 100%);">
                                   <mat-label>{{this.translator.labels.role[this.translator.getLanguage()]}}</mat-label>
-                                  <mat-select #roleRef (valueChange)="setRole($event)" [value]="userInfo?.role">
+                                  <mat-select #roleRef (valueChange)="setRole($event)" [value]="$safeNavigationMigration(userInfo?.role)">
                                     <mat-option
                                     value="teacher">{{this.translator.labels.teacher[this.translator.getLanguage()]}}</mat-option>
                                     <mat-option
@@ -182,7 +182,7 @@
                                   <br>
                                     <mat-form-field appearance="outline" style="width: min(256px, 100%);">
                                       <mat-label>{{this.translator.labels.subject[this.translator.getLanguage()]}}</mat-label>
-                                      <input matInput #subjectRef maxlength="40" [value]="userInfo?.subject">
+                                      <input matInput #subjectRef maxlength="40" [value]="$safeNavigationMigration(userInfo?.subject)">
                                     </mat-form-field>
                                     <br>
                                       <label>{{subjectRef.value.trim().length}}/{{subjectRef.maxLength}}</label>
@@ -190,7 +190,7 @@
                                         <br>
                                           <mat-form-field appearance="outline" style="width: min(256px, 100%);">
                                             <mat-label>{{this.translator.labels.school[this.translator.getLanguage()]}}</mat-label>
-                                            <input matInput #schoolRef maxlength="40" [value]="userInfo?.school">
+                                            <input matInput #schoolRef maxlength="40" [value]="$safeNavigationMigration(userInfo?.school)">
                                           </mat-form-field>
                                           <br>
                                             <label>{{schoolRef.value.trim().length}}/{{schoolRef.maxLength}}</label>
