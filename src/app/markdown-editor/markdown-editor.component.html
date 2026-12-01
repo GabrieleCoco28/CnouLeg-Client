@@ -175,7 +175,7 @@
                                     <br>
                                       <label>{{markdownRef.value.trim().length}}</label>
                                       <markdown mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard
-                                        [disableSanitizer]="false" [clipboardButtonComponent]="copyComponent" [data]="markdownRef.value ? markdownRef.value : ''"
+                                        [disableSanitizer]="true" [clipboardButtonComponent]="copyComponent" [data]="markdownRef.value ? markdownRef.value : ''"
                                         class="md">
                                       </markdown>
                                     </mat-card-content>

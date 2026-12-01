@@ -29,7 +29,7 @@
             [routerLink]="'/user/' + note.author_id">{{translator.labels.by[translator.getLanguage()]}}
             {{note.author_name}} •
             {{note.data_last_modified|
-          date:"dd/MM/YYYY"}}</mat-card-subtitle>
+          date:"dd/MM/yyyy"}}</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content [routerLink]="'note/' + note._id" [class]="'_id' + note._id"
           (click)="saveElementID(note._id)">

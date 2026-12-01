@@ -2,7 +2,7 @@
   <mat-card-header>
     <div mat-card-avatar class="comment-avatar _{{data.user_id}}" [routerLink]="'/user/' + data.user_id"></div>
     <mat-card-title [routerLink]="'/user/' + data.user_id" style="cursor: pointer;">{{data.author_name}}</mat-card-title>
-    <mat-card-subtitle>{{data.date| date:"dd/MM/YYYY"}}</mat-card-subtitle>
+    <mat-card-subtitle>{{data.date| date:"dd/MM/yyyy"}}</mat-card-subtitle>
   </mat-card-header>
   <mat-card-content>
     <p>
@@ -56,7 +56,7 @@
               <mat-card-header>
                 <div mat-card-avatar class="comment-avatar _{{subcomment.user_id}}" [routerLink]="'/user/' + subcomment.user_id"></div>
                 <mat-card-title [routerLink]="'/user/' + subcomment.user_id" style="cursor: pointer;">{{subcomment.author_name}}</mat-card-title>
-                <mat-card-subtitle>{{subcomment.date| date:"dd/MM/YYYY"}}</mat-card-subtitle>
+                <mat-card-subtitle>{{subcomment.date| date:"dd/MM/yyyy"}}</mat-card-subtitle>
               </mat-card-header>
               <mat-card-content class="content">
                 <p>

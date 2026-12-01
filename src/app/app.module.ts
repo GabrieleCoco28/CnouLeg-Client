@@ -1,8 +1,12 @@
 import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { BrowserModule } from '@angular/platform-browser';
-import { provideMarkdown } from 'ngx-markdown';
-import { MarkdownModule } from 'ngx-markdown';
+import {
+    provideMarkdown,
+    MarkdownComponent,
+    MarkdownPipe,
+    KATEX_OPTIONS,
+} from 'ngx-markdown';
 import { ImageCropperComponent } from 'ngx-image-cropper';
 
 import { AppRoutingModule } from './app-routing.module';
@@ -31,10 +35,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule, MatLabel } from '@angular/material/form-field';
 import {
-  DateAdapter,
-  MAT_DATE_FORMATS,
-  MAT_DATE_LOCALE,
-  MatOption,
+    DateAdapter,
+    MAT_DATE_FORMATS,
+    MAT_DATE_LOCALE,
+    MatOption,
 } from '@angular/material/core';
 import { MatSelectModule } from '@angular/material/select';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -48,12 +52,12 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatMenuModule } from '@angular/material/menu';
 import {
-  MatDialogActions,
-  MatDialogClose,
-  MatDialogContent,
-  MatDialogTitle,
+    MatDialogActions,
+    MatDialogClose,
+    MatDialogContent,
+    MatDialogTitle,
 } from '@angular/material/dialog';
-import {MatButtonToggleModule} from '@angular/material/button-toggle';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 
 import { NgxSpinnerModule } from 'ngx-spinner';
 
@@ -78,7 +82,8 @@ import { MarkdownEditorComponent } from './markdown-editor/markdown-editor.compo
 import { MarkdownLinkDialogComponent } from './markdown-link-dialog/markdown-link-dialog.component';
 import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
 
-@NgModule({ declarations: [
+@NgModule({
+    declarations: [
         AppComponent,
         CopyButtonComponent,
         NotesHeaderComponent,
@@ -105,8 +110,8 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
     schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [
         BrowserModule,
         AppRoutingModule,
-        MarkdownModule.forRoot(),
-        MarkdownModule.forRoot({ loader: HttpClient }),
+        MarkdownComponent,
+        MarkdownPipe,
         BrowserAnimationsModule,
         MatIconModule,
         MatButtonModule,
@@ -139,25 +144,36 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         ImageCropperComponent,
         FormsModule,
         MatButtonToggleModule], providers: [
-        provideMarkdown(),
-        provideAnimationsAsync(),
-        provideAnimations(),
-        provideNativeDateAdapter(),
-        {
-            provide: DateAdapter,
-            useClass: MomentDateAdapter,
-            deps: [MAT_DATE_LOCALE],
-        },
-        { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
-        {
-            provide: HTTP_INTERCEPTORS,
-            useClass: JwtInterceptorService,
-            multi: true,
-        },
-        {
-            provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
-            useValue: { subscriptSizing: 'dynamic' },
-        },
-        provideHttpClient(withXhr(), withInterceptorsFromDi()),
-    ] })
-export class AppModule {}
+            provideHttpClient(withInterceptorsFromDi()),
+            provideMarkdown({
+                loader: HttpClient,
+                katexOptions: {
+                    provide: KATEX_OPTIONS,
+                    useValue: {
+                        throwOnError: false,
+                        nonStandard: true,
+                    },
+                },
+            }),
+            provideAnimationsAsync(),
+            provideAnimations(),
+            provideNativeDateAdapter(),
+            {
+                provide: DateAdapter,
+                useClass: MomentDateAdapter,
+                deps: [MAT_DATE_LOCALE],
+            },
+            { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
+            {
+                provide: HTTP_INTERCEPTORS,
+                useClass: JwtInterceptorService,
+                multi: true,
+            },
+            {
+                provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
+                useValue: { subscriptSizing: 'dynamic' },
+            },
+            provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        ]
+})
+export class AppModule { }
