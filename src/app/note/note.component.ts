@@ -4,7 +4,7 @@ import {
   ElementRef,
   OnInit,
   ViewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
 import { MermaidAPI } from 'ngx-markdown';
@@ -31,10 +31,12 @@ declare const renderMathInElement: any;
     '../../../node_modules/keen-slider/keen-slider.min.css',
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  standalone: false,
 })
 export class NoteComponent implements OnInit {
-  @ViewChild('markdown') markdownElement!: ElementRef<HTMLElement>;
+  @ViewChild('markdownContainer', { read: ElementRef })
+  markdownContainer?: ElementRef;
+
   readonly copyComponent = CopyButtonComponent;
   public noteInfo: Note = {} as Note;
   public mermaidOptions: MermaidAPI.MermaidConfig = {
@@ -119,8 +121,8 @@ export class NoteComponent implements OnInit {
               error: () => {
                 this.rating = 0;
                 this.setFilledStars();
-              }
-            })
+              },
+            });
           },
           error: (e) => {
             this.router.navigateByUrl('/noteNotFound');
@@ -142,6 +144,7 @@ export class NoteComponent implements OnInit {
       });
     });
   }
+
   ngOnInit(): void { }
 
   openImageSlider(i: number) {
@@ -180,10 +183,58 @@ export class NoteComponent implements OnInit {
   formatMarkdown(content: string | null | undefined): string {
     if (!content) return '';
 
-    return content
+    const normalized = content.replace(/\r\n?/g, '\n');
+
+    const calloutMeta: Record<string, { icon: string; label: string }> = {
+      NOTE: { icon: 'info', label: 'Note' },
+      ABSTRACT: { icon: 'article', label: 'Abstract' },
+      SUMMARY: { icon: 'article', label: 'Summary' },
+      TLDR: { icon: 'article', label: 'TL;DR' },
+      INFO: { icon: 'info', label: 'Info' },
+      TODO: { icon: 'check_circle', label: 'Todo' },
+      TIP: { icon: 'lightbulb', label: 'Tip' },
+      HINT: { icon: 'lightbulb', label: 'Hint' },
+      SUCCESS: { icon: 'check_circle', label: 'Success' },
+      CHECK: { icon: 'check_circle', label: 'Check' },
+      DONE: { icon: 'check_circle', label: 'Done' },
+      QUESTION: { icon: 'help', label: 'Question' },
+      HELP: { icon: 'help', label: 'Help' },
+      FAQ: { icon: 'help', label: 'FAQ' },
+      IMPORTANT: { icon: 'priority_high', label: 'Important' },
+      WARNING: { icon: 'warning', label: 'Warning' },
+      CAUTION: { icon: 'warning', label: 'Caution' },
+      ATTENTION: { icon: 'warning', label: 'Attention' },
+      FAILURE: { icon: 'close', label: 'Failure' },
+      FAIL: { icon: 'close', label: 'Fail' },
+      MISSING: { icon: 'close', label: 'Missing' },
+      DANGER: { icon: 'error', label: 'Danger' },
+      ERROR: { icon: 'error', label: 'Error' },
+      BUG: { icon: 'bug_report', label: 'Bug' },
+      EXAMPLE: { icon: 'school', label: 'Example' },
+      QUOTE: { icon: 'format_quote', label: 'Quote' },
+      CITE: { icon: 'format_quote', label: 'Cite' },
+    };
+
+    const calloutHeaderRegex = /^[ \t]*>[ \t]*\[!([A-Z0-9_-]+)\][ \t]*(.*)$/i;
+
+    return normalized
+      // 1. Mantiene unito il callout anche se tra due paragrafi c'è una riga vuota senza '>'
+      .replace(
+        /(^[ \t]*>[ \t]*\[![A-Z0-9_-]+\][^\n]*(?:\n[ \t]*>[^\n]*)*)\n[ \t]*\n(?=[ \t]*>(?![ \t]*\[![A-Z0-9_-]+\]))/gim,
+        '$1\n>\n'
+      )
+      // 2. Mantiene il prefisso '>' su tutte le righe dei blocchi $$...$$ interni a citazioni/callout
       .replace(
         /(```[\s\S]*?```)|(^|\n)([ \t]*>[ \t]*)(?:([^\n$]*?)[ \t]*)?\$\$([\s\S]+?)\$\$(?:[ \t]*([^\n]*))?/g,
-        (match, codeBlock, lineBreak, quotePrefix, textBefore, mathBlock, textAfter) => {
+        (
+          match,
+          codeBlock,
+          lineBreak,
+          quotePrefix,
+          textBefore,
+          mathBlock,
+          textAfter
+        ) => {
           if (codeBlock) return codeBlock;
 
           const cleanMath = mathBlock
@@ -209,6 +260,55 @@ export class NoteComponent implements OnInit {
           return `${before}${quotePrefix}$$\n${quotedMathLines}\n${quotePrefix}$$${after}`;
         }
       )
+      // 3. Converte l'intestazione [!TYPE] usando classi CSS (evita sanitizzazione data-* di Angular)
+      .replace(
+        /(```[\s\S]*?```)|((?:^[ \t]*>[^\n]*(?:\n|$))+)/gm,
+        (match, codeBlock, quoteBlock) => {
+          if (codeBlock) return codeBlock;
+
+          const rawLines = quoteBlock.replace(/\n$/, '').split('\n');
+          if (!calloutHeaderRegex.test(rawLines[0])) return match;
+
+          const sections: string[][] = [];
+          for (const line of rawLines) {
+            if (calloutHeaderRegex.test(line)) {
+              sections.push([line]);
+            } else if (sections.length > 0) {
+              sections[sections.length - 1].push(line);
+            }
+          }
+
+          return (
+            sections
+              .map((sectionLines) => {
+                const headerMatch = sectionLines[0].match(calloutHeaderRegex)!;
+                const type = headerMatch[1].toUpperCase();
+                const fallbackLabel =
+                  type.charAt(0) + type.slice(1).toLowerCase();
+                const meta = calloutMeta[type] ?? {
+                  icon: 'info',
+                  label: fallbackLabel,
+                };
+                const title = headerMatch[2].trim() || meta.label;
+                const bodyLines = sectionLines.slice(1);
+
+                const headerLine =
+                  `> <span class="md-callout-header md-callout-${type.toLowerCase()}">` +
+                  `<span class="material-symbols-rounded md-callout-icon">${meta.icon}</span>` +
+                  `<span>${title}</span>` +
+                  `</span>`;
+
+                if (bodyLines.length === 0) {
+                  return headerLine;
+                }
+
+                return `${headerLine}\n>\n${bodyLines.join('\n')}`;
+              })
+              .join('\n\n') + '\n'
+          );
+        }
+      )
+      // 4. Isola i blocchi $$...$$ fuori dalle citazioni
       .replace(
         /(```[\s\S]*?```)|\$\$([\s\S]+?)\$\$/g,
         (match, codeBlock, mathBlock) => {
@@ -219,19 +319,21 @@ export class NoteComponent implements OnInit {
       );
   }
 
-  @ViewChild('markdownContainer', { read: ElementRef }) markdownContainer?: ElementRef;
   renderKatex(): void {
     this.load();
     setTimeout(() => {
-      if (typeof renderMathInElement === 'function' && this.markdownContainer?.nativeElement) {
+      if (
+        typeof renderMathInElement === 'function' &&
+        this.markdownContainer?.nativeElement
+      ) {
         renderMathInElement(this.markdownContainer.nativeElement, {
           delimiters: [
             { left: '$$', right: '$$', display: true },
             { left: '$', right: '$', display: false },
             { left: '\\(', right: '\\)', display: false },
-            { left: '\\[', right: '\\]', display: true }
+            { left: '\\[', right: '\\]', display: true },
           ],
-          throwOnError: false
+          throwOnError: false,
         });
       }
     });
@@ -283,16 +385,18 @@ export class NoteComponent implements OnInit {
     this.cnoulegAPIService.auth().subscribe({
       next: () => {
         this.rating = n === this.rating ? 0 : n;
-        this.cnoulegAPIService.setRating(this.noteInfo._id, this.rating).subscribe((v) => {
-          this.noteInfo.avg_rating = v.rating;
-          this.noteInfo.no_of_ratings = v.numberOfRatings;
-          this.setFilledStars(this.rating);
-        });
+        this.cnoulegAPIService
+          .setRating(this.noteInfo._id, this.rating)
+          .subscribe((v) => {
+            this.noteInfo.avg_rating = v.rating;
+            this.noteInfo.no_of_ratings = v.numberOfRatings;
+            this.setFilledStars(this.rating);
+          });
       },
       error: () => {
         this.dialog.open(AccessDialogComponent);
-      }
-    })
+      },
+    });
   }
 
   auth() {

@@ -1,7 +1,14 @@
-import { Component, ElementRef, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import { TranslatorService } from '../translator.service';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { COMMA, ENTER, L, TAB } from '@angular/cdk/keycodes';
+import { COMMA, ENTER, TAB } from '@angular/cdk/keycodes';
 import { MatChipEditedEvent, MatChipInputEvent } from '@angular/material/chips';
 import { MermaidAPI } from 'ngx-markdown';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
@@ -18,17 +25,25 @@ import { NgxSpinnerService } from 'ngx-spinner';
 
 declare const renderMathInElement: any;
 
+interface EditorSnapshot {
+  value: string;
+  start: number;
+  end: number;
+}
+
 @Component({
   selector: 'app-markdown-editor',
   templateUrl: './markdown-editor.component.html',
   styleUrl: './markdown-editor.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  standalone: false,
 })
-export class MarkdownEditorComponent {
+export class MarkdownEditorComponent implements AfterViewInit {
   @ViewChild('titleRef') titleRef!: ElementRef<HTMLInputElement>;
   @ViewChild('descriptionRef') descriptionRef!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('markdownRef') markdownRef!: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('markdownContainer', { read: ElementRef })
+  markdownContainer?: ElementRef;
 
   public titleControl = new FormControl('', [Validators.required]);
   public titleErrorMessage = '';
@@ -52,6 +67,9 @@ export class MarkdownEditorComponent {
   public text = '';
   public link = '';
 
+  private history: EditorSnapshot[] = [{ value: '', start: 0, end: 0 }];
+  private historyIndex = 0;
+
   public languages = [
     'c',
     'cpp',
@@ -69,7 +87,7 @@ export class MarkdownEditorComponent {
     'kotlin',
     'regex',
     'sql',
-    'swift'
+    'swift',
   ].sort();
 
   public announcer = inject(LiveAnnouncer);
@@ -91,13 +109,16 @@ export class MarkdownEditorComponent {
     public router: Router,
     public dialog: MatDialog,
     private spinner: NgxSpinnerService,
-    public route: ActivatedRoute,
+    public route: ActivatedRoute
   ) {
     merge(this.titleControl.statusChanges, this.titleControl.valueChanges)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.updateTitleErrorMessage());
 
-    merge(this.descriptionControl.statusChanges, this.descriptionControl.valueChanges)
+    merge(
+      this.descriptionControl.statusChanges,
+      this.descriptionControl.valueChanges
+    )
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.updateDescriptionErrorMessage());
 
@@ -119,22 +140,70 @@ export class MarkdownEditorComponent {
                   this.schoolValue = note.class;
                   this.descriptionRef.nativeElement.value = note.description;
                   this.descriptionControl.setValue(note.description);
-                  this.descriptionRef.nativeElement.dispatchEvent(new Event('change'))
                   this.markdownRef.nativeElement.value = note.markdown;
                   this.markdownControl.setValue(note.markdown);
-                  this.markdownRef.nativeElement.dispatchEvent(new Event('change'))
+                  this.history = [{ value: note.markdown, start: 0, end: 0 }];
+                  this.historyIndex = 0;
                   for (let i = 0; i < note.tags.length; i++) {
                     this.tags.push(note.tags[i]);
                   }
+                  setTimeout(() => {
+                    this.autoResizeDescription();
+                    this.autoResizeTextarea(
+                      this.markdownRef?.nativeElement,
+                      false
+                    );
+                  });
                 } else {
-                  router.navigateByUrl("/editor");
+                  router.navigateByUrl('/editor');
                 }
-              })
-            }
-          })
+              });
+            },
+          });
         }
-      })
-    })
+      });
+    });
+  }
+
+  ngAfterViewInit(): void {
+    this.autoResizeDescription();
+    const textarea = this.markdownRef?.nativeElement;
+    if (textarea) {
+      this.autoResizeTextarea(textarea, false);
+    }
+  }
+
+  get canUndo(): boolean {
+    return this.historyIndex > 0;
+  }
+
+  get canRedo(): boolean {
+    return this.historyIndex < this.history.length - 1;
+  }
+
+  private pushHistory(value: string, start: number, end: number) {
+    const current = this.history[this.historyIndex];
+    if (current && current.value === value) return;
+    this.history = this.history.slice(0, this.historyIndex + 1);
+    this.history.push({ value, start, end });
+    if (this.history.length > 80) {
+      this.history.shift();
+    }
+    this.historyIndex = this.history.length - 1;
+  }
+
+  undo() {
+    if (!this.canUndo) return;
+    this.historyIndex--;
+    const snap = this.history[this.historyIndex];
+    this.applyTextareaUpdate(snap.value, snap.start, snap.end, false);
+  }
+
+  redo() {
+    if (!this.canRedo) return;
+    this.historyIndex++;
+    const snap = this.history[this.historyIndex];
+    this.applyTextareaUpdate(snap.value, snap.start, snap.end, false);
   }
 
   public add(event: MatChipInputEvent): void {
@@ -148,10 +217,8 @@ export class MarkdownEditorComponent {
 
   public remove(tag: string): void {
     const index = this.tags.indexOf(tag);
-
     if (index >= 0) {
       this.tags.splice(index, 1);
-
       this.announcer.announce(`Removed ${tag}`);
     }
   }
@@ -173,325 +240,899 @@ export class MarkdownEditorComponent {
   }
 
   selectionChange(e: Event) {
-    this.mdSelection.start = (e.target as HTMLTextAreaElement).selectionStart;
-    this.mdSelection.end = (e.target as HTMLTextAreaElement).selectionEnd;
-    this.cursorPosition = (e.target as HTMLTextAreaElement).selectionStart;
-    console.log(this.mdSelection)
+    const target = e.target as HTMLTextAreaElement;
+    this.mdSelection.start = target.selectionStart;
+    this.mdSelection.end = target.selectionEnd;
+    this.cursorPosition = target.selectionStart;
   }
 
   setCursorPosition(e: Event) {
-    this.cursorPosition = (e.target as HTMLTextAreaElement).selectionStart;
+    const target = e.target as HTMLTextAreaElement;
+    this.mdSelection.start = target.selectionStart;
+    this.mdSelection.end = target.selectionEnd;
+    this.cursorPosition = target.selectionStart;
   }
 
-  resetSelection() {
-    this.mdSelection.start = 0;
-    this.mdSelection.end = 0;
+  private getSelectionRange(): { start: number; end: number } {
+    const textarea = this.markdownRef?.nativeElement;
+    if (textarea) {
+      const start = textarea.selectionStart ?? this.mdSelection.start;
+      const end = textarea.selectionEnd ?? this.mdSelection.end;
+      return {
+        start: Math.min(start, end),
+        end: Math.max(start, end),
+      };
+    }
+    return {
+      start: Math.min(this.mdSelection.start, this.mdSelection.end),
+      end: Math.max(this.mdSelection.start, this.mdSelection.end),
+    };
+  }
+
+  private applyTextareaUpdate(
+    newValue: string,
+    selectionStart: number,
+    selectionEnd: number,
+    recordHistory = true
+  ) {
+    const textarea = this.markdownRef.nativeElement;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+
+    if (recordHistory) {
+      this.pushHistory(
+        textarea.value,
+        textarea.selectionStart ?? selectionStart,
+        textarea.selectionEnd ?? selectionEnd
+      );
+      this.pushHistory(newValue, selectionStart, selectionEnd);
+    }
+
+    textarea.value = newValue;
+    this.markdownControl.setValue(newValue);
+    this.checkMinMarkdownChars();
+
+    this.mdSelection.start = selectionStart;
+    this.mdSelection.end = selectionEnd;
+    this.cursorPosition = selectionStart;
+
+    setTimeout(() => {
+      textarea.focus({ preventScroll: true });
+      textarea.setSelectionRange(selectionStart, selectionEnd);
+      window.scrollTo(scrollX, scrollY);
+      this.autoResizeTextarea(textarea, true);
+    });
+  }
+
+  onMarkdownInput() {
+    const textarea = this.markdownRef?.nativeElement;
+    if (textarea) {
+      this.pushHistory(
+        textarea.value,
+        textarea.selectionStart ?? 0,
+        textarea.selectionEnd ?? 0
+      );
+      this.autoResizeTextarea(textarea, true);
+    }
+  }
+
+  onMarkdownKeydown(event: KeyboardEvent) {
+    const mod = event.ctrlKey || event.metaKey;
+
+    if (mod && !event.altKey) {
+      const key = event.key.toLowerCase();
+      if (key === 'b') {
+        event.preventDefault();
+        this.insertChars('**');
+      } else if (key === 'i') {
+        event.preventDefault();
+        this.insertChars('*');
+      } else if (key === 'u') {
+        event.preventDefault();
+        this.insertTag('u');
+      } else if (key === 'z' && !event.shiftKey) {
+        event.preventDefault();
+        this.undo();
+      } else if (key === 'y' || (key === 'z' && event.shiftKey)) {
+        event.preventDefault();
+        this.redo();
+      }
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const textarea = this.markdownRef.nativeElement;
+      const { start, end } = this.getSelectionRange();
+      const val = textarea.value;
+      const newVal = val.substring(0, start) + '  ' + val.substring(end);
+      this.applyTextareaUpdate(newVal, start + 2, start + 2);
+      return;
+    }
+
+    // Continuazione automatica citazioni/callout (>), elenchi puntati, task list ed elenchi numerati
+    if (
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
+      const textarea = this.markdownRef.nativeElement;
+      const { start, end } = this.getSelectionRange();
+      if (start !== end) return;
+
+      const value = textarea.value;
+      const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+      const nextNewline = value.indexOf('\n', start);
+      const lineEnd = nextNewline === -1 ? value.length : nextNewline;
+      const beforeCursorInLine = value.substring(lineStart, start);
+      const afterCursorInLine = value.substring(start, lineEnd);
+
+      // Rileva eventuale prefisso citazione/callout (es. "> " o ">> ")
+      const quoteMatch = beforeCursorInLine.match(/^([ \t]*(?:>[ \t]*)+)(.*)$/);
+      const rawQuotePrefix = quoteMatch ? quoteMatch[1] : '';
+      const quotePrefix = rawQuotePrefix
+        ? rawQuotePrefix.replace(/\s*$/, ' ')
+        : '';
+      const contentInLine = quoteMatch ? quoteMatch[2] : beforeCursorInLine;
+
+      // 1. Task list (- [ ] voce, anche dentro >)
+      const taskMatch = contentInLine.match(
+        /^([ \t]*)([-*+])\s+\[[ xX]\]\s+(.*)$/
+      );
+      if (taskMatch) {
+        event.preventDefault();
+        const [, indent, bullet, contentBefore] = taskMatch;
+        if (!contentBefore.trim() && !afterCursorInLine.trim()) {
+          const fallbackPrefix = quotePrefix + indent;
+          const newValue =
+            value.substring(0, lineStart) +
+            fallbackPrefix +
+            value.substring(lineEnd);
+          const cursor = lineStart + fallbackPrefix.length;
+          this.applyTextareaUpdate(newValue, cursor, cursor);
+        } else {
+          const insertion = `\n${quotePrefix}${indent}${bullet} [ ] `;
+          const newValue =
+            value.substring(0, start) + insertion + value.substring(start);
+          const cursor = start + insertion.length;
+          this.applyTextareaUpdate(newValue, cursor, cursor);
+        }
+        return;
+      }
+
+      // 2. Elenco puntato (- voce / * voce / + voce, anche dentro >)
+      const bulletMatch = contentInLine.match(/^([ \t]*)([-*+])\s+(.*)$/);
+      if (bulletMatch) {
+        event.preventDefault();
+        const [, indent, bullet, contentBefore] = bulletMatch;
+        if (!contentBefore.trim() && !afterCursorInLine.trim()) {
+          const fallbackPrefix = quotePrefix + indent;
+          const newValue =
+            value.substring(0, lineStart) +
+            fallbackPrefix +
+            value.substring(lineEnd);
+          const cursor = lineStart + fallbackPrefix.length;
+          this.applyTextareaUpdate(newValue, cursor, cursor);
+        } else {
+          const insertion = `\n${quotePrefix}${indent}${bullet} `;
+          const newValue =
+            value.substring(0, start) + insertion + value.substring(start);
+          const cursor = start + insertion.length;
+          this.applyTextareaUpdate(newValue, cursor, cursor);
+        }
+        return;
+      }
+
+      // 3. Elenco numerato (1. voce / 1) voce, anche dentro >)
+      const orderedMatch = contentInLine.match(/^([ \t]*)(\d+)([.)])\s+(.*)$/);
+      if (orderedMatch) {
+        event.preventDefault();
+        const [, indent, numStr, punct, contentBefore] = orderedMatch;
+        if (!contentBefore.trim() && !afterCursorInLine.trim()) {
+          const fallbackPrefix = quotePrefix + indent;
+          const newValue =
+            value.substring(0, lineStart) +
+            fallbackPrefix +
+            value.substring(lineEnd);
+          const cursor = lineStart + fallbackPrefix.length;
+          this.applyTextareaUpdate(newValue, cursor, cursor);
+        } else {
+          const nextNum = parseInt(numStr, 10) + 1;
+          const fullIndent = quotePrefix + indent;
+          const insertion = `\n${fullIndent}${nextNum}${punct} `;
+          const beforePart = value.substring(0, start) + insertion;
+          const afterPart = this.renumberFollowingOrderedItems(
+            value.substring(start),
+            fullIndent,
+            punct,
+            nextNum + 1
+          );
+          const newValue = beforePart + afterPart;
+          const cursor = beforePart.length;
+          this.applyTextareaUpdate(newValue, cursor, cursor);
+        }
+        return;
+      }
+
+      // 4. Citazione / Callout (> testo)
+      if (quoteMatch) {
+        event.preventDefault();
+        if (!contentInLine.trim() && !afterCursorInLine.trim()) {
+          const leadingIndent = rawQuotePrefix.match(/^[ \t]*/)?.[0] ?? '';
+          const newValue =
+            value.substring(0, lineStart) +
+            leadingIndent +
+            value.substring(lineEnd);
+          const cursor = lineStart + leadingIndent.length;
+          this.applyTextareaUpdate(newValue, cursor, cursor);
+        } else {
+          const insertion = `\n${quotePrefix}`;
+          const newValue =
+            value.substring(0, start) + insertion + value.substring(start);
+          const cursor = start + insertion.length;
+          this.applyTextareaUpdate(newValue, cursor, cursor);
+        }
+      }
+    }
+  }
+
+  private renumberFollowingOrderedItems(
+    afterText: string,
+    indent: string,
+    punct: string,
+    startNum: number
+  ): string {
+    const lines = afterText.split('\n');
+    const escapedIndent = indent.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedPunct = punct.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const itemRegex = new RegExp(
+      `^${escapedIndent}(\\d+)${escapedPunct}(\\s+.*)$`
+    );
+
+    let currentNum = startNum;
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i];
+      const match = line.match(itemRegex);
+      if (match) {
+        lines[i] = `${indent}${currentNum++}${punct}${match[2]}`;
+      } else if (
+        line.trim() === '' ||
+        line.startsWith(indent + '  ') ||
+        line.startsWith(indent + '\t')
+      ) {
+        continue;
+      } else {
+        break;
+      }
+    }
+    return lines.join('\n');
+  }
+
+  autoResizeDescription() {
+    const textarea = this.descriptionRef?.nativeElement;
+    if (!textarea) return;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    textarea.style.height = 'auto';
+    textarea.style.height = `${textarea.scrollHeight}px`;
+    window.scrollTo(scrollX, scrollY);
+  }
+
+  autoResizeTextarea(textarea?: HTMLTextAreaElement, keepCaretInView = true) {
+    if (!textarea) return;
+
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+
+    textarea.style.height = 'auto';
+    textarea.style.height = `${textarea.scrollHeight}px`;
+
+    window.scrollTo(scrollX, scrollY);
+
+    if (keepCaretInView && document.activeElement === textarea) {
+      this.scrollCaretIfBelowViewport(textarea);
+    }
+  }
+
+  private scrollCaretIfBelowViewport(textarea: HTMLTextAreaElement) {
+    const caretBottom = this.getCaretViewportBottom(textarea);
+    const bottomThreshold = window.innerHeight - 36;
+
+    if (caretBottom > bottomThreshold) {
+      window.scrollBy({
+        top: caretBottom - bottomThreshold,
+        behavior: 'instant' as ScrollBehavior,
+      });
+    }
+  }
+
+  private getCaretViewportBottom(textarea: HTMLTextAreaElement): number {
+    const style = window.getComputedStyle(textarea);
+    const mirror = document.createElement('div');
+
+    const propertiesToCopy = [
+      'boxSizing',
+      'width',
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'borderTopWidth',
+      'borderRightWidth',
+      'borderBottomWidth',
+      'borderLeftWidth',
+      'fontFamily',
+      'fontSize',
+      'fontWeight',
+      'fontStyle',
+      'letterSpacing',
+      'lineHeight',
+      'textTransform',
+      'wordSpacing',
+      'textIndent',
+    ] as const;
+
+    mirror.style.position = 'fixed';
+    mirror.style.top = '0';
+    mirror.style.left = '-9999px';
+    mirror.style.visibility = 'hidden';
+    mirror.style.whiteSpace = 'pre-wrap';
+    mirror.style.wordWrap = 'break-word';
+    mirror.style.overflowWrap = 'break-word';
+
+    for (const prop of propertiesToCopy) {
+      mirror.style[prop] = style[prop];
+    }
+
+    const pos = textarea.selectionEnd ?? textarea.value.length;
+    mirror.textContent = textarea.value.substring(0, pos);
+
+    const marker = document.createElement('span');
+    marker.textContent = '\u200b';
+    mirror.appendChild(marker);
+
+    document.body.appendChild(mirror);
+    const lineHeight =
+      parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4 || 22;
+    const markerOffsetTop = marker.offsetTop;
+    document.body.removeChild(mirror);
+
+    const rect = textarea.getBoundingClientRect();
+    return rect.top + markerOffsetTop + lineHeight - textarea.scrollTop;
   }
 
   insertChars(chars: string) {
-    if (this.mdSelection.start === this.mdSelection.end) {
-      this.markdownRef.nativeElement.value =
-        this.markdownRef.nativeElement.value.substring(
-          0,
-          this.mdSelection.start
-        ) +
-        chars +
-        chars +
-        this.markdownRef.nativeElement.value.substring(
-          this.mdSelection.end,
-          this.markdownRef.nativeElement.value.length
-        );
-      setTimeout(() => {
-        this.markdownRef.nativeElement.focus();
-      });
-      this.cursorPosition = this.mdSelection.start + chars.length;
-      this.markdownRef.nativeElement.selectionStart = this.cursorPosition;
-      this.markdownRef.nativeElement.selectionEnd = this.cursorPosition;
-    } else {
-      this.markdownRef.nativeElement.value =
-        this.markdownRef.nativeElement.value.substring(
-          0,
-          this.mdSelection.start
-        ) +
-        chars +
-        this.markdownRef.nativeElement.value.substring(
-          this.mdSelection.start,
-          this.mdSelection.end
-        ) +
-        chars +
-        this.markdownRef.nativeElement.value.substring(
-          this.mdSelection.end,
-          this.markdownRef.nativeElement.value.length
-        );
-      setTimeout(() => {
-        this.markdownRef.nativeElement.focus();
-      });
-      this.markdownRef.nativeElement.selectionStart =
-        this.mdSelection.start + chars.length;
-      this.markdownRef.nativeElement.selectionEnd =
-        this.mdSelection.start +
-        Math.abs(this.mdSelection.end - this.mdSelection.start) +
-        chars.length;
-      this.mdSelection.start = this.markdownRef.nativeElement.selectionStart;
-      this.mdSelection.end = this.markdownRef.nativeElement.selectionEnd;
-      this.cursorPosition = this.markdownRef.nativeElement.selectionStart;
+    const textarea = this.markdownRef.nativeElement;
+    const { start, end } = this.getSelectionRange();
+    const value = textarea.value;
+
+    if (start === end) {
+      const newValue =
+        value.substring(0, start) + chars + chars + value.substring(end);
+      const cursor = start + chars.length;
+      this.applyTextareaUpdate(newValue, cursor, cursor);
+      return;
     }
+
+    const selected = value.substring(start, end);
+    const before = value.substring(0, start);
+    const after = value.substring(end);
+
+    const isSingleConflict = (str: string, atEnd: boolean) => {
+      if (chars.length !== 1) return false;
+      const double = chars + chars;
+      const triple = double + chars;
+      return atEnd
+        ? str.endsWith(double) && !str.endsWith(triple)
+        : str.startsWith(double) && !str.startsWith(triple);
+    };
+
+    if (
+      before.endsWith(chars) &&
+      after.startsWith(chars) &&
+      !isSingleConflict(before, true) &&
+      !isSingleConflict(after, false)
+    ) {
+      const newValue =
+        before.slice(0, -chars.length) + selected + after.slice(chars.length);
+      const newStart = start - chars.length;
+      this.applyTextareaUpdate(newValue, newStart, newStart + selected.length);
+      return;
+    }
+
+    if (
+      selected.length >= chars.length * 2 &&
+      selected.startsWith(chars) &&
+      selected.endsWith(chars) &&
+      !isSingleConflict(selected, false) &&
+      !isSingleConflict(selected, true)
+    ) {
+      const unwrapped = selected.slice(chars.length, -chars.length);
+      const newValue = before + unwrapped + after;
+      this.applyTextareaUpdate(newValue, start, start + unwrapped.length);
+      return;
+    }
+
+    const leadingSpaces = selected.match(/^(?:[ \t]*>[ \t]*|\s*)/)?.[0] ?? '';
+    const trailingSpaces = selected.match(/\s*$/)?.[0] ?? '';
+    const core = selected.slice(
+      leadingSpaces.length,
+      selected.length - trailingSpaces.length
+    );
+
+    if (!core) {
+      const newValue = before + chars + chars + after;
+      const cursor = start + chars.length;
+      this.applyTextareaUpdate(newValue, cursor, cursor);
+      return;
+    }
+
+    const newValue =
+      before + leadingSpaces + chars + core + chars + trailingSpaces + after;
+    const newStart = start + leadingSpaces.length + chars.length;
+    const newEnd = newStart + core.length;
+    this.applyTextareaUpdate(newValue, newStart, newEnd);
+  }
+
+  insertTag(tag: string) {
+    const textarea = this.markdownRef.nativeElement;
+    const { start, end } = this.getSelectionRange();
+    const value = textarea.value;
+    const openTag = `<${tag}>`;
+    const closeTag = `</${tag}>`;
+
+    if (start === end) {
+      const newValue =
+        value.substring(0, start) + openTag + closeTag + value.substring(end);
+      const cursor = start + openTag.length;
+      this.applyTextareaUpdate(newValue, cursor, cursor);
+      return;
+    }
+
+    const selected = value.substring(start, end);
+    const before = value.substring(0, start);
+    const after = value.substring(end);
+
+    if (before.endsWith(openTag) && after.startsWith(closeTag)) {
+      const newValue =
+        before.slice(0, -openTag.length) +
+        selected +
+        after.slice(closeTag.length);
+      const newStart = start - openTag.length;
+      this.applyTextareaUpdate(newValue, newStart, newStart + selected.length);
+      return;
+    }
+
+    if (
+      selected.startsWith(openTag) &&
+      selected.endsWith(closeTag) &&
+      selected.length >= openTag.length + closeTag.length
+    ) {
+      const unwrapped = selected.slice(openTag.length, -closeTag.length);
+      const newValue = before + unwrapped + after;
+      this.applyTextareaUpdate(newValue, start, start + unwrapped.length);
+      return;
+    }
+
+    const leadingSpaces = selected.match(/^\s*/)?.[0] ?? '';
+    const trailingSpaces = selected.match(/\s*$/)?.[0] ?? '';
+    const core = selected.slice(
+      leadingSpaces.length,
+      selected.length - trailingSpaces.length
+    );
+
+    if (!core) {
+      const newValue = before + openTag + closeTag + after;
+      const cursor = start + openTag.length;
+      this.applyTextareaUpdate(newValue, cursor, cursor);
+      return;
+    }
+
+    const newValue =
+      before +
+      leadingSpaces +
+      openTag +
+      core +
+      closeTag +
+      trailingSpaces +
+      after;
+    const newStart = start + leadingSpaces.length + openTag.length;
+    const newEnd = newStart + core.length;
+    this.applyTextareaUpdate(newValue, newStart, newEnd);
+  }
+
+  insertCallout(type: string) {
+    const textarea = this.markdownRef.nativeElement;
+    const { start, end } = this.getSelectionRange();
+    const value = textarea.value;
+    const before = value.substring(0, start);
+    const after = value.substring(end);
+
+    const prefix =
+      before.length === 0
+        ? ''
+        : before.endsWith('\n\n')
+          ? ''
+          : before.endsWith('\n')
+            ? '\n'
+            : '\n\n';
+    const suffix = after.startsWith('\n\n')
+      ? ''
+      : after.startsWith('\n')
+        ? '\n'
+        : '\n\n';
+
+    const selected = value.substring(start, end).trim();
+    const bodyText = selected || 'Testo...';
+    const quotedBody = bodyText
+      .split('\n')
+      .map((line) => `> ${line}`)
+      .join('\n');
+    const header = `> [!${type}]`;
+    const block = `${header}\n${quotedBody}`;
+
+    const newValue = before + prefix + block + suffix + after;
+    const textStart = before.length + prefix.length + header.length + 3;
+    this.applyTextareaUpdate(newValue, textStart, textStart + bodyText.length);
+  }
+
+  insertMermaid(type: string) {
+    const templates: Record<string, string> = {
+      flowchart:
+        'flowchart TD\n    A[Start] --> B{Condition}\n    B -->|Yes| C[Action 1]\n    B -->|No| D[Action 2]',
+      sequence:
+        'sequenceDiagram\n    Alice->>Bob: Request\n    Bob-->>Alice: Response',
+      class:
+        'classDiagram\n    class Entity {\n        +String id\n        +execute()\n    }',
+      mindmap:
+        'mindmap\n  root((Argomento))\n    Concetto 1\n      Dettaglio A\n    Concetto 2',
+    };
+
+    const textarea = this.markdownRef.nativeElement;
+    const { start, end } = this.getSelectionRange();
+    const value = textarea.value;
+    const before = value.substring(0, start);
+    const after = value.substring(end);
+
+    const prefix =
+      before.length === 0
+        ? ''
+        : before.endsWith('\n\n')
+          ? ''
+          : before.endsWith('\n')
+            ? '\n'
+            : '\n\n';
+    const suffix = after.startsWith('\n\n')
+      ? ''
+      : after.startsWith('\n')
+        ? '\n'
+        : '\n\n';
+
+    const diagram =
+      value.substring(start, end).trim() ||
+      templates[type] ||
+      templates['flowchart'];
+    const block = `${prefix}\`\`\`mermaid\n${diagram}\n\`\`\`${suffix}`;
+    const newValue = before + block + after;
+    const codeStart = before.length + prefix.length + 11;
+    this.applyTextareaUpdate(newValue, codeStart, codeStart + diagram.length);
+  }
+
+  clearFormatting() {
+    const textarea = this.markdownRef.nativeElement;
+    const { start, end } = this.getSelectionRange();
+    if (start === end) return;
+
+    const value = textarea.value;
+    const selected = value.substring(start, end);
+
+    const cleaned = selected
+      .replace(/<\/?(u|mark|sup|sub|b|i|s|em|strong)>/gi, '')
+      .replace(/(\*\*|~~|\$\$|\*|`|\$)/g, '')
+      .replace(
+        /^[ \t]*(?:#{1,6}\s+|>\s+\[![A-Z]+\]\s*|>\s+|-\s+\[[ xX]\]\s+|-\s+|\d+[.)]\s+)/gim,
+        ''
+      );
+
+    const newValue = value.substring(0, start) + cleaned + value.substring(end);
+    this.applyTextareaUpdate(newValue, start, start + cleaned.length);
   }
 
   insertHorizontalLine() {
-    let pos = this.markdownRef.nativeElement.value.length;
-    for (
-      let i = this.cursorPosition;
-      i < this.markdownRef.nativeElement.value.length;
-      i++
-    ) {
-      if (this.markdownRef.nativeElement.value.charAt(i) === '\n') {
-        pos = i;
-        break;
-      }
-    }
-    this.markdownRef.nativeElement.value =
-      this.markdownRef.nativeElement.value.substring(0, pos) +
-      '\n\n --- \n' +
-      this.markdownRef.nativeElement.value.substring(pos);
-    setTimeout(() => {
-      this.markdownRef.nativeElement.focus();
-    });
-    this.markdownRef.nativeElement.selectionStart = pos + 9;
-    this.markdownRef.nativeElement.selectionEnd = pos + 9;
-    this.mdSelection.start = this.markdownRef.nativeElement.selectionStart;
-    this.mdSelection.end = this.markdownRef.nativeElement.selectionEnd;
-    this.cursorPosition = this.markdownRef.nativeElement.selectionStart;
+    const textarea = this.markdownRef.nativeElement;
+    const { end } = this.getSelectionRange();
+    const value = textarea.value;
+
+    const nextNewline = value.indexOf('\n', end);
+    const pos = nextNewline === -1 ? value.length : nextNewline;
+
+    const before = value.substring(0, pos);
+    const after = value.substring(pos);
+    const prefix =
+      before.length === 0
+        ? ''
+        : before.endsWith('\n\n')
+          ? ''
+          : before.endsWith('\n')
+            ? '\n'
+            : '\n\n';
+    const suffix = after.startsWith('\n\n')
+      ? ''
+      : after.startsWith('\n')
+        ? '\n'
+        : '\n\n';
+
+    const snippet = `${prefix}---${suffix}`;
+    const newValue = before + snippet + after;
+    const cursor = before.length + snippet.length;
+    this.applyTextareaUpdate(newValue, cursor, cursor);
   }
 
   insertTable() {
-    let pos = this.markdownRef.nativeElement.value.length;
-    for (
-      let i = this.cursorPosition;
-      i < this.markdownRef.nativeElement.value.length;
-      i++
-    ) {
-      if (this.markdownRef.nativeElement.value.charAt(i) === '\n') {
-        pos = i;
-        break;
-      }
-    }
-    this.markdownRef.nativeElement.value =
-      this.markdownRef.nativeElement.value.substring(0, pos) +
-      '\n\n| Column 1 | Column 2 |\n| -------- | -------- |\n| Content  | Content  |\n| Content  | Content  |\n\n' +
-      this.markdownRef.nativeElement.value.substring(pos);
+    const textarea = this.markdownRef.nativeElement;
+    const { end } = this.getSelectionRange();
+    const value = textarea.value;
 
-    setTimeout(() => {
-      this.markdownRef.nativeElement.focus();
-    });
-    this.markdownRef.nativeElement.selectionStart = pos + 99;
-    this.markdownRef.nativeElement.selectionEnd = pos + 99;
-    this.mdSelection.start = this.markdownRef.nativeElement.selectionStart;
-    this.mdSelection.end = this.markdownRef.nativeElement.selectionEnd;
-    this.cursorPosition = this.markdownRef.nativeElement.selectionStart;
+    const nextNewline = value.indexOf('\n', end);
+    const pos = nextNewline === -1 ? value.length : nextNewline;
+
+    const before = value.substring(0, pos);
+    const after = value.substring(pos);
+    const prefix =
+      before.length === 0
+        ? ''
+        : before.endsWith('\n\n')
+          ? ''
+          : before.endsWith('\n')
+            ? '\n'
+            : '\n\n';
+    const suffix = after.startsWith('\n\n')
+      ? ''
+      : after.startsWith('\n')
+        ? '\n'
+        : '\n\n';
+
+    const table =
+      '| Column 1 | Column 2 |\n| -------- | -------- |\n| Content  | Content  |\n| Content  | Content  |';
+    const newValue = before + prefix + table + suffix + after;
+    const colStart = before.length + prefix.length + 2;
+    this.applyTextareaUpdate(newValue, colStart, colStart + 8);
   }
 
   insertLatex() {
-    let pos = this.markdownRef.nativeElement.value.length;
-    for (
-      let i = this.cursorPosition;
-      i < this.markdownRef.nativeElement.value.length;
-      i++
-    ) {
-      if (this.markdownRef.nativeElement.value.charAt(i) === '\n') {
-        pos = i;
-        break;
-      }
+    const textarea = this.markdownRef.nativeElement;
+    const { start, end } = this.getSelectionRange();
+    const value = textarea.value;
+
+    if (start === end) {
+      const before = value.substring(0, start);
+      const after = value.substring(end);
+      const prefix =
+        before.length === 0
+          ? ''
+          : before.endsWith('\n\n')
+            ? ''
+            : before.endsWith('\n')
+              ? '\n'
+              : '\n\n';
+      const suffix = after.startsWith('\n\n')
+        ? ''
+        : after.startsWith('\n')
+          ? '\n'
+          : '\n\n';
+      const block = `${prefix}$$\n\n$$${suffix}`;
+      const newValue = before + block + after;
+      const cursor = before.length + prefix.length + 3;
+      this.applyTextareaUpdate(newValue, cursor, cursor);
+      return;
     }
-    this.markdownRef.nativeElement.value =
-      this.markdownRef.nativeElement.value.substring(0, pos) +
-      '\n\n$$\n\n$$\n' +
-      this.markdownRef.nativeElement.value.substring(pos);
-    setTimeout(() => {
-      this.markdownRef.nativeElement.focus();
-    });
-    this.markdownRef.nativeElement.selectionStart = pos + 5;
-    this.markdownRef.nativeElement.selectionEnd = pos + 5;
-    this.mdSelection.start = this.markdownRef.nativeElement.selectionStart;
-    this.mdSelection.end = this.markdownRef.nativeElement.selectionEnd;
-    this.cursorPosition = this.markdownRef.nativeElement.selectionStart;
+
+    const selected = value.substring(start, end);
+    const before = value.substring(0, start);
+    const after = value.substring(end);
+
+    if (before.endsWith('$$') && after.startsWith('$$')) {
+      const newValue = before.slice(0, -2) + selected + after.slice(2);
+      const newStart = start - 2;
+      this.applyTextareaUpdate(newValue, newStart, newStart + selected.length);
+      return;
+    }
+
+    if (
+      selected.startsWith('$$') &&
+      selected.endsWith('$$') &&
+      selected.length >= 4
+    ) {
+      const unwrapped = selected.slice(2, -2).replace(/^\n|\n$/g, '');
+      const newValue = before + unwrapped + after;
+      this.applyTextareaUpdate(newValue, start, start + unwrapped.length);
+      return;
+    }
+
+    const leadingSpaces = selected.match(/^[ \t]*/)?.[0] ?? '';
+    const trailingSpaces = selected.match(/[ \t]*$/)?.[0] ?? '';
+    const core = selected.slice(
+      leadingSpaces.length,
+      selected.length - trailingSpaces.length
+    );
+
+    if (!core) {
+      const newValue = before + '$$\n\n$$' + after;
+      const cursor = start + 3;
+      this.applyTextareaUpdate(newValue, cursor, cursor);
+      return;
+    }
+
+    if (core.includes('\n')) {
+      const trimmedCore = core.replace(/^\n+|\n+$/g, '');
+      const prefix =
+        before.length === 0 ? '' : before.endsWith('\n') ? '' : '\n';
+      const suffix = after.length === 0 || after.startsWith('\n') ? '' : '\n';
+      const block = `${prefix}$$\n${trimmedCore}\n$$${suffix}`;
+      const newValue = before + block + after;
+      const newStart = before.length + prefix.length + 3;
+      this.applyTextareaUpdate(
+        newValue,
+        newStart,
+        newStart + trimmedCore.length
+      );
+    } else {
+      const newValue =
+        before + leadingSpaces + '$$' + core + '$$' + trailingSpaces + after;
+      const newStart = start + leadingSpaces.length + 2;
+      this.applyTextareaUpdate(newValue, newStart, newStart + core.length);
+    }
   }
 
   insertCodeBlock(language: string) {
-    let pos = this.markdownRef.nativeElement.value.length;
-    for (
-      let i = this.cursorPosition;
-      i < this.markdownRef.nativeElement.value.length;
-      i++
-    ) {
-      if (this.markdownRef.nativeElement.value.charAt(i) === '\n') {
-        pos = i;
-        break;
-      }
+    const textarea = this.markdownRef.nativeElement;
+    const { start, end } = this.getSelectionRange();
+    const value = textarea.value;
+    const before = value.substring(0, start);
+    const after = value.substring(end);
+    const prefix =
+      before.length === 0 ? '' : before.endsWith('\n') ? '' : '\n';
+    const suffix = after.length === 0 || after.startsWith('\n') ? '' : '\n';
+
+    if (start === end) {
+      const block = `${prefix}\`\`\`${language}\n\n\`\`\`${suffix}`;
+      const newValue = before + block + after;
+      const cursor = before.length + prefix.length + 4 + language.length;
+      this.applyTextareaUpdate(newValue, cursor, cursor);
+      return;
     }
-    this.markdownRef.nativeElement.value =
-      this.markdownRef.nativeElement.value.substring(0, pos) +
-      '\n\n```' +
-      language +
-      '\n\n```' +
-      this.markdownRef.nativeElement.value.substring(pos);
-    setTimeout(() => {
-      this.markdownRef.nativeElement.focus();
-    });
-    this.markdownRef.nativeElement.selectionStart = pos + 6 + language.length;
-    this.markdownRef.nativeElement.selectionEnd = pos + 6 + language.length;
-    this.mdSelection.start = this.markdownRef.nativeElement.selectionStart;
-    this.mdSelection.end = this.markdownRef.nativeElement.selectionEnd;
-    this.cursorPosition = this.markdownRef.nativeElement.selectionStart;
+
+    const selected = value.substring(start, end).replace(/^\n+|\n+$/g, '');
+    const block = `${prefix}\`\`\`${language}\n${selected}\n\`\`\`${suffix}`;
+    const newValue = before + block + after;
+    const newStart = before.length + prefix.length + 4 + language.length;
+    this.applyTextareaUpdate(newValue, newStart, newStart + selected.length);
   }
 
   insertInLineStarts(chars: string) {
-    let positions: number[] = [];
-    for (let i = this.mdSelection.end - 1; i >= this.mdSelection.start; i--) {
-      if (this.markdownRef.nativeElement.value.charAt(i) === '\n') {
-        positions.push(i + 1);
-      }
-    }
-    for (let i = this.mdSelection.start - 1; i >= 0; i--) {
-      if (this.markdownRef.nativeElement.value.charAt(i) === '\n') {
-        positions.push(i + 1);
-        break;
-      }
-      if (i === 0) positions.push(i);
-    }
-    if (this.mdSelection.start === 0) positions.push(0);
+    const textarea = this.markdownRef.nativeElement;
+    const { start, end } = this.getSelectionRange();
+    const value = textarea.value;
 
-    for (let i = positions.length - 1; i >= 0; i--) {
-      const value = this.markdownRef.nativeElement.value;
-      this.markdownRef.nativeElement.value =
-        value.substring(
-          0,
-          positions[i] + chars.length * (positions.length - i - 1)
-        ) +
-        chars +
-        value.substring(
-          positions[i] + chars.length * (positions.length - i - 1)
-        );
-    }
+    const lineStart = value.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+    const effectiveEnd =
+      end > start && value.charAt(end - 1) === '\n' ? end - 1 : end;
+    const nextNewline = value.indexOf('\n', effectiveEnd);
+    const lineEnd = nextNewline === -1 ? value.length : nextNewline;
 
-    setTimeout(() => {
-      this.markdownRef.nativeElement.focus();
-      for (let i = positions[0] + (chars.length * positions.length); i < this.markdownRef.nativeElement.value.length; i++) {
-        if (this.markdownRef.nativeElement.value.charAt(i) === '\n' || i === this.markdownRef.nativeElement.value.length - 1) {
-          const typeOfChar = (i === this.markdownRef.nativeElement.value.length - 1 ? 1 : 0)
-          this.mdSelection.start = i + typeOfChar;
-          this.mdSelection.end = i + typeOfChar;
-          this.cursorPosition = i + typeOfChar;
-          this.markdownRef.nativeElement.selectionStart = this.mdSelection.start;
-          this.markdownRef.nativeElement.selectionEnd = this.mdSelection.end;
-          break;
-        }
+    const block = value.substring(lineStart, lineEnd);
+    const lines = block.split('\n');
+    const isOrderedList = /^\d+\.\s$/.test(chars);
+    const isHeading = /^#{1,6}\s$/.test(chars);
+
+    const nonEmptyLines = lines.filter((l) => l.trim().length > 0);
+    const targetLines = nonEmptyLines.length > 0 ? nonEmptyLines : lines;
+
+    const allAlreadyHavePrefix = targetLines.every((line) =>
+      isOrderedList ? /^\d+\.\s/.test(line) : line.startsWith(chars)
+    );
+
+    let listIndex = 1;
+    const updatedLines = lines.map((line) => {
+      if (nonEmptyLines.length > 0 && line.trim().length === 0) {
+        return line;
       }
+      if (allAlreadyHavePrefix) {
+        return isOrderedList
+          ? line.replace(/^\d+\.\s/, '')
+          : line.slice(chars.length);
+      }
+      if (isHeading && /^#{1,6}\s/.test(line)) {
+        return line.replace(/^#{1,6}\s/, chars);
+      }
+      const prefix = isOrderedList ? `${listIndex++}. ` : chars;
+      return prefix + line;
     });
+
+    const updatedBlock = updatedLines.join('\n');
+    const newValue =
+      value.substring(0, lineStart) + updatedBlock + value.substring(lineEnd);
+
+    if (start === end) {
+      const delta = updatedBlock.length - block.length;
+      const newCursor = Math.max(lineStart, start + delta);
+      this.applyTextareaUpdate(newValue, newCursor, newCursor);
+    } else {
+      this.applyTextareaUpdate(
+        newValue,
+        lineStart,
+        lineStart + updatedBlock.length
+      );
+    }
   }
 
   insertImage() {
+    const textarea = this.markdownRef.nativeElement;
+    const { start, end } = this.getSelectionRange();
+    const selectedText = textarea.value.substring(start, end).trim();
+
     const dialogRef = this.linkDialog.open(MarkdownLinkDialogComponent, {
-      data: { text: this.text, link: this.link },
+      data: { text: selectedText || this.text, link: this.link },
     });
 
     dialogRef.afterClosed().subscribe((data) => {
       if (!data) return;
-      this.text = data.text;
-      this.link = data.link;
+      const altText = (data.text || selectedText || '').trim();
+      const url = (data.link || '').trim();
+      if (!url) return;
 
-      let pos = this.markdownRef.nativeElement.value.length;
-      for (
-        let i = this.cursorPosition;
-        i < this.markdownRef.nativeElement.value.length;
-        i++
-      ) {
-        if (this.markdownRef.nativeElement.value.charAt(i) === '\n') {
-          pos = i;
-          break;
-        }
-      }
-      this.markdownRef.nativeElement.value =
-        this.markdownRef.nativeElement.value.substring(0, pos) +
-        '\n\n![' +
-        this.text +
-        '](' +
-        this.link +
-        ')\n' +
-        this.markdownRef.nativeElement.value.substring(pos);
-      setTimeout(() => {
-        this.markdownRef.nativeElement.focus();
-      });
-      this.markdownRef.nativeElement.selectionStart =
-        pos + this.text.length + this.link.length + 6;
-      this.markdownRef.nativeElement.selectionEnd =
-        pos + this.text.length + this.link.length + 6;
-      this.mdSelection.start = this.markdownRef.nativeElement.selectionStart;
-      this.mdSelection.end = this.markdownRef.nativeElement.selectionEnd;
-      this.cursorPosition = this.markdownRef.nativeElement.selectionStart;
+      const currentVal = textarea.value;
+      const before = currentVal.substring(0, start);
+      const after = currentVal.substring(end);
+      const prefix =
+        before.length === 0
+          ? ''
+          : before.endsWith('\n\n')
+            ? ''
+            : before.endsWith('\n')
+              ? '\n'
+              : '\n\n';
+      const suffix = after.startsWith('\n\n')
+        ? ''
+        : after.startsWith('\n')
+          ? '\n'
+          : '\n\n';
+
+      const snippet = `${prefix}![${altText}](${url})${suffix}`;
+      const newValue = before + snippet + after;
+      const cursor = before.length + snippet.length;
+      this.applyTextareaUpdate(newValue, cursor, cursor);
+
       this.text = '';
       this.link = '';
     });
   }
 
   insertLink() {
+    const textarea = this.markdownRef.nativeElement;
+    const { start, end } = this.getSelectionRange();
+    const selectedText = textarea.value.substring(start, end);
+
     const dialogRef = this.linkDialog.open(MarkdownLinkDialogComponent, {
-      data: { text: this.text, link: this.link },
+      data: { text: selectedText || this.text, link: this.link },
     });
 
     dialogRef.afterClosed().subscribe((data) => {
       if (!data) return;
-      this.text = data.text;
-      this.link = data.link;
+      const url = (data.link || '').trim();
+      if (!url) return;
+      const linkText = (data.text || selectedText || url).trim();
 
-      if (this.mdSelection.start === this.mdSelection.end) {
-        this.markdownRef.nativeElement.value =
-          this.markdownRef.nativeElement.value.substring(
-            0,
-            this.mdSelection.start
-          ) +
-          `[${this.text}](${this.link})` +
-          this.markdownRef.nativeElement.value.substring(
-            this.mdSelection.end,
-            this.markdownRef.nativeElement.value.length
-          );
-        setTimeout(() => {
-          this.markdownRef.nativeElement.focus();
-        });
-        this.cursorPosition =
-          this.mdSelection.start + (this.text.length + this.link.length) + 3;
-        this.markdownRef.nativeElement.selectionStart = this.cursorPosition;
-        this.markdownRef.nativeElement.selectionEnd = this.cursorPosition;
-      } else {
-        this.markdownRef.nativeElement.value =
-          this.markdownRef.nativeElement.value.substring(
-            0,
-            this.mdSelection.start
-          ) +
-          `[${this.text}](${this.link})` +
-          this.markdownRef.nativeElement.value.substring(
-            this.mdSelection.start,
-            this.mdSelection.end
-          ) +
-          `[${this.text}](${this.link})` +
-          this.markdownRef.nativeElement.value.substring(
-            this.mdSelection.end,
-            this.markdownRef.nativeElement.value.length
-          );
-        setTimeout(() => {
-          this.markdownRef.nativeElement.focus();
-        });
-        this.markdownRef.nativeElement.selectionStart =
-          this.mdSelection.start + (this.text.length + this.link.length) + 3;
-        this.markdownRef.nativeElement.selectionEnd =
-          this.mdSelection.start +
-          Math.abs(this.mdSelection.end - this.mdSelection.start) +
-          (this.text.length + this.link.length) +
-          3;
-        this.mdSelection.start = this.markdownRef.nativeElement.selectionStart;
-        this.mdSelection.end = this.markdownRef.nativeElement.selectionEnd;
-        this.cursorPosition = this.markdownRef.nativeElement.selectionStart;
-      }
+      const currentVal = textarea.value;
+      const markdownLink = `[${linkText}](${url})`;
+      const newValue =
+        currentVal.substring(0, start) +
+        markdownLink +
+        currentVal.substring(end);
+      const cursor = start + markdownLink.length;
+      this.applyTextareaUpdate(newValue, cursor, cursor);
 
       this.text = '';
       this.link = '';
@@ -500,15 +1141,12 @@ export class MarkdownEditorComponent {
 
   onChangeImage(event: Event) {
     if (event.target !== null) {
-      const isValidImage = validateImage(
-        (event.target as HTMLInputElement).files![0]
-      ).then((isvalid) => {
+      const file = (event.target as HTMLInputElement).files![0];
+      validateImage(file).then((isvalid) => {
         if (!isvalid) return;
         this.loadedImages.push({
-          file: (event.target as HTMLInputElement).files![0],
-          link: URL.createObjectURL(
-            (event.target as HTMLInputElement).files![0]
-          ),
+          file,
+          link: URL.createObjectURL(file),
         });
       });
     }
@@ -547,8 +1185,6 @@ export class MarkdownEditorComponent {
   }
 
   uploadNote() {
-
-
     this.titleRef.nativeElement.focus();
     this.titleRef.nativeElement.blur();
     this.descriptionRef.nativeElement.focus();
@@ -591,12 +1227,12 @@ export class MarkdownEditorComponent {
         },
         error: () => {
           this.dialog.open(AccessDialogComponent);
-        }
+        },
       });
     } else {
       this.cnoulegAPIService.auth().subscribe({
         next: () => {
-          let images = [];
+          const images = [];
           for (let i = 0; i < this.loadedImages.length; i++) {
             images.push(this.loadedImages[i].file);
           }
@@ -624,14 +1260,15 @@ export class MarkdownEditorComponent {
         },
         error: () => {
           this.dialog.open(AccessDialogComponent);
-        }
+        },
       });
     }
   }
 
   updateTitleErrorMessage() {
     if (this.titleControl.hasError('required')) {
-      this.titleErrorMessage = this.translator.labels.titleEmptyError[this.translator.getLanguage()];
+      this.titleErrorMessage =
+        this.translator.labels.titleEmptyError[this.translator.getLanguage()];
     } else {
       this.titleErrorMessage = '';
     }
@@ -639,7 +1276,10 @@ export class MarkdownEditorComponent {
 
   updateDescriptionErrorMessage() {
     if (this.descriptionControl.hasError('required')) {
-      this.descriptionErrorMessage = this.translator.labels.descriptionEmptyError[this.translator.getLanguage()];
+      this.descriptionErrorMessage =
+        this.translator.labels.descriptionEmptyError[
+        this.translator.getLanguage()
+        ];
     } else {
       this.descriptionErrorMessage = '';
     }
@@ -647,19 +1287,28 @@ export class MarkdownEditorComponent {
 
   updateMarkdownErrorMessage() {
     if (this.markdownControl.hasError('required')) {
-      this.markdownErrorMessage = this.translator.labels.markdownEmptyError[this.translator.getLanguage()];
+      this.markdownErrorMessage =
+        this.translator.labels.markdownEmptyError[
+        this.translator.getLanguage()
+        ];
     } else if (this.markdownControl.hasError('notEnough')) {
-      this.markdownErrorMessage = this.translator.labels.markdownMinCharsError[this.translator.getLanguage()];
+      this.markdownErrorMessage =
+        this.translator.labels.markdownMinCharsError[
+        this.translator.getLanguage()
+        ];
     } else {
       this.markdownErrorMessage = '';
     }
   }
 
   checkMinMarkdownChars() {
-    if (this.markdownRef.nativeElement.value.trim().length < 100 && this.markdownRef.nativeElement.value.trim().length > 0)
-      this.markdownControl.setErrors({ notEnough: true })
+    if (
+      this.markdownRef.nativeElement.value.trim().length < 100 &&
+      this.markdownRef.nativeElement.value.trim().length > 0
+    )
+      this.markdownControl.setErrors({ notEnough: true });
     else {
-      this.markdownControl.setErrors({ notEnough: null })
+      this.markdownControl.setErrors({ notEnough: null });
       this.markdownControl.updateValueAndValidity();
     }
   }
@@ -667,10 +1316,58 @@ export class MarkdownEditorComponent {
   formatMarkdown(content: string | null | undefined): string {
     if (!content) return '';
 
-    return content
+    const normalized = content.replace(/\r\n?/g, '\n');
+
+    const calloutMeta: Record<string, { icon: string; label: string }> = {
+      NOTE: { icon: 'info', label: 'Note' },
+      ABSTRACT: { icon: 'article', label: 'Abstract' },
+      SUMMARY: { icon: 'article', label: 'Summary' },
+      TLDR: { icon: 'article', label: 'TL;DR' },
+      INFO: { icon: 'info', label: 'Info' },
+      TODO: { icon: 'check_circle', label: 'Todo' },
+      TIP: { icon: 'lightbulb', label: 'Tip' },
+      HINT: { icon: 'lightbulb', label: 'Hint' },
+      SUCCESS: { icon: 'check_circle', label: 'Success' },
+      CHECK: { icon: 'check_circle', label: 'Check' },
+      DONE: { icon: 'check_circle', label: 'Done' },
+      QUESTION: { icon: 'help', label: 'Question' },
+      HELP: { icon: 'help', label: 'Help' },
+      FAQ: { icon: 'help', label: 'FAQ' },
+      IMPORTANT: { icon: 'priority_high', label: 'Important' },
+      WARNING: { icon: 'warning', label: 'Warning' },
+      CAUTION: { icon: 'warning', label: 'Caution' },
+      ATTENTION: { icon: 'warning', label: 'Attention' },
+      FAILURE: { icon: 'close', label: 'Failure' },
+      FAIL: { icon: 'close', label: 'Fail' },
+      MISSING: { icon: 'close', label: 'Missing' },
+      DANGER: { icon: 'error', label: 'Danger' },
+      ERROR: { icon: 'error', label: 'Error' },
+      BUG: { icon: 'bug_report', label: 'Bug' },
+      EXAMPLE: { icon: 'school', label: 'Example' },
+      QUOTE: { icon: 'format_quote', label: 'Quote' },
+      CITE: { icon: 'format_quote', label: 'Cite' },
+    };
+
+    const calloutHeaderRegex = /^[ \t]*>[ \t]*\[!([A-Z0-9_-]+)\][ \t]*(.*)$/i;
+
+    return normalized
+      // 1. Mantiene unito il callout anche se tra due paragrafi c'è una riga vuota senza '>'
+      .replace(
+        /(^[ \t]*>[ \t]*\[![A-Z0-9_-]+\][^\n]*(?:\n[ \t]*>[^\n]*)*)\n[ \t]*\n(?=[ \t]*>(?![ \t]*\[![A-Z0-9_-]+\]))/gim,
+        '$1\n>\n'
+      )
+      // 2. Mantiene il prefisso '>' su tutte le righe dei blocchi $$...$$ interni a citazioni/callout
       .replace(
         /(```[\s\S]*?```)|(^|\n)([ \t]*>[ \t]*)(?:([^\n$]*?)[ \t]*)?\$\$([\s\S]+?)\$\$(?:[ \t]*([^\n]*))?/g,
-        (match, codeBlock, lineBreak, quotePrefix, textBefore, mathBlock, textAfter) => {
+        (
+          match,
+          codeBlock,
+          lineBreak,
+          quotePrefix,
+          textBefore,
+          mathBlock,
+          textAfter
+        ) => {
           if (codeBlock) return codeBlock;
 
           const cleanMath = mathBlock
@@ -696,6 +1393,55 @@ export class MarkdownEditorComponent {
           return `${before}${quotePrefix}$$\n${quotedMathLines}\n${quotePrefix}$$${after}`;
         }
       )
+      // 3. Converte l'intestazione [!TYPE] usando classi CSS (evita sanitizzazione data-* di Angular)
+      .replace(
+        /(```[\s\S]*?```)|((?:^[ \t]*>[^\n]*(?:\n|$))+)/gm,
+        (match, codeBlock, quoteBlock) => {
+          if (codeBlock) return codeBlock;
+
+          const rawLines = quoteBlock.replace(/\n$/, '').split('\n');
+          if (!calloutHeaderRegex.test(rawLines[0])) return match;
+
+          const sections: string[][] = [];
+          for (const line of rawLines) {
+            if (calloutHeaderRegex.test(line)) {
+              sections.push([line]);
+            } else if (sections.length > 0) {
+              sections[sections.length - 1].push(line);
+            }
+          }
+
+          return (
+            sections
+              .map((sectionLines) => {
+                const headerMatch = sectionLines[0].match(calloutHeaderRegex)!;
+                const type = headerMatch[1].toUpperCase();
+                const fallbackLabel =
+                  type.charAt(0) + type.slice(1).toLowerCase();
+                const meta = calloutMeta[type] ?? {
+                  icon: 'info',
+                  label: fallbackLabel,
+                };
+                const title = headerMatch[2].trim() || meta.label;
+                const bodyLines = sectionLines.slice(1);
+
+                const headerLine =
+                  `> <span class="md-callout-header md-callout-${type.toLowerCase()}">` +
+                  `<span class="material-symbols-rounded md-callout-icon">${meta.icon}</span>` +
+                  `<span>${title}</span>` +
+                  `</span>`;
+
+                if (bodyLines.length === 0) {
+                  return headerLine;
+                }
+
+                return `${headerLine}\n>\n${bodyLines.join('\n')}`;
+              })
+              .join('\n\n') + '\n'
+          );
+        }
+      )
+      // 4. Isola i blocchi $$...$$ fuori dalle citazioni
       .replace(
         /(```[\s\S]*?```)|\$\$([\s\S]+?)\$\$/g,
         (match, codeBlock, mathBlock) => {
@@ -706,18 +1452,20 @@ export class MarkdownEditorComponent {
       );
   }
 
-  @ViewChild('markdownContainer', { read: ElementRef }) markdownContainer?: ElementRef;
   renderKatex(): void {
     setTimeout(() => {
-      if (typeof renderMathInElement === 'function' && this.markdownContainer?.nativeElement) {
+      if (
+        typeof renderMathInElement === 'function' &&
+        this.markdownContainer?.nativeElement
+      ) {
         renderMathInElement(this.markdownContainer.nativeElement, {
           delimiters: [
             { left: '$$', right: '$$', display: true },
             { left: '$', right: '$', display: false },
             { left: '\\(', right: '\\)', display: false },
-            { left: '\\[', right: '\\]', display: true }
+            { left: '\\[', right: '\\]', display: true },
           ],
-          throwOnError: false
+          throwOnError: false,
         });
       }
     });
