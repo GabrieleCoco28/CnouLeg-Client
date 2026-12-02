@@ -236,7 +236,7 @@
   </div>
 
   <div class="results-list">
-    @for (note of noteInfo; track note) {
+    @for (note of noteInfo; track note._id || $index) {
     <mat-card class="note-card" [routerLink]="'/note/' + note._id">
       <div class="note-card-header">
         <div class="author-info">

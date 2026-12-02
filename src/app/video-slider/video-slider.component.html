@@ -4,7 +4,7 @@
       style="position: absolute; filter: invert(); z-index: 2; left: calc(100% - 64px); top: 12px;"
       (click)="closeVideoSlider()"><mat-icon class="material-symbols-rounded">close</mat-icon></button>
       <div class="keen-slider keen-slider--vertical" #videoSliderRef>
-        @for (item of videosCompletePath; track item; let i = $index) {
+        @for (item of videosCompletePath; track $index; let i = $index) {
           <video
             class="keen-slider__slide number-slide{{i}} video-slide{{i}} video-slide" [src]="item"
             style="object-fit: contain; user-select: none;" controls

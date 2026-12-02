@@ -89,7 +89,7 @@
             <mat-chip-row class="modern-chip category-chip">
               {{this.translator.translateClass(schooltRef.value)}}
             </mat-chip-row>
-            @for (tag of tags; track tag) {
+            @for (tag of tags; track $index) {
             <mat-chip-row class="modern-chip" (removed)="remove(tag)" (edited)="edit(tag, $event)"
               [aria-description]="'press enter to edit ' + tag">
               {{tag}}
@@ -222,7 +222,7 @@
             <mat-icon class="material-symbols-rounded">code_blocks</mat-icon>
           </button>
           <mat-menu #languagesMenu>
-            @for (lang of languages; track lang) {
+            @for (lang of languages; track $index) {
             <button mat-menu-item (click)="insertCodeBlock(lang);">
               <span>{{lang}}</span>
             </button>
@@ -264,7 +264,8 @@
         </div>
 
         <markdown mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard [disableSanitizer]="true"
-          [clipboardButtonComponent]="copyComponent" [data]="markdownRef.value ? markdownRef.value : ''" class="md">
+          [clipboardButtonComponent]="copyComponent" (ready)="renderKatex()"
+          [data]="formatMarkdown(markdownRef.value ? markdownRef.value : '')" class="md">
         </markdown>
       </div>
       }
@@ -282,7 +283,7 @@
         </div>
 
         <div class="scroll-container imagesList">
-          @for (item of loadedImages; track item; let i = $index) {
+          @for (item of loadedImages; track $index; let i = $index) {
           <div class="attachment-item">
             <div class="attachment-thumb">
               <img [src]="item.link" alt="img" class="content-icon is-photo">
@@ -315,7 +316,7 @@
       </div>
 
       <div class="scroll-container videosList">
-        @for (item of loadedVideos; track item; let i = $index) {
+        @for (item of loadedVideos; track $index; let i = $index) {
         <div class="attachment-item">
           <div class="attachment-thumb">
             <img src="assets/notes-placeholder/video.svg" alt="video" class="content-icon">
@@ -348,7 +349,7 @@
     </div>
 
     <div class="scroll-container">
-      @for (item of loadedDocuments; track item; let i = $index) {
+      @for (item of loadedDocuments; track $index; let i = $index) {
       <div class="attachment-item">
         <div class="attachment-thumb">
           <img src="assets/notes-placeholder/file.svg" alt="file" class="content-icon">

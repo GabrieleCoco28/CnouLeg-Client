@@ -69,7 +69,7 @@
         </mat-expansion-panel-header>
 
         <div class="subcomments-list">
-          @for (subcomment of subcommentsInfo; track subcomment; let i = $index) {
+          @for (subcomment of subcommentsInfo; track subcomment._id || $index; let i = $index) {
           <div class="subcomment-item">
             <div mat-card-avatar class="comment-avatar sub-avatar _{{subcomment.user_id}}"
               [routerLink]="'/user/' + subcomment.user_id"></div>

@@ -23,7 +23,7 @@
           {{translator.translateSubject(noteInfo.subject)}}
         </mat-chip>
         <mat-chip class="tag">{{translator.translateClass(noteInfo.class)}}</mat-chip>
-        @for (tag of noteInfo.tags; track tag) {
+        @for (tag of noteInfo.tags; track $index) {
         <mat-chip class="tag">{{tag}}</mat-chip>
         }
       </mat-chip-set>
@@ -31,8 +31,8 @@
 
     <!-- Contenuto Markdown -->
     <article class="note-content">
-      <markdown mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard (ready)="load()"
-        [disableSanitizer]="true" [clipboardButtonComponent]="copyComponent" [data]="noteInfo.markdown" class="md">
+      <markdown #markdownContainer mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard (ready)="renderKatex()"
+        [disableSanitizer]="true" [clipboardButtonComponent]="copyComponent" [data]="formatMarkdown(noteInfo.markdown)" class="md">
       </markdown>
     </article>
 
@@ -173,7 +173,7 @@
 
       @if (comments.length > 0) {
       <div class="commentsList" #commentsList>
-        @for (comment of comments; track comment) {
+        @for (comment of comments; track comment._id || $index) {
         <app-comment-card [data]="comment"></app-comment-card>
         }
       </div>

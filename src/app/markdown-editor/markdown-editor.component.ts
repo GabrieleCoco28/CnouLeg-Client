@@ -16,6 +16,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
 import { NgxSpinnerService } from 'ngx-spinner';
 
+declare const renderMathInElement: any;
+
 @Component({
   selector: 'app-markdown-editor',
   templateUrl: './markdown-editor.component.html',
@@ -660,5 +662,64 @@ export class MarkdownEditorComponent {
       this.markdownControl.setErrors({ notEnough: null })
       this.markdownControl.updateValueAndValidity();
     }
+  }
+
+  formatMarkdown(content: string | null | undefined): string {
+    if (!content) return '';
+
+    return content
+      .replace(
+        /(```[\s\S]*?```)|(^|\n)([ \t]*>[ \t]*)(?:([^\n$]*?)[ \t]*)?\$\$([\s\S]+?)\$\$(?:[ \t]*([^\n]*))?/g,
+        (match, codeBlock, lineBreak, quotePrefix, textBefore, mathBlock, textAfter) => {
+          if (codeBlock) return codeBlock;
+
+          const cleanMath = mathBlock
+            .split('\n')
+            .map((line: string) => line.replace(/^[ \t]*>[ \t]?/, ''))
+            .join('\n')
+            .replace(/\\\\/g, ' ')
+            .trim();
+
+          const quotedMathLines = cleanMath
+            .split('\n')
+            .map((line: string) => `${quotePrefix}${line}`)
+            .join('\n');
+
+          const before = textBefore?.trim()
+            ? `${lineBreak}${quotePrefix}${textBefore.trim()}\n${quotePrefix}\n`
+            : `${lineBreak}${quotePrefix}\n`;
+
+          const after = textAfter?.trim()
+            ? `\n${quotePrefix}\n${quotePrefix}${textAfter.trim()}`
+            : `\n${quotePrefix}`;
+
+          return `${before}${quotePrefix}$$\n${quotedMathLines}\n${quotePrefix}$$${after}`;
+        }
+      )
+      .replace(
+        /(```[\s\S]*?```)|\$\$([\s\S]+?)\$\$/g,
+        (match, codeBlock, mathBlock) => {
+          if (codeBlock || /\n[ \t]*>/.test(mathBlock)) return match;
+          const cleanMath = mathBlock.replace(/\\\\/g, ' ').trim();
+          return `\n\n$$\n${cleanMath}\n$$\n\n`;
+        }
+      );
+  }
+
+  @ViewChild('markdownContainer', { read: ElementRef }) markdownContainer?: ElementRef;
+  renderKatex(): void {
+    setTimeout(() => {
+      if (typeof renderMathInElement === 'function' && this.markdownContainer?.nativeElement) {
+        renderMathInElement(this.markdownContainer.nativeElement, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+    });
   }
 }
