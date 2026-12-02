@@ -1,4 +1,312 @@
-td {
-    text-align: left;
-    padding: 1em;
+:host {
+    display: block;
+}
+
+/* Sfondo 100% opaco con leggera elevazione tonale e bordo netto */
+::ng-deep .mat-mdc-dialog-surface:has(.filter-dialog-shell) {
+    border-radius: 22px !important;
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent) !important;
+    background-image: linear-gradient(color-mix(in srgb, currentColor 4.5%, transparent),
+            color-mix(in srgb, currentColor 4.5%, transparent));
+    box-shadow:
+        0 24px 48px -12px rgba(0, 0, 0, 0.55),
+        0 8px 20px -4px rgba(0, 0, 0, 0.28) !important;
+    overflow: hidden;
+}
+
+/* Oscura e sfoca leggermente la pagina dietro al dialog */
+::ng-deep .cdk-overlay-container:has(.filter-dialog-shell) .cdk-overlay-dark-backdrop {
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+}
+
+.filter-dialog-shell {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-dialog-content {
+    display: flex !important;
+    flex-direction: column;
+    gap: 1.2rem;
+    padding: 1.45rem 1.5rem 0.75rem !important;
+    min-width: min(460px, 86vw);
+    box-sizing: border-box;
+}
+
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.field-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    opacity: 0.68;
+    padding-left: 0.15rem;
+}
+
+/* Selettore rating a pillole */
+.rating-pills {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.rating-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 40px;
+    padding: 0 0.5rem;
+    border-radius: 9999px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+    background-color: color-mix(in srgb, currentColor 4.5%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+        background-color: color-mix(in srgb, currentColor 8%, transparent);
+        border-color: color-mix(in srgb, currentColor 28%, transparent);
+    }
+
+    &.active {
+        background-color: color-mix(in srgb, currentColor 14%, transparent);
+        border-color: currentColor;
+        font-weight: 600;
+    }
+
+    .star-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+        line-height: 1;
+        color: #eab308;
+    }
+
+    span {
+        display: inline-flex;
+        align-items: center;
+        height: 16px;
+        line-height: 1;
+    }
+}
+
+/* Griglia materia / scuola */
+.selects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+/* Input moderni arrotondati */
+.modern-field {
+    width: 100%;
+    --mdc-filled-text-field-container-color: transparent;
+    --mdc-filled-text-field-input-text-color: inherit;
+    --mat-select-enabled-trigger-text-color: inherit;
+    --mat-select-enabled-arrow-color: color-mix(in srgb, currentColor 65%, transparent);
+    --mat-form-field-hover-state-layer-opacity: 0;
+    --mat-form-field-focus-state-layer-opacity: 0;
+}
+
+:host ::ng-deep .modern-field {
+    .mat-mdc-text-field-wrapper {
+        background-color: color-mix(in srgb, currentColor 5%, transparent) !important;
+        border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+        border-radius: 14px !important;
+        padding: 0 14px !important;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+
+        &:hover {
+            border-color: color-mix(in srgb, currentColor 28%, transparent);
+            background-color: color-mix(in srgb, currentColor 7%, transparent) !important;
+        }
+    }
+
+    &.mat-focused .mat-mdc-text-field-wrapper {
+        border-color: var(--mat-sys-primary, currentColor);
+        background-color: color-mix(in srgb, currentColor 7%, transparent) !important;
+    }
+
+    .mat-mdc-form-field-focus-overlay,
+    .mdc-line-ripple,
+    .mat-mdc-form-field-subscript-wrapper {
+        display: none !important;
+    }
+
+    .mat-mdc-form-field-flex {
+        min-height: 46px;
+        align-items: center;
+    }
+
+    .mat-mdc-form-field-infix {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 46px !important;
+        padding: 6px 0 !important;
+    }
+
+    mat-select {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    .mat-mdc-select-trigger {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 28px;
+    }
+
+    .mat-mdc-select-value {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .mat-mdc-select-value-text {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        line-height: 1.2;
+    }
+
+    mat-select-trigger {
+        display: flex;
+        align-items: center;
+        width: 100%;
+    }
+
+    mat-chip-grid {
+        width: 100%;
+    }
+
+    .mdc-evolution-chip-set__chips {
+        margin: 0 !important;
+        gap: 6px;
+        align-items: center;
+    }
+}
+
+.select-trigger-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    line-height: 1.2;
+
+    .trigger-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        width: 19px;
+        height: 19px;
+        line-height: 1;
+        flex-shrink: 0;
+        opacity: 0.78;
+    }
+
+    .trigger-text {
+        display: block;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+.modern-chip {
+    --mdc-chip-container-shape-radius: 9999px;
+    --mdc-chip-elevated-container-color: color-mix(in srgb, currentColor 10%, transparent);
+    --mdc-chip-outline-width: 0;
+    --mdc-chip-label-text-color: inherit;
+    --mdc-chip-with-trailing-icon-trailing-icon-color: color-mix(in srgb, currentColor 65%, transparent);
+    margin: 0 !important;
+    height: 28px !important;
+    font-size: 0.82rem;
+}
+
+.modern-chip-input {
+    flex: 1;
+    min-width: 110px;
+    height: 28px !important;
+    line-height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: inherit;
+    font-family: inherit;
+    font-size: 0.9rem;
+
+    &::placeholder {
+        color: inherit;
+        opacity: 0.52;
+    }
+}
+
+/* Barra azioni inferiore */
+.filter-dialog-actions {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem 1.35rem !important;
+
+    .actions-right {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .pill-btn {
+        height: 36px;
+        padding: 0 1.1rem;
+        border-radius: 9999px !important;
+        font-weight: 500;
+    }
+
+    .clear-btn {
+        opacity: 0.75;
+
+        &:hover {
+            opacity: 1;
+        }
+    }
+}
+
+@media (max-width: 520px) {
+    .filter-dialog-content {
+        padding: 1.25rem 1.1rem 0.65rem !important;
+        min-width: 0;
+    }
+
+    .selects-grid {
+        grid-template-columns: 1fr;
+        gap: 0.9rem;
+    }
+
+    .filter-dialog-actions {
+        padding: 0.65rem 1.1rem 1.15rem !important;
+    }
 }

@@ -1,7 +1,7 @@
 <mat-toolbar color="primary">
     <span class="spacer"></span>
     <button mat-icon-button routerLink="/editor">
-        <mat-icon class="material-symbols-rounded">edit_note</mat-icon>
+        <mat-icon class="material-symbols-rounded">edit_square</mat-icon>
     </button>
     <button mat-icon-button class="theme-button" (click)="toggleTheme()">
         <mat-icon class="material-symbols-rounded" #themeIcon>{{getTheme()}}</mat-icon>
@@ -9,7 +9,7 @@
     <div mat-card-avatar class="toolbar-avatar" [matMenuTriggerFor]="menu" style="cursor: pointer;" #avatar></div>
     <mat-menu #menu>
         <button mat-menu-item routerLink="/user/{{cnoulegAPIService.getUserIdFromJWT()}}">
-            <mat-icon class="material-symbols-rounded">person</mat-icon>
+            <mat-icon class="material-symbols-rounded">account_circle</mat-icon>
             <span>{{translator.labels.myProfile[translator.getLanguage()]}}</span>
         </button>
         <button mat-menu-item (click)="cnoulegAPIService.logout(router)">

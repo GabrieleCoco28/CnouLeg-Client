@@ -4,9 +4,9 @@
   </button>
   <span class="spacer"></span>
   @if (isCurrentUser) {
-    <button mat-icon-button class="share-button" routerLink="/editor/{{data._id}}">
-      <mat-icon class="material-symbols-rounded">edit</mat-icon>
-    </button>
+  <button mat-icon-button class="share-button" routerLink="/editor/{{data._id}}">
+    <mat-icon class="material-symbols-rounded">edit_square</mat-icon>
+  </button>
   }
   <button mat-icon-button class="share-button" (click)="copyUrlToClipboard()">
     <mat-icon class="material-symbols-rounded">share</mat-icon>
@@ -17,7 +17,7 @@
   <div mat-card-avatar class="toolbar-avatar" [matMenuTriggerFor]="menu" style="cursor: pointer;" #avatar></div>
   <mat-menu #menu>
     <button mat-menu-item routerLink="/user/{{cnoulegAPIService.getUserIdFromJWT()}}">
-      <mat-icon class="material-symbols-rounded">person</mat-icon>
+      <mat-icon class="material-symbols-rounded">account_circle</mat-icon>
       <span>{{translator.labels.myProfile[translator.getLanguage()]}}</span>
     </button>
     <button mat-menu-item (click)="cnoulegAPIService.logout(router)">
@@ -26,7 +26,9 @@
     </button>
   </mat-menu>
   <div style="margin: 8px;" #buttons>
-    <button mat-flat-button color="primary" style="margin-right: 8px;" routerLink="/register">{{translator.labels.register[translator.getLanguage()]}}</button>
-    <button mat-stroked-button color="primary" routerLink="/login">{{translator.labels.login[translator.getLanguage()]}}</button>
+    <button mat-flat-button color="primary" style="margin-right: 8px;"
+      routerLink="/register">{{translator.labels.register[translator.getLanguage()]}}</button>
+    <button mat-stroked-button color="primary"
+      routerLink="/login">{{translator.labels.login[translator.getLanguage()]}}</button>
   </div>
 </mat-toolbar>

@@ -1,32 +1,543 @@
-#avatar {
-    width: 8em;
-    height: 8em;
-    border-radius: 50%;
-    vertical-align: middle;
+:host {
+    display: block;
 }
 
-#header {
-    width: 100%;
-    height: 8em;
-    display: inline;
-}
+.profile-toolbar {
+    padding: 0 24px !important;
+    box-sizing: border-box;
+    background: transparent !important;
+    color: inherit !important;
+    --mat-toolbar-container-background-color: transparent;
+    --mat-toolbar-container-text-color: inherit;
 
-.icon {
-    scale: 1.2;
-    margin-right: 8px;
-    transform: translateY(5px);
+    mat-icon.material-symbols-rounded {
+        font-size: 22px;
+        width: 22px;
+        height: 22px;
+        line-height: 22px;
+        font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 24;
+        opacity: 0.85;
+        transition: opacity 0.15s ease;
+    }
+
+    button:hover mat-icon.material-symbols-rounded {
+        opacity: 1;
+    }
 }
 
 .spacer {
     flex: 1 1 auto;
 }
 
-mat-card {
-    color: inherit;
-    margin: 1em;
+.profile-root {
+    padding: 0.5rem 1rem 3rem;
+    box-sizing: border-box;
+
+    &[hidden] {
+        display: none !important;
+    }
+}
+
+.profile-container {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+/* Header profilo */
+.profile-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin: 0.5rem 0 1.75rem;
+}
+
+.avatar-wrapper {
+    position: relative;
+    width: 116px;
+    height: 116px;
+    margin-bottom: 0.9rem;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+
+    &.is-editing {
+        border-color: color-mix(in srgb, currentColor 32%, transparent);
+    }
+}
+
+#avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Overlay circolare integrato sull'avatar in modalità modifica */
+.avatar-edit-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(18, 19, 22, 0.42);
+    backdrop-filter: blur(1px);
+    color: #fff;
     cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    mat-icon {
+        font-size: 26px;
+        width: 26px;
+        height: 26px;
+        line-height: 26px;
+        transition: transform 0.15s ease;
+    }
+
+    &:hover {
+        background-color: rgba(18, 19, 22, 0.58);
+
+        mat-icon {
+            transform: scale(1.08);
+        }
+    }
+}
+
+.profile-username {
+    margin: 0;
+    font-size: clamp(1.35rem, 3.5vw, 1.75rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.username-edit-field {
+    width: 100%;
+    max-width: 340px;
+    margin-top: 0.35rem;
+    text-align: left;
+}
+
+/* Campi input moderni allineati al resto dell'app */
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.field-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0 0.15rem;
+}
+
+.field-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    opacity: 0.68;
+}
+
+.char-counter {
+    font-size: 0.76rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.55;
+}
+
+.modern-field {
+    width: 100%;
+    --mdc-filled-text-field-container-color: transparent;
+    --mdc-filled-text-field-input-text-color: inherit;
+    --mat-select-enabled-trigger-text-color: inherit;
+    --mat-select-enabled-arrow-color: color-mix(in srgb, currentColor 65%, transparent);
+    --mat-datepicker-toggle-icon-color: color-mix(in srgb, currentColor 70%, transparent);
+    --mat-form-field-hover-state-layer-opacity: 0;
+    --mat-form-field-focus-state-layer-opacity: 0;
+}
+
+:host ::ng-deep .modern-field {
+    .mat-mdc-text-field-wrapper {
+        background-color: color-mix(in srgb, currentColor 4.5%, transparent) !important;
+        border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+        border-radius: 14px !important;
+        padding: 0 14px !important;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+
+        &:hover {
+            border-color: color-mix(in srgb, currentColor 28%, transparent);
+            background-color: color-mix(in srgb, currentColor 6%, transparent) !important;
+        }
+    }
+
+    &.mat-focused .mat-mdc-text-field-wrapper {
+        border-color: var(--mat-sys-primary, currentColor);
+        background-color: color-mix(in srgb, currentColor 6%, transparent) !important;
+    }
+
+    .mat-mdc-form-field-focus-overlay,
+    .mdc-line-ripple {
+        display: none !important;
+    }
+
+    &.no-subscript .mat-mdc-form-field-subscript-wrapper {
+        display: none !important;
+    }
+
+    .mat-mdc-form-field-flex {
+        min-height: 46px;
+        align-items: center;
+    }
+
+    .mat-mdc-form-field-infix {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 46px !important;
+        padding: 8px 0 !important;
+    }
+
+    input.mat-mdc-input-element,
+    textarea.mat-mdc-input-element {
+        color: inherit !important;
+        font-family: inherit;
+        font-size: 0.95rem;
+        line-height: 1.5;
+
+        &::placeholder {
+            color: inherit;
+            opacity: 0.45;
+        }
+    }
+
+    &.date-field {
+        input.mat-mdc-input-element {
+            cursor: pointer;
+        }
+
+        .mat-mdc-form-field-icon-suffix {
+            display: flex;
+            align-items: center;
+            padding: 0 !important;
+            margin-right: -6px;
+        }
+
+        mat-datepicker-toggle button {
+            width: 34px !important;
+            height: 34px !important;
+            padding: 5px !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+    }
+
+    mat-select {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    .mat-mdc-select-trigger {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 28px;
+    }
+
+    .mat-mdc-select-value {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .mat-mdc-select-value-text {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        line-height: 1.2;
+    }
+}
+
+/* Card Bio e Info personali */
+mat-card.profile-info-card {
+    margin: 0 0 2rem;
+    padding: 1.25rem 1.4rem;
+    border-radius: 16px !important;
+    color: inherit;
+    background-color: transparent !important;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent) !important;
+    box-shadow: none !important;
+    --mat-card-elevated-container-color: transparent;
+    --mat-card-outlined-container-color: transparent;
+    cursor: default;
+}
+
+.info-section {
+    &.with-divider {
+        margin-top: 1.15rem;
+        padding-top: 1.15rem;
+        border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+    }
+}
+
+.section-label {
+    margin: 0 0 0.65rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.6;
+
+    &.no-margin {
+        margin: 0;
+    }
+}
+
+.bio-text {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    white-space: pre-line;
+    opacity: 0.92;
+}
+
+.info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.info-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.93rem;
+    opacity: 0.88;
+
+    .info-icon {
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        opacity: 0.7;
+    }
+}
+
+.edit-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 0.25rem;
+
+    &[hidden] {
+        display: none !important;
+    }
+}
+
+/* Sezione Note */
+.notes-section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+    padding: 0 0.15rem;
+
+    h3 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 600;
+    }
+
+    .notes-count {
+        font-size: 0.82rem;
+        font-weight: 500;
+        padding: 0.12rem 0.55rem;
+        border-radius: 9999px;
+        background-color: color-mix(in srgb, currentColor 8%, transparent);
+        opacity: 0.8;
+    }
+}
+
+.results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+mat-card.note-card {
+    margin: 0;
+    padding: 1.15rem 1.35rem 1rem;
+    border-radius: 16px !important;
+    color: inherit;
+    background-color: transparent !important;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent) !important;
+    box-shadow: none !important;
+    --mat-card-elevated-container-color: transparent;
+    --mat-card-outlined-container-color: transparent;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+        background-color: color-mix(in srgb, currentColor 3.5%, transparent) !important;
+        border-color: color-mix(in srgb, currentColor 28%, transparent) !important;
+    }
+}
+
+.note-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.6rem;
+}
+
+.author-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    font-size: 0.85rem;
+}
+
+.comment-avatar {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-image: url('../../assets/default.svg');
+    background-size: cover;
+    background-position: center;
+}
+
+.author-name {
+    font-weight: 500;
+    opacity: 0.9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.note-date {
+    opacity: 0.55;
+    white-space: nowrap;
+
+    &::before {
+        content: "•";
+        margin-right: 0.45rem;
+    }
+}
+
+.note-menu-btn {
+    flex-shrink: 0;
+    margin: -6px -8px -6px 0;
+}
+
+.note-card-body {
+    margin-bottom: 0.9rem;
+}
+
+.note-title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.note-description {
+    margin: 0.35rem 0 0;
+    font-size: 0.925rem;
+    line-height: 1.5;
+    opacity: 0.72;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.note-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.tags {
+    margin: 0;
+}
+
+.note-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.9;
+
+    .star-icon {
+        display: block;
+        font-size: 15px;
+        width: 15px;
+        height: 18px;
+        line-height: 18px;
+        color: #eab308;
+        transform: translateY(-1.5px);
+    }
+
+    span {
+        display: block;
+        line-height: 1;
+    }
 }
 
 :host ::ng-deep .mat-mdc-chip-graphic {
     padding-right: 0 !important;
+}
+
+/* Cropper immagine */
+.cropper-container[hidden] {
+    display: none !important;
+}
+
+.cropper-toolbar {
+    padding: 0 0.75rem;
+    z-index: 10;
+    background: transparent !important;
+    color: inherit !important;
+    --mat-toolbar-container-background-color: transparent;
+    --mat-toolbar-container-text-color: inherit;
+
+    .cropper-save-btn {
+        margin-left: 0.5rem;
+        border-radius: 9999px !important;
+    }
+}
+
+@media (max-width: 600px) {
+    .edit-fields-grid {
+        grid-template-columns: 1fr;
+        gap: 0.9rem;
+    }
+
+    mat-card.profile-info-card,
+    mat-card.note-card {
+        padding: 1rem 1.05rem;
+    }
 }

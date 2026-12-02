@@ -3,9 +3,23 @@
 }
 
 mat-toolbar {
-    padding: 0;
+    padding: 0 8px;
     background: transparent !important;
     color: inherit !important;
     --mat-toolbar-container-background-color: transparent;
     --mat-toolbar-container-text-color: inherit;
+}
+
+mat-icon.material-symbols-rounded {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 24;
+    opacity: 0.85;
+    transition: opacity 0.15s ease;
+}
+
+button:hover mat-icon.material-symbols-rounded {
+    opacity: 1;
 }

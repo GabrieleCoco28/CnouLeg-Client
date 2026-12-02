@@ -1,45 +1,48 @@
-<div style="padding: 0 1em 0 1em;">
-<app-login-register-header></app-login-register-header>
-<form [formGroup]="emailAndPasswordFormGroup">
-    <div style="text-align: center;" id="form">
-        <h1 style="font-size: 3em;">{{translator.labels.login[translator.getLanguage()]}}</h1>
-        <div style="border-radius: 5px; padding: 3em;">
-            <mat-form-field appearance="outline" style="width: min(420px, 100%);">
-                <mat-label>Email</mat-label>
-                <input matInput required #emailRef [formControl]="email" (blur)="updateEmailErrorMessage()">
-                @if (email.invalid) {
-                <mat-error>
-                    <mat-icon class="material-symbols-rounded error">error</mat-icon>
-                    {{emailErrorMessage}}
-                </mat-error>
-                }
-            </mat-form-field>
-            <br>
-            <br>
-            <mat-form-field appearance="outline" style="width: min(420px, 100%);">
-                <mat-label>Password</mat-label>
-                <input matInput [type]="hide ? 'password' : 'text'" required #passwordRef  [formControl]="password" (blur)="updatePasswordErrorMessage()">
-                <button mat-icon-button matSuffix (click)="hide = !hide" [attr.aria-label]="'Hide password'"
-                    [attr.aria-pressed]="hide" (click)="$event.preventDefault()">
-                    <mat-icon class="material-symbols-rounded">{{hide ? 'visibility_off' : 'visibility'}}</mat-icon>
+<div class="login-page">
+    <app-login-register-header></app-login-register-header>
+
+    <div class="login-container">
+        <h1 class="page-title">{{translator.labels.login[translator.getLanguage()]}}</h1>
+
+        <div class="login-card">
+            <form [formGroup]="emailAndPasswordFormGroup" class="login-form">
+                <mat-form-field appearance="outline">
+                    <mat-label>Email</mat-label>
+                    <input matInput required #emailRef [formControl]="email" (blur)="updateEmailErrorMessage()">
+                    @if (email.invalid) {
+                    <mat-error>
+                        <mat-icon class="material-symbols-rounded error">error</mat-icon>
+                        <span>{{emailErrorMessage}}</span>
+                    </mat-error>
+                    }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+                    <mat-label>Password</mat-label>
+                    <input matInput [type]="hide ? 'password' : 'text'" required #passwordRef [formControl]="password"
+                        (blur)="updatePasswordErrorMessage()">
+                    <button mat-icon-button matSuffix (click)="hide = !hide; $event.preventDefault()"
+                        [attr.aria-label]="'Hide password'" [attr.aria-pressed]="hide">
+                        <mat-icon class="material-symbols-rounded">{{hide ? 'visibility_off' : 'visibility'}}</mat-icon>
+                    </button>
+                    @if (password.invalid) {
+                    <mat-error>
+                        <mat-icon class="material-symbols-rounded error">error</mat-icon>
+                        <span>{{passwordErrorMessage}}</span>
+                    </mat-error>
+                    }
+                </mat-form-field>
+
+                <button mat-flat-button color="primary" class="submit-btn"
+                    (click)="login($event); updateEmailErrorMessage(); updatePasswordErrorMessage()">
+                    Accedi
                 </button>
-                @if (password.invalid) {
-                <mat-error>
-                    <mat-icon class="material-symbols-rounded error">error</mat-icon>
-                    {{passwordErrorMessage}}
-                </mat-error>
-                }
-            </mat-form-field>
-            <br>
-            <div style="text-align: left;">
-                <a routerLink="/register">{{this.translator.labels.notAlreadyRegistered[this.translator.getLanguage()]}}</a>
-            </div>
-            <br>
-            <br>
-            <div style="text-align: right;">
-                <button mat-flat-button (click)="login($event); updateEmailErrorMessage(); updatePasswordErrorMessage()">Accedi</button>
-            </div>
+
+                <div class="auth-footer-link">
+                    <a
+                        routerLink="/register">{{this.translator.labels.notAlreadyRegistered[this.translator.getLanguage()]}}</a>
+                </div>
+            </form>
         </div>
     </div>
-</form>
 </div>
