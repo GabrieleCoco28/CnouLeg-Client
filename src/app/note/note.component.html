@@ -1,136 +1,138 @@
 <ngx-spinner bdColor="rgba(0, 0, 0, 0.2)" size="large" color="#fff" type="ball-atom" [fullScreen]="true"></ngx-spinner>
 <div style="padding: 0 1em 0 1em; display: none;" class="noteElementRoot">
-  <app-notes-header [data]="noteInfo" ></app-notes-header>
+  <app-notes-header [data]="noteInfo"></app-notes-header>
   <div id="title">
     <h1>{{noteInfo.title}}</h1>
     <div style="display: grid; grid-template-columns: 48px 1fr;">
       <div mat-card-avatar class="user-subtitle-avatar" [routerLink]="'/user/' + noteInfo.author_id"></div>
-      <p [routerLink]="'/user/' + noteInfo.author_id" style="cursor: pointer; display:inline-block; width: fit-content;">{{translator.labels.by[translator.getLanguage()]}} {{noteInfo.author_name}} •
-      {{noteInfo.data_last_modified| date:"dd/MM/yyyy"}}</p>
+      <p [routerLink]="'/user/' + noteInfo.author_id"
+        style="cursor: pointer; display:inline-block; width: fit-content;">
+        {{translator.labels.by[translator.getLanguage()]}} {{noteInfo.author_name}} •
+        {{noteInfo.data_last_modified| date:"dd/MM/yyyy"}}</p>
     </div>
     <mat-chip-set class="tags">
       <mat-chip class="tag">
         <mat-icon class="material-symbols-rounded" matChipAvatar
-        style="scale: 1.3;">{{translator.getSubjectIcon(noteInfo.subject)}}</mat-icon>
+          style="scale: 1.3;">{{translator.getSubjectIcon(noteInfo.subject)}}</mat-icon>
         {{translator.translateSubject(noteInfo.subject)}}
       </mat-chip>
       <mat-chip class="tag">{{translator.translateClass(noteInfo.class)}}</mat-chip>
       @for (tag of noteInfo.tags; track tag) {
-        <mat-chip class="tag">{{tag}}</mat-chip>
+      <mat-chip class="tag">{{tag}}</mat-chip>
       }
     </mat-chip-set>
   </div>
+
+  <markdown mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard (ready)="load()"
+    [disableSanitizer]="true" [clipboardButtonComponent]="copyComponent" [data]="noteInfo.markdown" class="md">
+  </markdown>
+
+  @if (imagesPath.length > 0) {
   <mat-card>
-    <mat-card-content>
-      <markdown mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard (ready)="load()"
-        [disableSanitizer]="true" [clipboardButtonComponent]="copyComponent" [data]="noteInfo.markdown"
-        class="md">
-      </markdown>
-    </mat-card-content>
-  </mat-card>
-  <mat-card>
-    @if (imagesPath.length > 0) {
-      <div class="imagesList">
-        <mat-card-content>{{translator.labels.images[translator.getLanguage()]}}</mat-card-content>
-        <div class="scroll-container" style="overflow: auto">
-          @for (item of imagesPath; track item; let i = $index) {
-            <div>
-              <img [src]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item" alt="img"
-                (click)="openImageSlider(i)" routerLink="images/{{i}}" class="content-icon"
-                style="width: 128px; height: 128px; overflow: hidden; object-fit: cover; border-radius: 15px; -webkit-user-drag: none;">
-              <mat-card-subtitle style="text-align: center; max-width: 128px; overflow: hidden;">{{item |
-              truncate}}</mat-card-subtitle>
-            </div>
-          }
+    <div class="imagesList">
+      <mat-card-content>{{translator.labels.images[translator.getLanguage()]}}</mat-card-content>
+      <div class="scroll-container" style="overflow: auto">
+        @for (item of imagesPath; track $index; let i = $index) {
+        <div>
+          <img [src]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item" alt="img"
+            (click)="openImageSlider(i)" routerLink="images/{{i}}" class="content-icon"
+            style="width: 128px; height: 128px; overflow: hidden; object-fit: cover; border-radius: 15px; -webkit-user-drag: none;">
+          <mat-card-subtitle style="text-align: center; max-width: 128px; overflow: hidden;">{{item |
+            truncate}}</mat-card-subtitle>
         </div>
+        }
       </div>
-    }
+    </div>
   </mat-card>
+  }
+
+  @if (videosPath.length > 0) {
   <mat-card>
-    @if (videosPath.length > 0) {
-      <div class="videosList">
-        <mat-card-content>{{translator.labels.videos[translator.getLanguage()]}}</mat-card-content>
-        <div class="scroll-container" style="overflow: auto">
-          @for (item of videosPath; track item; let i = $index) {
-            <div>
-              <img src="assets/notes-placeholder/video.svg" alt="img" width="128" height="128"
-                (click)="openVideoSlider(i)" class="content-icon" routerLink="videos/{{i}}"
-                style="overflow: hidden; object-fit: none; border-radius: 15px; -webkit-user-drag: none;">
-              <mat-card-subtitle style="text-align: center; max-width: 128px; overflow: hidden;">{{item |
-              truncate}}</mat-card-subtitle>
-            </div>
-          }
+    <div class="videosList">
+      <mat-card-content>{{translator.labels.videos[translator.getLanguage()]}}</mat-card-content>
+      <div class="scroll-container" style="overflow: auto">
+        @for (item of videosPath; track $index; let i = $index) {
+        <div>
+          <img src="assets/notes-placeholder/video.svg" alt="img" width="128" height="128" (click)="openVideoSlider(i)"
+            class="content-icon" routerLink="videos/{{i}}"
+            style="overflow: hidden; object-fit: none; border-radius: 15px; -webkit-user-drag: none;">
+          <mat-card-subtitle style="text-align: center; max-width: 128px; overflow: hidden;">{{item |
+            truncate}}</mat-card-subtitle>
         </div>
+        }
       </div>
-    }
+    </div>
   </mat-card>
+  }
+
+  @if (documentsPath.length > 0) {
   <mat-card>
-    @if (documentsPath.length > 0) {
-      <div>
-        <mat-card-content>{{translator.labels.documents[translator.getLanguage()]}}</mat-card-content>
-        <div class="scroll-container" style="overflow: auto">
-          @for (item of documentsPath; track item; let i = $index) {
-            <div>
-              <a [href]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item">
-                <img src="assets/notes-placeholder/file.svg" alt="img" class="content-icon"
-                  style="width: 128px; height: 128px; overflow: hidden; object-fit: none; border-radius: 15px; -webkit-user-drag: none;">
-              </a>
-              <mat-card-subtitle style="text-align: center; max-width: 128px; overflow: hidden;">{{item |
-              truncate}}</mat-card-subtitle>
-            </div>
-          }
+    <div>
+      <mat-card-content>{{translator.labels.documents[translator.getLanguage()]}}</mat-card-content>
+      <div class="scroll-container" style="overflow: auto">
+        @for (item of documentsPath; track $index; let i = $index) {
+        <div>
+          <a [href]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item">
+            <img src="assets/notes-placeholder/file.svg" alt="img" class="content-icon"
+              style="width: 128px; height: 128px; overflow: hidden; object-fit: none; border-radius: 15px; -webkit-user-drag: none;">
+          </a>
+          <mat-card-subtitle style="text-align: center; max-width: 128px; overflow: hidden;">{{item |
+            truncate}}</mat-card-subtitle>
         </div>
+        }
       </div>
-    }
+    </div>
   </mat-card>
+  }
   <mat-divider></mat-divider>
   <p style="text-align: center;">{{translator.labels.rateThisNote[translator.getLanguage()]}}</p>
   <div id="starRating" style="text-align: center;">
     <button mat-icon-button (mouseover)="setFilledStars(1)" (click)="setGrade(1);"
       (mouseleave)="setFilledStars()"><mat-icon class="material-symbols-rounded star_1">star</mat-icon></button>
-      <button mat-icon-button (mouseover)="setFilledStars(2)" (click)="setGrade(2);"
-        (mouseleave)="setFilledStars()"><mat-icon class="material-symbols-rounded star_2">star</mat-icon></button>
-        <button mat-icon-button (mouseover)="setFilledStars(3)" (click)="setGrade(3);"
-          (mouseleave)="setFilledStars()"><mat-icon class="material-symbols-rounded star_3">star</mat-icon></button>
-          <button mat-icon-button (mouseover)="setFilledStars(4)" (click)="setGrade(4);"
-            (mouseleave)="setFilledStars()"><mat-icon class="material-symbols-rounded star_4">star</mat-icon></button>
-            <button mat-icon-button (mouseover)="setFilledStars(5)" (click)="setGrade(5);"
-              (mouseleave)="setFilledStars()"><mat-icon class="material-symbols-rounded star_5">star</mat-icon></button>
+    <button mat-icon-button (mouseover)="setFilledStars(2)" (click)="setGrade(2);"
+      (mouseleave)="setFilledStars()"><mat-icon class="material-symbols-rounded star_2">star</mat-icon></button>
+    <button mat-icon-button (mouseover)="setFilledStars(3)" (click)="setGrade(3);"
+      (mouseleave)="setFilledStars()"><mat-icon class="material-symbols-rounded star_3">star</mat-icon></button>
+    <button mat-icon-button (mouseover)="setFilledStars(4)" (click)="setGrade(4);"
+      (mouseleave)="setFilledStars()"><mat-icon class="material-symbols-rounded star_4">star</mat-icon></button>
+    <button mat-icon-button (mouseover)="setFilledStars(5)" (click)="setGrade(5);"
+      (mouseleave)="setFilledStars()"><mat-icon class="material-symbols-rounded star_5">star</mat-icon></button>
 
-              <h1><mat-icon class="material-symbols-rounded filled star-icon"
-              style="scale: 1.5; margin-right: 8px;">star</mat-icon>{{noteInfo.avg_rating | number: '1.1-1'}}</h1>
+    <h1><mat-icon class="material-symbols-rounded filled star-icon"
+        style="scale: 1.5; margin-right: 8px;">star</mat-icon>{{noteInfo.avg_rating | number: '1.1-1'}}</h1>
 
-              <div id="users">
-                <p><mat-icon class="material-symbols-rounded"
-                style="vertical-align: middle;">person</mat-icon>{{noteInfo.no_of_ratings}}</p>
-              </div>
-            </div>
-            <h3>{{translator.labels.comments[translator.getLanguage()]}} • {{comments.length}}</h3>
-            <div>
-              <mat-card-header>
-                <div mat-card-avatar class="user-comment-avatar"></div>
-                <mat-form-field style="width: 100%;" appearance="outline">
-                  <mat-label>{{translator.labels.leaveAComment[translator.getLanguage()]}}</mat-label>
-                  <textarea matInput class="commentContent" style="resize: none;" maxlength="500" #commentContent
-                  oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"'></textarea>
-                </mat-form-field>
-              </mat-card-header>
-              <div class="comment-button" style="margin-top: 8px;">
-                <label style="margin-right: 8px; vertical-align: middle;">{{commentContent.value.length}}/{{commentContent.maxLength}}</label>
-                <button mat-stroked-button color="primary"
-                (click)="comment($event)">{{translator.labels.comment[translator.getLanguage()]}}</button>
-              </div>
-            </div>
-            <br>
-              @if (comments.length > 0) {
-                <mat-divider></mat-divider>
-              }
-              @if (comments.length > 0) {
-                <div class="commentsList" #commentsList>
-                  @for ( comment of comments; track  comment) {
-                    <app-comment-card [data]="comment"></app-comment-card>
-                  }
-                </div>
-              }
-              <br>
-              </div>
+    <div id="users">
+      <p><mat-icon class="material-symbols-rounded"
+          style="vertical-align: middle;">person</mat-icon>{{noteInfo.no_of_ratings}}</p>
+    </div>
+  </div>
+  <h3>{{translator.labels.comments[translator.getLanguage()]}} • {{comments.length}}</h3>
+  <div>
+    <mat-card-header>
+      <div mat-card-avatar class="user-comment-avatar"></div>
+      <mat-form-field style="width: 100%;" appearance="outline">
+        <mat-label>{{translator.labels.leaveAComment[translator.getLanguage()]}}</mat-label>
+        <textarea matInput class="commentContent" style="resize: none;" maxlength="500" #commentContent
+          oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"'></textarea>
+      </mat-form-field>
+    </mat-card-header>
+    <div class="comment-button" style="margin-top: 8px;">
+      <label
+        style="margin-right: 8px; vertical-align: middle;">{{commentContent.value.length}}/{{commentContent.maxLength}}</label>
+      <button mat-stroked-button color="primary"
+        (click)="comment($event)">{{translator.labels.comment[translator.getLanguage()]}}</button>
+    </div>
+  </div>
+  <br>
+  @if (comments.length > 0) {
+  <mat-divider></mat-divider>
+  }
+  @if (comments.length > 0) {
+  <div class="commentsList" #commentsList>
+    @for ( comment of comments; track comment) {
+    <app-comment-card [data]="comment"></app-comment-card>
+    }
+  </div>
+  }
+  <br>
+</div>

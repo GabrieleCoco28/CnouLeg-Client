@@ -6,6 +6,14 @@ mat-toolbar {
     padding: 0;
 }
 
+mat-toolbar {
+    padding: 0;
+    background: transparent !important;
+    color: inherit !important;
+    --mat-toolbar-container-background-color: transparent;
+    --mat-toolbar-container-text-color: inherit;
+}
+
 .toolbar-avatar {
     display: none;
     background-image: url('../../assets/default.svg');
