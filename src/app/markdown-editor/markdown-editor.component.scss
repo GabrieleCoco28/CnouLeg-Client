@@ -285,26 +285,34 @@ mat-error {
     }
 }
 
-/* Card Editor Markdown */
+/* Card Editor Markdown (overflow: visible necessario per position: sticky) */
 .markdown-editor-card {
     margin-bottom: 1.5rem;
     border-radius: 16px;
     border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
     background-color: transparent;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .markdown-card-header {
-    padding: 0.95rem 1.25rem 0.65rem;
-    border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
-    background-color: color-mix(in srgb, currentColor 2.5%, transparent);
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    padding: 0.75rem 1.25rem 0.65rem;
+    border-radius: 15px 15px 0 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    background-color: var(--mat-app-background-color, var(--mat-sys-surface, Canvas));
+    background-image: linear-gradient(color-mix(in srgb, currentColor 3.5%, transparent),
+            color-mix(in srgb, currentColor 3.5%, transparent));
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.25);
 }
 
 .markdown-title-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.45rem;
     padding: 0 0.25rem;
 
     .section-title {
@@ -314,6 +322,70 @@ mat-error {
         letter-spacing: 0.04em;
         opacity: 0.65;
     }
+
+    .header-right-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .history-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+    }
+
+    .toolbar-divider {
+        width: 1px;
+        height: 16px;
+        margin: 0 0.15rem;
+        background-color: color-mix(in srgb, currentColor 14%, transparent);
+    }
+}
+
+.tool-btn {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    color: inherit !important;
+    --mat-icon-button-state-layer-size: 34px;
+    --mat-icon-button-touch-target-size: 34px;
+
+    mat-icon {
+        font-size: 19px;
+        width: 19px;
+        height: 19px;
+        line-height: 19px;
+        opacity: 0.8;
+        transition: opacity 0.15s ease;
+    }
+
+    &:hover:not(:disabled) mat-icon {
+        opacity: 1;
+    }
+
+    &:disabled {
+        opacity: 0.32;
+        cursor: default;
+    }
+
+    &.compact-tool-btn {
+        width: 28px !important;
+        height: 28px !important;
+        --mat-icon-button-state-layer-size: 28px;
+        --mat-icon-button-touch-target-size: 28px;
+
+        mat-icon {
+            font-size: 17px;
+            width: 17px;
+            height: 17px;
+            line-height: 17px;
+        }
+    }
 }
 
 .markdown-toolbar {
@@ -321,31 +393,6 @@ mat-error {
     align-items: center;
     flex-wrap: wrap;
     gap: 2px;
-
-    .tool-btn {
-        width: 34px !important;
-        height: 34px !important;
-        padding: 0 !important;
-        border-radius: 8px !important;
-        display: inline-flex !important;
-        align-items: center;
-        justify-content: center;
-        color: inherit !important;
-        --mat-icon-button-state-layer-size: 34px;
-        --mat-icon-button-touch-target-size: 34px;
-
-        mat-icon {
-            font-size: 19px;
-            width: 19px;
-            height: 19px;
-            line-height: 19px;
-            opacity: 0.8;
-        }
-
-        &:hover mat-icon {
-            opacity: 1;
-        }
-    }
 
     .toolbar-divider {
         width: 1px;
@@ -398,8 +445,13 @@ mat-error {
 /* Anteprima Markdown */
 .markdown-preview-area {
     padding: 1.15rem 1.4rem 1.4rem;
+    border-radius: 0 0 15px 15px;
     border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
     background-color: color-mix(in srgb, currentColor 1.8%, transparent);
+
+    &[hidden] {
+        display: none !important;
+    }
 }
 
 .preview-header {
@@ -425,7 +477,7 @@ markdown::ng-deep {
     table {
         border-collapse: collapse;
         width: 100%;
-        margin: 1.25rem auto;
+        margin: 1.5rem auto;
         table-layout: fixed;
         border-radius: 12px;
         overflow: hidden;
@@ -433,7 +485,7 @@ markdown::ng-deep {
 
     th,
     td {
-        padding: 0.65rem 0.8rem;
+        padding: 0.7rem 0.85rem;
         border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
         word-wrap: break-word;
         white-space: normal;
@@ -446,9 +498,145 @@ markdown::ng-deep {
 
     img {
         display: block;
-        width: min(100%, 640px);
-        margin: 1.25rem auto;
+        width: min(100%, 680px);
+        margin: 1.5rem auto;
         border-radius: 12px;
+    }
+
+    mark {
+        padding: 0.08rem 0.3rem;
+        border-radius: 5px;
+        background-color: rgba(234, 179, 8, 0.28);
+        color: inherit;
+    }
+
+    /* Riquadri Callout ([!NOTE], [!ABSTRACT], [!TIP], [!EXAMPLE], [!IMPORTANT], [!WARNING], ecc.) */
+    blockquote:has(.md-callout-header) {
+        --callout-color: #3b82f6;
+        max-width: 100%;
+        box-sizing: border-box;
+        margin: 1.25rem 0;
+        padding: 0.9rem 1.1rem;
+        border-left: 4px solid var(--callout-color) !important;
+        border-radius: 0 12px 12px 0;
+        background-color: color-mix(in srgb, var(--callout-color) 11%, transparent) !important;
+        font-style: normal !important;
+        color: inherit !important;
+
+        &:has(.md-callout-note),
+        &:has(.md-callout-info),
+        &:has(.md-callout-todo) {
+            --callout-color: #3b82f6;
+        }
+
+        &:has(.md-callout-abstract),
+        &:has(.md-callout-summary),
+        &:has(.md-callout-tldr) {
+            --callout-color: #06b6d4;
+        }
+
+        &:has(.md-callout-tip),
+        &:has(.md-callout-hint),
+        &:has(.md-callout-success),
+        &:has(.md-callout-check),
+        &:has(.md-callout-done) {
+            --callout-color: #10b981;
+        }
+
+        &:has(.md-callout-example) {
+            --callout-color: #8b5cf6;
+        }
+
+        &:has(.md-callout-important),
+        &:has(.md-callout-question),
+        &:has(.md-callout-help),
+        &:has(.md-callout-faq),
+        &:has(.md-callout-caution),
+        &:has(.md-callout-attention) {
+            --callout-color: #f59e0b;
+        }
+
+        &:has(.md-callout-warning),
+        &:has(.md-callout-danger),
+        &:has(.md-callout-error),
+        &:has(.md-callout-bug),
+        &:has(.md-callout-failure),
+        &:has(.md-callout-fail),
+        &:has(.md-callout-missing) {
+            --callout-color: #ef4444;
+        }
+
+        &:has(.md-callout-quote),
+        &:has(.md-callout-cite) {
+            --callout-color: #64748b;
+        }
+
+        >p:first-child {
+            margin-top: 0;
+            margin-bottom: 0.45rem;
+        }
+
+        > :last-child {
+            margin-bottom: 0;
+        }
+
+        .md-callout-header {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--callout-color);
+        }
+
+        .md-callout-icon {
+            font-size: 19px;
+            width: 19px;
+            height: 19px;
+            line-height: 19px;
+            flex-shrink: 0;
+        }
+
+        strong,
+        b {
+            font-weight: 700;
+        }
+    }
+
+    /* Mantiene le citazioni entro la larghezza disponibile */
+    blockquote {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Permette alle formule inline ($...$) di andare a capo sugli operatori */
+    .katex {
+        white-space: normal;
+    }
+
+    /* Contiene i blocchi $$...$$ entro i bordi con scroll orizzontale pulito */
+    .katex-display {
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0.35rem 0;
+        margin: 0.75rem 0;
+
+        >.katex {
+            display: inline-block;
+            min-width: 100%;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        &::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, currentColor 22%, transparent);
+        }
     }
 }
 
@@ -661,44 +849,5 @@ markdown::ng-deep {
     .fab-wrapper {
         bottom: 20px;
         right: 20px;
-    }
-}
-
-markdown::ng-deep {
-
-    /* Mantiene le citazioni entro la larghezza disponibile */
-    blockquote {
-        max-width: 100%;
-        box-sizing: border-box;
-    }
-
-    /* Permette alle formule inline ($...$) di andare a capo sugli operatori */
-    .katex {
-        white-space: normal;
-    }
-
-    /* Contiene i blocchi $$...$$ entro i bordi con scroll orizzontale pulito */
-    .katex-display {
-        max-width: 100%;
-        overflow-x: auto;
-        overflow-y: hidden;
-        padding: 0.35rem 0;
-        margin: 0.75rem 0;
-
-        >.katex {
-            display: inline-block;
-            min-width: 100%;
-            text-align: center;
-            white-space: nowrap;
-        }
-
-        &::-webkit-scrollbar {
-            height: 4px;
-        }
-
-        &::-webkit-scrollbar-thumb {
-            border-radius: 9999px;
-            background-color: color-mix(in srgb, currentColor 22%, transparent);
-        }
     }
 }

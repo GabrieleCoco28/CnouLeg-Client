@@ -31,8 +31,9 @@
 
     <!-- Contenuto Markdown -->
     <article class="note-content">
-      <markdown #markdownContainer mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard (ready)="renderKatex()"
-        [disableSanitizer]="true" [clipboardButtonComponent]="copyComponent" [data]="formatMarkdown(noteInfo.markdown)" class="md">
+      <markdown #markdownContainer mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard
+        (ready)="renderKatex()" [disableSanitizer]="true" [clipboardButtonComponent]="copyComponent"
+        [data]="formatMarkdown(noteInfo.markdown)" class="md">
       </markdown>
     </article>
 
