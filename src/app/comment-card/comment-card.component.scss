@@ -1,48 +1,334 @@
-.comment-card {
-    mat-expansion-panel {
-        background: transparent !important;
-        color: inherit !important;
-        --mat-expansion-container-background-color: transparent;
-        --mat-expansion-container-text-color: inherit;
-        --mat-expansion-header-text-color: inherit;
-        --mat-expansion-header-indicator-color: inherit;
-    }
+:host {
+    display: block;
 }
 
-.subcomment-card {
-    margin-left: 5%;
-    background: transparent !important;
-    color: inherit !important;
-    box-shadow: none !important;
-    border: none !important;
-    border-left: 1px solid darkgray !important;
-    border-radius: 0 !important;
-    padding-left: 1em;
-    --mat-card-elevated-container-color: transparent;
-    --mat-card-outlined-container-color: transparent;
-    --mat-card-outlined-outline-width: 0;
+/* Layout a 2 colonne stile YouTube */
+.comment-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 0.85rem 0;
+}
+
+.comment-main {
+    flex: 1;
+    min-width: 0;
 }
 
 .comment-avatar {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
+    margin: 0 !important;
+    border-radius: 50%;
     background-image: url('../../assets/default.svg');
     background-size: cover;
     background-position: center;
     cursor: pointer;
+
+    &.sub-avatar {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+    }
+}
+
+/* Intestazione compatta: autore + data */
+.comment-header {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    line-height: 1.2;
+}
+
+.author-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.comment-date {
+    font-size: 0.75rem;
+    opacity: 0.55;
+}
+
+/* Testo */
+.comment-text {
+    margin: 0.3rem 0 0.35rem;
+    font-size: 0.92rem;
+    line-height: 1.48;
+    white-space: pre-line;
+    word-break: break-word;
+    opacity: 0.92;
+}
+
+/* Azioni like, dislike e rispondi */
+.comment-actions {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-left: -0.45rem;
+}
+
+.vote-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    color: inherit !important;
+    --mat-icon-button-state-layer-size: 32px;
+    --mat-icon-button-touch-target-size: 32px;
+
+    mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+        line-height: 18px;
+        opacity: 0.75;
+        transition: opacity 0.15s ease, transform 0.15s ease;
+
+        &.filled {
+            opacity: 1;
+            color: inherit !important;
+        }
+    }
+
+    &:hover mat-icon {
+        opacity: 1;
+    }
+}
+
+.like-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    margin: 0 0.1rem;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.78;
+    user-select: none;
+}
+
+.reply-trigger-btn {
+    margin-left: 0.35rem;
+    height: 32px !important;
+    min-width: auto !important;
+    padding: 0 0.75rem !important;
+    border-radius: 9999px !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    color: inherit !important;
+    --mdc-text-button-label-text-color: inherit;
+
+    &:hover {
+        background-color: color-mix(in srgb, currentColor 9%, transparent) !important;
+    }
+}
+
+/* Pannelli espandibili trasparenti */
+.flat-panel {
+    background: transparent !important;
+    color: inherit !important;
+    box-shadow: none !important;
+    --mat-expansion-container-background-color: transparent;
+    --mat-expansion-container-text-color: inherit;
+    --mat-expansion-header-text-color: inherit;
+    --mat-expansion-header-indicator-color: inherit;
+}
+
+:host ::ng-deep .flat-panel .mat-expansion-panel-body {
+    padding: 0.25rem 0 0 !important;
+}
+
+/* Area di risposta stile YouTube (linea inferiore sottile, senza riquadro) */
+.reply-box {
+    margin-top: 0.45rem;
+}
+
+.reply-input-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+
+    .reply-field {
+        flex: 1;
+        min-width: 0;
+        --mdc-filled-text-field-container-color: transparent;
+        --mdc-filled-text-field-active-indicator-color: color-mix(in srgb, currentColor 24%, transparent);
+        --mdc-filled-text-field-hover-active-indicator-color: color-mix(in srgb, currentColor 45%, transparent);
+        --mdc-filled-text-field-focus-active-indicator-color: currentColor;
+        --mdc-filled-text-field-focus-label-text-color: inherit;
+        --mdc-filled-text-field-label-text-color: color-mix(in srgb, currentColor 58%, transparent);
+        --mat-form-field-hover-state-layer-opacity: 0;
+        --mat-form-field-focus-state-layer-opacity: 0;
+    }
+}
+
+:host ::ng-deep .reply-field {
+    .mat-mdc-text-field-wrapper {
+        background-color: transparent !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        border-radius: 0 !important;
+    }
+
+    .mat-mdc-form-field-focus-overlay {
+        display: none !important;
+    }
+
+    .mat-mdc-form-field-infix {
+        padding-top: 18px !important;
+        padding-bottom: 6px !important;
+        min-height: 36px !important;
+    }
+
+    .mdc-floating-label {
+        left: 0 !important;
+    }
+
+    .mat-mdc-form-field-subscript-wrapper {
+        padding: 0 !important;
+    }
 }
 
 .user-comment-avatar {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
+    margin: 0.65rem 0 0 !important;
+    border-radius: 50%;
     background-image: url('../../assets/default.svg');
     background-size: cover;
     background-position: center;
-    margin-right: 16px;
-}
-
-mat-card {
-    margin-bottom: 1em;
-    margin-top: 1em;
 }
 
 .comment-button {
-    width: calc(100% - 16px);
-    text-align: right;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    margin-top: 0.2rem;
+
+    .action-pill {
+        height: 34px !important;
+        padding: 0 1rem !important;
+        border-radius: 9999px !important;
+        font-size: 0.82rem !important;
+        font-weight: 600 !important;
+        box-shadow: none !important;
+    }
+
+    .cancel-btn {
+        color: inherit !important;
+        --mdc-text-button-label-text-color: inherit;
+
+        &:hover {
+            background-color: color-mix(in srgb, currentColor 9%, transparent) !important;
+        }
+    }
+
+    .submit-reply-btn {
+        background-color: color-mix(in srgb, currentColor 14%, transparent) !important;
+        color: inherit !important;
+        --mdc-filled-button-container-color: color-mix(in srgb, currentColor 14%, transparent);
+        --mdc-filled-button-label-text-color: inherit;
+
+        &:hover {
+            background-color: color-mix(in srgb, currentColor 22%, transparent) !important;
+        }
+    }
+}
+
+/* Toggle "X risposte" compatto */
+.replies-panel {
+    margin-top: 0.15rem;
+}
+
+:host ::ng-deep .replies-panel .mat-expansion-panel-header {
+    display: inline-flex !important;
+    width: fit-content !important;
+    height: 34px !important;
+    padding: 0 0.85rem !important;
+    margin-left: -0.6rem;
+    border-radius: 9999px !important;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+        background-color: color-mix(in srgb, currentColor 9%, transparent) !important;
+    }
+
+    .mat-content {
+        flex: initial !important;
+        margin-right: 0.4rem;
+    }
+}
+
+.replies-title {
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    color: inherit !important;
+}
+
+/* Lista sotto-commenti con linee di collegamento ad albero stile YouTube */
+.subcomments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-top: 0.5rem;
+    padding-left: 1.35rem;
+}
+
+.subcomment-item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+
+    /* Ramo curvo che entra al centro di ciascun avatar */
+    &::before {
+        content: "";
+        position: absolute;
+        left: -15px;
+        top: 0;
+        width: 12px;
+        height: 16px;
+        border-left: 2px solid color-mix(in srgb, currentColor 24%, transparent);
+        border-bottom: 2px solid color-mix(in srgb, currentColor 24%, transparent);
+        border-bottom-left-radius: 10px;
+        pointer-events: none;
+    }
+
+    &:first-child::before {
+        top: -6px;
+        height: 22px;
+    }
+
+    /* Tronco verticale continuo tra un sotto-commento e il successivo */
+    &:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        left: -15px;
+        top: 5px;
+        bottom: -0.85rem;
+        border-left: 2px solid color-mix(in srgb, currentColor 24%, transparent);
+        pointer-events: none;
+    }
 }

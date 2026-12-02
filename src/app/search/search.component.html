@@ -1,51 +1,60 @@
 <ngx-spinner bdColor="rgba(0, 0, 0, 0.2)" size="large" color="#fff" type="ball-atom" [fullScreen]="true"></ngx-spinner>
-<div style="display: none;padding: 0 1em 0 1em;" #root class="search-root">
+
+<div style="display: none;" #root class="search-root">
   <app-search-header></app-search-header>
 
-  <div class="wrapper">
-    <div class="searchBar">
-      <input id="searchQueryInput" type="text" name="searchQueryInput" #search
-        [placeholder]="translator.labels.search[translator.getLanguage()]"
-        (focus)="search.placeholder = ''"
-        (blur)="search.placeholder = translator.labels.search[translator.getLanguage()]"
-        />
-      <button id="searchQuerySubmit" type="submit" name="searchQuerySubmit" (click)="setSearchValue()">
-        <mat-icon class="material-symbols-rounded">search</mat-icon>
-      </button>
-      <button mat-icon-button style="margin-left: 8px;" (click)="openFilterDialog()">
-        <mat-icon class="material-symbols-rounded">tune</mat-icon>
-      </button>
-    </div>
-  </div>
+  <div class="search-page-container">
+    <div class="wrapper">
+      <div class="searchBar">
+        <input id="searchQueryInput" type="text" name="searchQueryInput" #search
+          [placeholder]="translator.labels.search[translator.getLanguage()]" (focus)="search.placeholder = ''"
+          (blur)="search.placeholder = translator.labels.search[translator.getLanguage()]" />
 
-  @for (note of noteInfo; track note) {
-    <div>
-      <mat-card class="hover">
-        <mat-card-header [routerLink]="'note/' + note._id">
-          <mat-card-title>{{note.title}}</mat-card-title>
-          <div mat-card-avatar [class]="'comment-avatar _' + note.author_id"
-          [routerLink]="'/user/' + note.author_id"></div>
-          <mat-card-subtitle style="opacity: 90%;"
-            [routerLink]="'/user/' + note.author_id">{{translator.labels.by[translator.getLanguage()]}}
-            {{note.author_name}} •
-            {{note.data_last_modified|
-          date:"dd/MM/yyyy"}}</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content [routerLink]="'note/' + note._id" [class]="'_id' + note._id"
-          (click)="saveElementID(note._id)">
+        <button id="searchQuerySubmit" type="submit" name="searchQuerySubmit" (click)="setSearchValue()">
+          <mat-icon class="material-symbols-rounded">search</mat-icon>
+        </button>
+
+        <span class="search-divider" aria-hidden="true"></span>
+
+        <button mat-icon-button type="button" class="filter-btn" (click)="openFilterDialog()">
+          <mat-icon class="material-symbols-rounded">tune</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="results-list">
+      @for (note of noteInfo; track note) {
+      <mat-card class="note-card" [routerLink]="'note/' + note._id" (click)="saveElementID(note._id)">
+        <div class="note-card-header">
+          <div class="author-info" [routerLink]="'/user/' + note.author_id" (click)="$event.stopPropagation()">
+            <div [class]="'comment-avatar _' + note.author_id"></div>
+            <span class="author-name">{{note.author_name}}</span>
+            <span class="note-date">{{note.data_last_modified | date:"dd/MM/yyyy"}}</span>
+          </div>
+        </div>
+
+        <div [class]="'note-card-body _id' + note._id">
+          <h2 class="note-title">{{note.title}}</h2>
+          @if (note.description) {
+          <p class="note-description">{{ note.description }}</p>
+          }
+        </div>
+
+        <div class="note-card-footer">
           <mat-chip-set class="tags">
-            <mat-chip class="tag">
-              <mat-icon class="material-symbols-rounded filled star-icon" matChipAvatar>star</mat-icon>
-              {{note.avg_rating | number: '1.1-1'}}
-            </mat-chip>
             <mat-chip class="tag">{{translator.translateSubject(note.subject)}}</mat-chip>
             <mat-chip class="tag">{{translator.translateClass(note.class)}}</mat-chip>
           </mat-chip-set>
-          <p>{{ note.description }}</p>
-        </mat-card-content>
+
+          <div class="note-rating" [attr.aria-label]="note.avg_rating">
+            <mat-icon class="material-symbols-rounded filled star-icon">star</mat-icon>
+            <span>{{note.avg_rating | number: '1.1-1'}}</span>
+          </div>
+        </div>
       </mat-card>
+      }
     </div>
-  }
+  </div>
 </div>
-<br>
-  <markdown mermaid lineNumbers emoji katex clipboard [disableSanitizer]="false" [data]="''" class="md"></markdown>
+
+<markdown mermaid lineNumbers emoji katex clipboard [disableSanitizer]="false" [data]="''" class="md"></markdown>
