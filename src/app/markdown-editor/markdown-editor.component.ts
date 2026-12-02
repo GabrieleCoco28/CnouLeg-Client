@@ -94,6 +94,7 @@ export class MarkdownEditorComponent implements AfterViewInit {
 
   public mermaidOptions: MermaidAPI.MermaidConfig = {
     theme: 'dark',
+    securityLevel: 'strict',
   };
 
   public loadedImages: any[] = [];
@@ -788,6 +789,12 @@ export class MarkdownEditorComponent implements AfterViewInit {
         'classDiagram\n    class Entity {\n        +String id\n        +execute()\n    }',
       mindmap:
         'mindmap\n  root((Argomento))\n    Concetto 1\n      Dettaglio A\n    Concetto 2',
+      gantt:
+        'gantt\n    title Pianificazione Progetto\n    dateFormat YYYY-MM-DD\n    section Fase 1\n    Attività 1 :a1, 2026-01-01, 7d\n    Attività 2 :after a1, 5d',
+      pie:
+        'pie title Distribuzione\n    "Categoria A" : 45\n    "Categoria B" : 30\n    "Categoria C" : 25',
+      xychart:
+        'xychart-beta\n    title "Andamento"\n    x-axis [Gen, Feb, Mar, Apr, Mag]\n    y-axis "Valore" 0 --> 100\n    bar [30, 55, 45, 75, 90]\n    line [25, 50, 48, 70, 88]',
     };
 
     const textarea = this.markdownRef.nativeElement;
