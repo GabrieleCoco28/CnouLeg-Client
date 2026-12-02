@@ -673,6 +673,41 @@ markdown::ng-deep {
             background-color: color-mix(in srgb, currentColor 22%, transparent);
         }
     }
+
+    .mermaid {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        margin: 1.25rem 0;
+        text-align: center;
+        overflow-wrap: normal;
+        word-wrap: normal;
+        word-break: normal;
+
+        svg {
+            display: inline-block;
+            height: auto;
+            max-height: 520px;
+            overflow: visible;
+        }
+
+        foreignObject,
+        foreignObject * {
+            overflow-wrap: normal !important;
+            word-wrap: normal !important;
+            word-break: normal !important;
+        }
+
+        &::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, currentColor 22%, transparent);
+        }
+    }
 }
 
 /* Sezioni allegati */

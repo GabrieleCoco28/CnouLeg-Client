@@ -41,6 +41,7 @@ export class NoteComponent implements OnInit {
   public noteInfo: Note = {} as Note;
   public mermaidOptions: MermaidAPI.MermaidConfig = {
     theme: 'dark',
+    securityLevel: 'strict',
   };
 
   public readyCalls = 0;

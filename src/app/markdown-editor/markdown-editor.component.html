@@ -319,18 +319,35 @@
             [matMenuTriggerFor]="mermaidMenu">
             <mat-icon class="material-symbols-rounded">schema</mat-icon>
           </button>
+
           <mat-menu #mermaidMenu>
             <button mat-menu-item (click)="insertMermaid('flowchart')">
+              <mat-icon class="material-symbols-rounded">account_tree</mat-icon>
               <span>Flowchart</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('sequence')">
+              <mat-icon class="material-symbols-rounded">swap_horiz</mat-icon>
               <span>Sequence Diagram</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('class')">
+              <mat-icon class="material-symbols-rounded">dataset</mat-icon>
               <span>Class Diagram</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('mindmap')">
+              <mat-icon class="material-symbols-rounded">hub</mat-icon>
               <span>Mindmap</span>
+            </button>
+            <button mat-menu-item (click)="insertMermaid('gantt')">
+              <mat-icon class="material-symbols-rounded">view_timeline</mat-icon>
+              <span>Gantt Chart</span>
+            </button>
+            <button mat-menu-item (click)="insertMermaid('pie')">
+              <mat-icon class="material-symbols-rounded">pie_chart</mat-icon>
+              <span>Pie Chart</span>
+            </button>
+            <button mat-menu-item (click)="insertMermaid('xychart')">
+              <mat-icon class="material-symbols-rounded">bar_chart</mat-icon>
+              <span>XY Chart (Bar / Line)</span>
             </button>
           </mat-menu>
 
