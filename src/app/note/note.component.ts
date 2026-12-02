@@ -21,15 +21,17 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
 
+declare const renderMathInElement: any;
+
 @Component({
-    selector: 'app-note',
-    templateUrl: './note.component.html',
-    styleUrls: [
-        './note.component.scss',
-        '../../../node_modules/keen-slider/keen-slider.min.css',
-    ],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-note',
+  templateUrl: './note.component.html',
+  styleUrls: [
+    './note.component.scss',
+    '../../../node_modules/keen-slider/keen-slider.min.css',
+  ],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false
 })
 export class NoteComponent implements OnInit {
   @ViewChild('markdown') markdownElement!: ElementRef<HTMLElement>;
@@ -38,6 +40,7 @@ export class NoteComponent implements OnInit {
   public mermaidOptions: MermaidAPI.MermaidConfig = {
     theme: 'dark',
   };
+
   public readyCalls = 0;
 
   public imagesPath: string[] = [];
@@ -88,7 +91,7 @@ export class NoteComponent implements OnInit {
               .getUsersById([this.noteInfo.author_id])
               .subscribe((response: Users) => {
                 this.noteInfo.author_name = response.users[0].username;
-                if(response.users[0].profile_pic_url.trim().length > 0) {
+                if (response.users[0].profile_pic_url.trim().length > 0) {
                   (<HTMLElement>el.nativeElement)
                     .querySelector('.user-subtitle-avatar')
                     ?.setAttribute(
@@ -105,7 +108,7 @@ export class NoteComponent implements OnInit {
 
             cnoulegAPIService.getRating(this.noteInfo._id).subscribe({
               next: (v) => {
-                if(v) {
+                if (v) {
                   this.rating = v.rating;
                   this.setFilledStars();
                 } else {
@@ -139,7 +142,7 @@ export class NoteComponent implements OnInit {
       });
     });
   }
-  ngOnInit(): void {}
+  ngOnInit(): void { }
 
   openImageSlider(i: number) {
     StaticVariables.lastContent = 'imagesList';
@@ -172,6 +175,66 @@ export class NoteComponent implements OnInit {
         window.scrollTo(0, 0);
       }
     }
+  }
+
+  formatMarkdown(content: string | null | undefined): string {
+    if (!content) return '';
+
+    return content
+      .replace(
+        /(```[\s\S]*?```)|(^|\n)([ \t]*>[ \t]*)(?:([^\n$]*?)[ \t]*)?\$\$([\s\S]+?)\$\$(?:[ \t]*([^\n]*))?/g,
+        (match, codeBlock, lineBreak, quotePrefix, textBefore, mathBlock, textAfter) => {
+          if (codeBlock) return codeBlock;
+
+          const cleanMath = mathBlock
+            .split('\n')
+            .map((line: string) => line.replace(/^[ \t]*>[ \t]?/, ''))
+            .join('\n')
+            .replace(/\\\\/g, ' ')
+            .trim();
+
+          const quotedMathLines = cleanMath
+            .split('\n')
+            .map((line: string) => `${quotePrefix}${line}`)
+            .join('\n');
+
+          const before = textBefore?.trim()
+            ? `${lineBreak}${quotePrefix}${textBefore.trim()}\n${quotePrefix}\n`
+            : `${lineBreak}${quotePrefix}\n`;
+
+          const after = textAfter?.trim()
+            ? `\n${quotePrefix}\n${quotePrefix}${textAfter.trim()}`
+            : `\n${quotePrefix}`;
+
+          return `${before}${quotePrefix}$$\n${quotedMathLines}\n${quotePrefix}$$${after}`;
+        }
+      )
+      .replace(
+        /(```[\s\S]*?```)|\$\$([\s\S]+?)\$\$/g,
+        (match, codeBlock, mathBlock) => {
+          if (codeBlock || /\n[ \t]*>/.test(mathBlock)) return match;
+          const cleanMath = mathBlock.replace(/\\\\/g, ' ').trim();
+          return `\n\n$$\n${cleanMath}\n$$\n\n`;
+        }
+      );
+  }
+
+  @ViewChild('markdownContainer', { read: ElementRef }) markdownContainer?: ElementRef;
+  renderKatex(): void {
+    this.load();
+    setTimeout(() => {
+      if (typeof renderMathInElement === 'function' && this.markdownContainer?.nativeElement) {
+        renderMathInElement(this.markdownContainer.nativeElement, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+    });
   }
 
   comment(e: Event) {

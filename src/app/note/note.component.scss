@@ -473,3 +473,42 @@ markdown::ng-deep {
         height: 120px;
     }
 }
+
+markdown::ng-deep {
+
+    /* Mantiene le citazioni entro la larghezza disponibile */
+    blockquote {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Permette alle formule inline ($...$) di andare a capo sugli operatori */
+    .katex {
+        white-space: normal;
+    }
+
+    /* Contiene i blocchi $$...$$ entro i bordi con scroll orizzontale pulito */
+    .katex-display {
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0.35rem 0;
+        margin: 0.75rem 0;
+
+        >.katex {
+            display: inline-block;
+            min-width: 100%;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        &::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, currentColor 22%, transparent);
+        }
+    }
+}

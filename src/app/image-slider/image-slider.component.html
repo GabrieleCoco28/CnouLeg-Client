@@ -4,7 +4,7 @@
       style="position: absolute; filter: invert(); z-index: 2; left: calc(100% - 64px); top: 12px;"
       (click)="closeImageSlider()"><mat-icon class="material-symbols-rounded">close</mat-icon></button>
       <div class="keen-slider keen-slider--vertical" #imageSliderRef tabindex="0">
-        @for (item of this.imagesCompletePath; track item; let i = $index) {
+        @for (item of this.imagesCompletePath; track $index; let i = $index) {
           <img class="keen-slider__slide number-slide{{i}}" [src]="item"
             [alt]="item" style="object-fit: contain; user-select: none;"
             (load)="updateSlider(this.imagesCompletePath.length, i)">

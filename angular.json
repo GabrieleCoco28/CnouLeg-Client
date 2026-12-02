@@ -35,18 +35,19 @@
               }
             ],
             "styles": [
+              "src/styles.scss",
               "node_modules/katex/dist/katex.min.css",
               "src/assets/prism-vsc-dark-plus.css",
               "node_modules/prismjs/plugins/line-numbers/prism-line-numbers.css",
               "node_modules/prismjs/plugins/line-highlight/prism-line-highlight.css",
               "node_modules/prismjs/plugins/command-line/prism-command-line.css",
               "node_modules/keen-slider/keen-slider.min.css",
-              "node_modules/ngx-spinner/animations/ball-atom.css",
-              "src/styles.scss"
+              "node_modules/ngx-spinner/animations/ball-atom.css"
             ],
             "scripts": [
               "node_modules/katex/dist/katex.min.js",
               "node_modules/katex/dist/contrib/auto-render.min.js",
+              "node_modules/marked-katex-extension/lib/index.umd.js",
               "node_modules/prismjs/prism.js",
               "node_modules/prismjs/components/prism-csharp.min.js",
               "node_modules/prismjs/components/prism-css.min.js",

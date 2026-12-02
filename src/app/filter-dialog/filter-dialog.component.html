@@ -69,7 +69,7 @@
 
       <mat-form-field appearance="fill" class="modern-field">
         <mat-chip-grid #chipGrid>
-          @for (tag of tags; track tag) {
+          @for (tag of tags; track $index) {
           <mat-chip-row class="modern-chip" (removed)="remove(tag)" (edited)="edit(tag, $event)"
             [aria-description]="'press enter to edit ' + tag">
             {{tag}}
