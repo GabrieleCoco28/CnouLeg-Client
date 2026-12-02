@@ -201,7 +201,7 @@ export class CnouLegAPIService {
     return this.http.put(url, formData);
   }
 
-  public uploadNote(images: File[], videos: File[], documents: File[], title: string, subject: string, school: string, tags: string[], description: string, markdown: string) {
+  public uploadNote(images: File[], videos: File[], documents: File[], title: string, subject: string, school: string, tags: string[], description: string, markdown: string): Observable<{ status: number; id: string }> {
     const url = this.apiUrl + "/api/notes";
     let formData = new FormData();
     for(let i = 0; i < images.length; i++) {
@@ -221,7 +221,7 @@ export class CnouLegAPIService {
     formData.append("school", school);
     formData.append("description", description);
     formData.append("markdown", markdown);
-    return this.http.post(url, formData);
+    return this.http.post<{ status: number; id: string }>(url, formData);
   }
 
   updateNote(title: string, subject: string, school: string, tags: string[], description: string, markdown: string, noteId: string) {

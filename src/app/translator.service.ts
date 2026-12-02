@@ -375,6 +375,10 @@ export class TranslatorService {
       it: 'Crea una nuova nota',
       en: 'Create a new note'
     },
+    updateNote: {
+      it: 'Aggiorna la nota',
+      en: 'Update the note'
+    },
     addTag: {
       it: 'Aggiungi tag...',
       en: 'Add tag...'
