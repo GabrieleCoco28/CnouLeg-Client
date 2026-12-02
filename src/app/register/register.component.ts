@@ -12,11 +12,11 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { MatStepper } from '@angular/material/stepper';
 
 @Component({
-    selector: 'app-register',
-    templateUrl: './register.component.html',
-    styleUrl: './register.component.scss',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-register',
+  templateUrl: './register.component.html',
+  styleUrl: './register.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false
 })
 export class RegisterComponent {
   @ViewChild('usernameRef') usernameRef!: ElementRef<HTMLInputElement>;
@@ -28,7 +28,7 @@ export class RegisterComponent {
   @ViewChild('schoolRef') schoolRef!: ElementRef<HTMLInputElement>;
   @ViewChild('subjectRef') subjectRef!: ElementRef<HTMLInputElement>;
   @ViewChild('bioRef') bioRef!: ElementRef<HTMLInputElement>;
-  
+
   @ViewChild('emailSpinner') emailSpinner!: ElementRef<HTMLElement>;
   @ViewChild('stepper') stepper!: MatStepper;
 
@@ -171,7 +171,46 @@ export class RegisterComponent {
     };
     this.cnoulegAPIService.sendRegistrationData(data).subscribe(() => {
       this.router.navigateByUrl('/registrationDone');
+      this.login();
     });
+  }
+
+  login() {
+    if (this.passwordRef.nativeElement.value.trim().length <= 0 || this.emailRef.nativeElement.value.trim().length <= 0) return;
+    this.cnoulegAPIService
+      .getJWT(
+        this.emailRef.nativeElement.value,
+        this.passwordRef.nativeElement.value
+      )
+      .subscribe({
+        next: (v) => {
+          localStorage.setItem('access_token', v.token);
+        },
+        error: (err) => {
+          if (
+            err.status === 404 &&
+            this.emailRef.nativeElement.value.trim().length > 0
+          )
+            this.email.setErrors({ doesntExist: true });
+          else {
+            this.email.setErrors({ doesntExist: null });
+            this.email.updateValueAndValidity();
+          }
+
+          if (
+            err.status === 401 &&
+            this.passwordRef.nativeElement.value.trim().length > 0
+          )
+            this.password.setErrors({ doesntExist: true });
+          else {
+            this.password.setErrors({ doesntExist: null });
+            this.password.updateValueAndValidity();
+          }
+
+          this.updateEmailErrorMessage();
+          this.updatePasswordErrorMessage();
+        },
+      });
   }
 
   setGender(gender: string) {
@@ -185,12 +224,12 @@ export class RegisterComponent {
   checkEmail() {
     this.emailSpinner.nativeElement.style.display = "block";
     this.cnoulegAPIService.validateEmail(this.emailRef.nativeElement.value).subscribe((response) => {
-      if(!response.exists) {
+      if (!response.exists) {
         this.stepper.next();
-        this.email.setErrors({exists: null});
+        this.email.setErrors({ exists: null });
         this.email.updateValueAndValidity();
-      }else {
-        this.email.setErrors({exists: true});
+      } else {
+        this.email.setErrors({ exists: true });
       }
       this.emailSpinner.nativeElement.style.display = "none";
       this.updateEmailErrorMessage();

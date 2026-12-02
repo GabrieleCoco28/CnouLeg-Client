@@ -5,7 +5,9 @@
 
   <div class="editor-container">
     <header class="editor-page-header">
-      <h1 class="editor-page-title">{{translator.labels.createNote[translator.getLanguage()]}}</h1>
+      <h1 class="editor-page-title"> {{(parameters && parameters['id']) ?
+        translator.labels.updateNote[translator.getLanguage()] :
+        translator.labels.createNote[translator.getLanguage()]}}</h1>
     </header>
 
     <!-- Metadati della nota -->

@@ -1249,9 +1249,9 @@ export class MarkdownEditorComponent implements AfterViewInit {
               this.markdownRef.nativeElement.value.trim()
             )
             .subscribe({
-              next: () => {
+              next: (res: any) => {
                 this.spinner.hide();
-                this.router.navigateByUrl('/');
+                this.router.navigateByUrl('/note/' + res.id);
               },
               error: (e) => {
                 console.error(e);
@@ -1350,13 +1350,13 @@ export class MarkdownEditorComponent implements AfterViewInit {
 
     const calloutHeaderRegex = /^[ \t]*>[ \t]*\[!([A-Z0-9_-]+)\][ \t]*(.*)$/i;
 
-    return normalized
+    const withCalloutsAndMath = normalized
       // 1. Mantiene unito il callout anche se tra due paragrafi c'è una riga vuota senza '>'
       .replace(
         /(^[ \t]*>[ \t]*\[![A-Z0-9_-]+\][^\n]*(?:\n[ \t]*>[^\n]*)*)\n[ \t]*\n(?=[ \t]*>(?![ \t]*\[![A-Z0-9_-]+\]))/gim,
         '$1\n>\n'
       )
-      // 2. Mantiene il prefisso '>' su tutte le righe dei blocchi $$...$$ interni a citazioni/callout
+      // 2. Formatta i blocchi $$...$$ interni a citazioni/callout preservando il LaTeX grezzo (incluse matrici con \\)
       .replace(
         /(```[\s\S]*?```)|(^|\n)([ \t]*>[ \t]*)(?:([^\n$]*?)[ \t]*)?\$\$([\s\S]+?)\$\$(?:[ \t]*([^\n]*))?/g,
         (
@@ -1374,7 +1374,6 @@ export class MarkdownEditorComponent implements AfterViewInit {
             .split('\n')
             .map((line: string) => line.replace(/^[ \t]*>[ \t]?/, ''))
             .join('\n')
-            .replace(/\\\\/g, ' ')
             .trim();
 
           const quotedMathLines = cleanMath
@@ -1393,7 +1392,7 @@ export class MarkdownEditorComponent implements AfterViewInit {
           return `${before}${quotePrefix}$$\n${quotedMathLines}\n${quotePrefix}$$${after}`;
         }
       )
-      // 3. Converte l'intestazione [!TYPE] usando classi CSS (evita sanitizzazione data-* di Angular)
+      // 3. Converte l'intestazione [!TYPE] usando classi CSS
       .replace(
         /(```[\s\S]*?```)|((?:^[ \t]*>[^\n]*(?:\n|$))+)/gm,
         (match, codeBlock, quoteBlock) => {
@@ -1441,15 +1440,80 @@ export class MarkdownEditorComponent implements AfterViewInit {
           );
         }
       )
-      // 4. Isola i blocchi $$...$$ fuori dalle citazioni
+      // 4. Isola i blocchi $$...$$ fuori dalle citazioni mantenendo il LaTeX grezzo
       .replace(
         /(```[\s\S]*?```)|\$\$([\s\S]+?)\$\$/g,
         (match, codeBlock, mathBlock) => {
           if (codeBlock || /\n[ \t]*>/.test(mathBlock)) return match;
-          const cleanMath = mathBlock.replace(/\\\\/g, ' ').trim();
+          const cleanMath = mathBlock.trim();
           return `\n\n$$\n${cleanMath}\n$$\n\n`;
         }
+      )
+      // 5. Converte ==testo== in <mark>testo</mark> ignorando codice e formule matematiche
+      .replace(
+        /(```[\s\S]*?```|`[^`\n]+`|\$\$[\s\S]+?\$\$|(?<!\\)\$(?!\s)[^$\n]+?(?<!\s)\$)|==([^\s=](?:[^=\n]*?[^\s=])?)==/g,
+        (match, protectedBlock, highlightedText) => {
+          if (protectedBlock) return protectedBlock;
+          if (highlightedText !== undefined) {
+            return `<mark>${highlightedText}</mark>`;
+          }
+          return match;
+        }
       );
+
+    // 6. Preserva i singoli ritorni a capo nel testo semplice (fuori da codice, math, tabelle, liste)
+    const lines = withCalloutsAndMath.split('\n');
+    let inCodeFence = false;
+    let inDisplayMath = false;
+
+    const isBlockStart = (text: string): boolean =>
+      /^(?:#{1,6}(?:\s|$)|(?:[-*_]\s*){3,}$|(?:[-*+]|\d+[.)])\s+|```|~~~|\$\$|\|)/.test(
+        text
+      );
+
+    return lines
+      .map((line, idx) => {
+        const stripped = line.replace(/^[ \t]*(?:>[ \t]*)*/, '').trim();
+
+        if (/^(?:```|~~~)/.test(stripped)) {
+          inCodeFence = !inCodeFence;
+          return line;
+        }
+
+        if (!inCodeFence && stripped === '$$') {
+          inDisplayMath = !inDisplayMath;
+          return line;
+        }
+
+        if (inCodeFence || inDisplayMath || idx === lines.length - 1) {
+          return line;
+        }
+
+        const nextLine = lines[idx + 1];
+        const nextStripped = nextLine
+          .replace(/^[ \t]*(?:>[ \t]*)*/, '')
+          .trim();
+
+        if (
+          stripped === '' ||
+          nextStripped === '' ||
+          line.endsWith('  ') ||
+          isBlockStart(stripped) ||
+          isBlockStart(nextStripped) ||
+          /\|[ \t]*$/.test(stripped)
+        ) {
+          return line;
+        }
+
+        const currIsQuote = /^[ \t]*>/.test(line);
+        const nextIsQuote = /^[ \t]*>/.test(nextLine);
+        if (currIsQuote !== nextIsQuote) {
+          return line;
+        }
+
+        return `${line}  `;
+      })
+      .join('\n');
   }
 
   renderKatex(): void {

@@ -473,7 +473,46 @@ mat-error {
     }
 }
 
+/* Contenuto Markdown */
+.note-content {
+    margin-bottom: 2.5rem;
+    font-size: 1.03rem;
+    line-height: 1.7;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-wrap: break-word;
+}
+
 markdown::ng-deep {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-wrap: break-word;
+
+    p,
+    li,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    a,
+    blockquote {
+        max-width: 100%;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
+        word-wrap: break-word;
+    }
+
+    pre {
+        max-width: 100%;
+        overflow-x: auto;
+        box-sizing: border-box;
+    }
+
     table {
         border-collapse: collapse;
         width: 100%;
@@ -603,18 +642,14 @@ markdown::ng-deep {
         }
     }
 
-    /* Mantiene le citazioni entro la larghezza disponibile */
-    blockquote {
-        max-width: 100%;
-        box-sizing: border-box;
-    }
-
     /* Permette alle formule inline ($...$) di andare a capo sugli operatori */
     .katex {
         white-space: normal;
+        word-break: normal;
+        overflow-wrap: normal;
     }
 
-    /* Contiene i blocchi $$...$$ entro i bordi con scroll orizzontale pulito */
+    /* Contiene i blocchi $$...$$ (incluse le matrici) entro i bordi con scroll orizzontale pulito */
     .katex-display {
         max-width: 100%;
         overflow-x: auto;
