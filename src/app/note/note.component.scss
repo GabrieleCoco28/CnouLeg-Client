@@ -39,14 +39,39 @@ mat-card {
 }
 
 .user-comment-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
     background-image: url('../../assets/default.svg');
     background-size: cover;
     margin-right: 16px;
 }
 
+.mat-mdc-card-header {
+  display: flex;
+  padding: 16px 16px 0;
+}
+
+.mat-mdc-card-header-text {
+  margin: 0 16px;
+}
+
+.mat-mdc-card-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-bottom: 16px;
+  object-fit: cover;
+}
+
 .user-subtitle-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
     background-image: url('../../assets/default.svg');
     background-size: cover;
+    background-position: center;
     margin-top: 4px;
     cursor: pointer;
 }

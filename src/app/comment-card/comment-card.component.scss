@@ -1,16 +1,39 @@
+.comment-card {
+    mat-expansion-panel {
+        background: transparent !important;
+        color: inherit !important;
+        --mat-expansion-container-background-color: transparent;
+        --mat-expansion-container-text-color: inherit;
+        --mat-expansion-header-text-color: inherit;
+        --mat-expansion-header-indicator-color: inherit;
+    }
+}
+
 .subcomment-card {
     margin-left: 5%;
+    background: transparent !important;
+    color: inherit !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-left: 1px solid darkgray !important;
+    border-radius: 0 !important;
+    padding-left: 1em;
+    --mat-card-elevated-container-color: transparent;
+    --mat-card-outlined-container-color: transparent;
+    --mat-card-outlined-outline-width: 0;
 }
 
 .comment-avatar {
     background-image: url('../../assets/default.svg');
     background-size: cover;
+    background-position: center;
     cursor: pointer;
 }
 
 .user-comment-avatar {
     background-image: url('../../assets/default.svg');
     background-size: cover;
+    background-position: center;
     margin-right: 16px;
 }
 

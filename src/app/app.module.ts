@@ -12,7 +12,6 @@ import { ImageCropperComponent } from 'ngx-image-cropper';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 
@@ -112,7 +111,6 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         AppRoutingModule,
         MarkdownComponent,
         MarkdownPipe,
-        BrowserAnimationsModule,
         MatIconModule,
         MatButtonModule,
         MatDivider,
