@@ -170,7 +170,8 @@ export class NoteComponent implements OnInit {
     public translator: TranslatorService,
     private spinner: NgxSpinnerService,
     private ref: ChangeDetectorRef,
-    public dialog: MatDialog
+    public dialog: MatDialog,
+    private elementRef: ElementRef<HTMLElement>,
   ) {
     setTimeout(() => {
       this.route.params.subscribe((params) => {
@@ -246,6 +247,39 @@ export class NoteComponent implements OnInit {
               console.log(e);
             },
           });
+      });
+    });
+  }
+
+  renderXyLineDots(): void {
+    requestAnimationFrame(() => {
+      const host = this.elementRef.nativeElement;
+      const lineGroups = host.querySelectorAll(
+        'svg[aria-roledescription="xychart"] g[class^="line-plot-"]'
+      );
+
+      lineGroups.forEach((group) => {
+        if (group.querySelector('.xy-line-dot')) return;
+
+        const path = group.querySelector('path');
+        const d = path?.getAttribute('d');
+        if (!d) return;
+
+        const stroke = path?.getAttribute('stroke') || '#10b981';
+        const coords = [...d.matchAll(/[ML]\s*([\d.+-]+)[,\s]+([\d.+-]+)/g)];
+
+        coords.forEach(([, cx, cy]) => {
+          const circle = document.createElementNS(
+            'http://www.w3.org/2000/svg',
+            'circle'
+          );
+          circle.setAttribute('cx', cx);
+          circle.setAttribute('cy', cy);
+          circle.setAttribute('r', '4');
+          circle.setAttribute('class', 'xy-line-dot');
+          circle.style.stroke = stroke;
+          group.appendChild(circle);
+        });
       });
     });
   }
@@ -490,6 +524,7 @@ export class NoteComponent implements OnInit {
 
   renderKatex(): void {
     this.load();
+    this.renderXyLineDots();
     setTimeout(() => {
       if (
         typeof renderMathInElement === 'function' &&

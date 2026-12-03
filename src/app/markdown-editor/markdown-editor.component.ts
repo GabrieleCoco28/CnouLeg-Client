@@ -95,6 +95,110 @@ export class MarkdownEditorComponent implements AfterViewInit {
   public mermaidOptions: MermaidAPI.MermaidConfig = {
     theme: 'dark',
     securityLevel: 'strict',
+    themeVariables: {
+      darkMode: true,
+      background: 'transparent',
+      primaryColor: '#262629',
+      primaryTextColor: '#e4e4e7',
+      primaryBorderColor: '#7f6df2',
+      lineColor: '#8e8e98',
+      secondaryColor: '#1f1f23',
+      tertiaryColor: '#2c2c31',
+      mainBkg: '#262629',
+      nodeBorder: '#52525b',
+      clusterBkg: 'rgba(255, 255, 255, 0.025)',
+      clusterBorder: '#3f3f46',
+      titleColor: '#f4f4f5',
+      edgeLabelBackground: '#1c1c1f',
+
+      /* Sequence Diagram */
+      actorBkg: '#262629',
+      actorBorder: '#52525b',
+      actorTextColor: '#f4f4f5',
+      actorLineColor: '#52525b',
+      signalColor: '#a1a1aa',
+      signalTextColor: '#e4e4e7',
+      labelBoxBkgColor: '#262629',
+      labelBoxBorderColor: '#52525b',
+      labelTextColor: '#e4e4e7',
+      loopTextColor: '#a1a1aa',
+      noteBkgColor: '#2e2618',
+      noteBorderColor: '#b45309',
+      noteTextColor: '#fde68a',
+      activationBkgColor: 'rgba(127, 109, 242, 0.22)',
+      activationBorderColor: '#7f6df2',
+
+      /* Git Graph */
+      git0: '#7f6df2',
+      git1: '#38bdf8',
+      git2: '#10b981',
+      git3: '#f59e0b',
+      git4: '#f43f5e',
+      git5: '#a78bfa',
+      git6: '#2dd4bf',
+      git7: '#fb923c',
+      gitBranchLabel0: '#f4f4f5',
+      gitBranchLabel1: '#f4f4f5',
+      gitBranchLabel2: '#f4f4f5',
+      gitBranchLabel3: '#f4f4f5',
+      gitBranchLabel4: '#f4f4f5',
+      gitBranchLabel5: '#f4f4f5',
+      gitBranchLabel6: '#f4f4f5',
+      gitBranchLabel7: '#f4f4f5',
+      commitLabelColor: '#e4e4e7',
+      commitLabelBackground: '#262629',
+      tagLabelColor: '#fde68a',
+      tagLabelBackground: '#2e2618',
+      tagLabelBorder: '#b45309',
+
+      /* Pie Chart */
+      pie1: '#7f6df2',
+      pie2: '#38bdf8',
+      pie3: '#10b981',
+      pie4: '#f59e0b',
+      pie5: '#f43f5e',
+      pie6: '#a78bfa',
+      pie7: '#2dd4bf',
+      pie8: '#fb923c',
+      pieStrokeColor: '#1c1c1f',
+      pieStrokeWidth: '2px',
+      pieTitleTextColor: '#f4f4f5',
+      pieSectionTextColor: '#ffffff',
+      pieLegendTextColor: '#e4e4e7',
+
+      /* Mindmap & Timeline */
+      cScale0: '#2e294e',
+      cScale1: '#1e3246',
+      cScale2: '#1b3832',
+      cScale3: '#3d2e18',
+      cScale4: '#3f1f2b',
+      cScale5: '#2b2645',
+      cScale6: '#1a3638',
+      cScale7: '#3a271a',
+      cScaleLabel0: '#f4f4f5',
+      cScaleLabel1: '#f4f4f5',
+      cScaleLabel2: '#f4f4f5',
+      cScaleLabel3: '#f4f4f5',
+      cScaleLabel4: '#f4f4f5',
+      cScaleLabel5: '#f4f4f5',
+      cScaleLabel6: '#f4f4f5',
+      cScaleLabel7: '#f4f4f5',
+    },
+    flowchart: {
+      curve: 'basis',
+      padding: 15,
+      htmlLabels: true,
+      useMaxWidth: true,
+    },
+    sequence: {
+      diagramMarginX: 25,
+      diagramMarginY: 20,
+      bottomMarginAdj: 20,
+      actorMargin: 50,
+      messageMargin: 36,
+      mirrorActors: true,
+      useMaxWidth: false,
+    },
   };
 
   public loadedImages: any[] = [];
@@ -110,7 +214,8 @@ export class MarkdownEditorComponent implements AfterViewInit {
     public router: Router,
     public dialog: MatDialog,
     private spinner: NgxSpinnerService,
-    public route: ActivatedRoute
+    public route: ActivatedRoute,
+    private elementRef: ElementRef<HTMLElement>,
   ) {
     merge(this.titleControl.statusChanges, this.titleControl.valueChanges)
       .pipe(takeUntilDestroyed())
@@ -162,6 +267,39 @@ export class MarkdownEditorComponent implements AfterViewInit {
             },
           });
         }
+      });
+    });
+  }
+
+  renderXyLineDots(): void {
+    requestAnimationFrame(() => {
+      const host = this.elementRef.nativeElement;
+      const lineGroups = host.querySelectorAll(
+        'svg[aria-roledescription="xychart"] g[class^="line-plot-"]'
+      );
+
+      lineGroups.forEach((group) => {
+        if (group.querySelector('.xy-line-dot')) return;
+
+        const path = group.querySelector('path');
+        const d = path?.getAttribute('d');
+        if (!d) return;
+
+        const stroke = path?.getAttribute('stroke') || '#10b981';
+        const coords = [...d.matchAll(/[ML]\s*([\d.+-]+)[,\s]+([\d.+-]+)/g)];
+
+        coords.forEach(([, cx, cy]) => {
+          const circle = document.createElementNS(
+            'http://www.w3.org/2000/svg',
+            'circle'
+          );
+          circle.setAttribute('cx', cx);
+          circle.setAttribute('cy', cy);
+          circle.setAttribute('r', '4');
+          circle.setAttribute('class', 'xy-line-dot');
+          circle.style.stroke = stroke;
+          group.appendChild(circle);
+        });
       });
     });
   }
@@ -318,6 +456,7 @@ export class MarkdownEditorComponent implements AfterViewInit {
   }
 
   onMarkdownKeydown(event: KeyboardEvent) {
+    this.renderXyLineDots();
     const mod = event.ctrlKey || event.metaKey;
 
     if (mod && !event.altKey) {
@@ -1524,6 +1663,7 @@ export class MarkdownEditorComponent implements AfterViewInit {
   }
 
   renderKatex(): void {
+    this.renderXyLineDots();
     setTimeout(() => {
       if (
         typeof renderMathInElement === 'function' &&
