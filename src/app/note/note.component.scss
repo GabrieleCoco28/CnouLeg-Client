@@ -574,12 +574,15 @@ markdown::ng-deep {
         .mindmap-node circle,
         .mindmap-node polygon,
         .mindmap-node path,
+        .mindmap-node line,
         .timeline-node rect,
         .timeline-node path,
+        .timeline-node line,
         .section-root rect,
         .section-root path,
         [class*="section-"] rect,
-        [class*="section-"] path.node-bkg {
+        [class*="section-"] path.node-bkg,
+        [class*="section-"] line {
             rx: 10px;
             ry: 10px;
             stroke-width: 1.5px !important;
@@ -591,7 +594,8 @@ markdown::ng-deep {
             rect,
             circle,
             polygon,
-            path {
+            path,
+            line {
                 fill: #2e294e !important;
                 stroke: #7f6df2 !important;
                 stroke-width: 1.75px !important;
@@ -603,7 +607,8 @@ markdown::ng-deep {
             rect,
             circle,
             polygon,
-            path {
+            path,
+            line {
                 fill: #1e3246 !important;
                 stroke: #38bdf8 !important;
             }
@@ -614,7 +619,8 @@ markdown::ng-deep {
             rect,
             circle,
             polygon,
-            path {
+            path,
+            line {
                 fill: #1b3832 !important;
                 stroke: #10b981 !important;
             }
@@ -625,7 +631,8 @@ markdown::ng-deep {
             rect,
             circle,
             polygon,
-            path {
+            path,
+            line {
                 fill: #3d2e18 !important;
                 stroke: #f59e0b !important;
             }
@@ -636,7 +643,8 @@ markdown::ng-deep {
             rect,
             circle,
             polygon,
-            path {
+            path,
+            line {
                 fill: #3f1f2b !important;
                 stroke: #f43f5e !important;
             }
@@ -647,7 +655,8 @@ markdown::ng-deep {
             rect,
             circle,
             polygon,
-            path {
+            path,
+            line {
                 fill: #2b2645 !important;
                 stroke: #a78bfa !important;
             }
@@ -660,7 +669,8 @@ markdown::ng-deep {
             rect,
             circle,
             polygon,
-            path {
+            path,
+            line {
                 fill: #1a3638 !important;
                 stroke: #2dd4bf !important;
             }
@@ -720,8 +730,15 @@ markdown::ng-deep {
         }
 
         .plot path {
-            stroke: #10b981 !important;
+            stroke: #fb923c !important;
             stroke-width: 2.25px !important;
+        }
+
+        .xy-line-dot {
+            fill: #1c1c1f !important;
+            stroke: #fb923c !important;
+            stroke-width: 2.25px !important;
+            fill: #fb923c !important;
         }
 
         &::-webkit-scrollbar {
