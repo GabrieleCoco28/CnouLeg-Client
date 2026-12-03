@@ -298,20 +298,30 @@ markdown::ng-deep {
 
     .mermaid {
         display: block;
+        width: 100%;
         max-width: 100%;
+        box-sizing: border-box;
         overflow-x: auto;
         overflow-y: hidden;
-        margin: 1.25rem 0;
+        margin: 1.5rem 0;
+        padding: 0.75rem 0;
         text-align: center;
         overflow-wrap: normal;
         word-wrap: normal;
         word-break: normal;
 
         svg {
-            display: inline-block;
-            height: auto;
-            max-height: 520px;
-            overflow: visible;
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+            height: auto !important;
+        }
+
+        /* Mantiene la larghezza naturale in pixel del Sequence Diagram:
+           centrato senza scrollbar se c'è spazio, scorrevole solo se ha molti attori */
+        svg[aria-roledescription="sequence"] {
+            max-width: none !important;
+            height: auto !important;
         }
 
         foreignObject,
@@ -319,6 +329,399 @@ markdown::ng-deep {
             overflow-wrap: normal !important;
             word-wrap: normal !important;
             word-break: normal !important;
+            text-decoration: none !important;
+            border-bottom: none !important;
+        }
+
+        foreignObject p,
+        foreignObject div,
+        foreignObject span,
+        .nodeLabel p,
+        .edgeLabel p {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        /* Elimina i quadratini delle etichette vuote sui connettori */
+        .edgeLabel:empty,
+        .edgeLabel span:empty,
+        .labelBkg:empty,
+        .labelBkg:has(> .edgeLabel:empty),
+        .edgeLabel:has(> span:empty),
+        .mermaidTooltip {
+            display: none !important;
+            padding: 0 !important;
+            background: transparent !important;
+            border: none !important;
+        }
+
+        /* --- Flowchart & State Diagram --- */
+        .node rect,
+        .statediagram-state rect {
+            rx: 6px;
+            ry: 6px;
+            stroke-width: 1.35px !important;
+        }
+
+        .node circle,
+        .node ellipse,
+        .node polygon,
+        .node path {
+            stroke-width: 1.35px !important;
+        }
+
+        .cluster rect {
+            rx: 8px;
+            ry: 8px;
+            stroke-width: 1.25px !important;
+        }
+
+        .flowchart-link,
+        .edgePath .path,
+        .transition {
+            stroke-width: 1.5px !important;
+        }
+
+        .edgeLabel rect,
+        .labelBkg {
+            rx: 4px;
+            ry: 4px;
+        }
+
+        /* --- Sequence Diagram --- */
+        .actor {
+            rx: 6px;
+            ry: 6px;
+            stroke-width: 1.35px !important;
+        }
+
+        text.actor>tspan {
+            font-weight: 600 !important;
+        }
+
+        .actor-line {
+            stroke-dasharray: 4 4;
+            stroke-width: 1.25px !important;
+        }
+
+        .messageLine0,
+        .messageLine1 {
+            stroke-width: 1.45px !important;
+        }
+
+        .note {
+            rx: 6px;
+            ry: 6px;
+            stroke-width: 1.25px !important;
+        }
+
+        .loopLine {
+            stroke-dasharray: 4 3;
+            stroke-width: 1.25px !important;
+        }
+
+        .labelBox {
+            rx: 4px;
+            ry: 4px;
+        }
+
+        /* --- Class & ER Diagram --- */
+        .classGroup rect,
+        .er.entityBox {
+            rx: 6px;
+            ry: 6px;
+            stroke-width: 1.35px !important;
+        }
+
+        /* --- Git Graph (stile Obsidian) --- */
+        .branch {
+            stroke-width: 2px !important;
+            stroke-linecap: round;
+        }
+
+        .branch0 {
+            stroke: #7f6df2 !important;
+        }
+
+        .branch1 {
+            stroke: #38bdf8 !important;
+        }
+
+        .branch2 {
+            stroke: #10b981 !important;
+        }
+
+        .branch3 {
+            stroke: #f59e0b !important;
+        }
+
+        .branch4 {
+            stroke: #f43f5e !important;
+        }
+
+        .branch5 {
+            stroke: #a78bfa !important;
+        }
+
+        .branch6 {
+            stroke: #2dd4bf !important;
+        }
+
+        .branch7 {
+            stroke: #fb923c !important;
+        }
+
+        .branchLabelBkg,
+        rect.branchLabel {
+            rx: 6px;
+            ry: 6px;
+            fill: #262629 !important;
+            stroke: #52525b !important;
+            stroke-width: 1.25px !important;
+        }
+
+        .branchLabel text,
+        .branch-label {
+            fill: #f4f4f5 !important;
+            font-weight: 600 !important;
+        }
+
+        .commit {
+            stroke-width: 2.5px !important;
+            stroke: #1c1c1f !important;
+        }
+
+        .commit0 {
+            fill: #7f6df2 !important;
+        }
+
+        .commit1 {
+            fill: #38bdf8 !important;
+        }
+
+        .commit2 {
+            fill: #10b981 !important;
+        }
+
+        .commit3 {
+            fill: #f59e0b !important;
+        }
+
+        .commit4 {
+            fill: #f43f5e !important;
+        }
+
+        .commit5 {
+            fill: #a78bfa !important;
+        }
+
+        .commit6 {
+            fill: #2dd4bf !important;
+        }
+
+        .commit7 {
+            fill: #fb923c !important;
+        }
+
+        .commit-highlight0,
+        .commit-highlight1,
+        .commit-highlight2,
+        .commit-highlight3,
+        .commit-highlight4 {
+            fill: #1c1c1f !important;
+            stroke: #7f6df2 !important;
+            stroke-width: 2.5px !important;
+        }
+
+        .commit-label-bkg {
+            rx: 4px;
+            ry: 4px;
+            fill: #262629 !important;
+            stroke: #3f3f46 !important;
+            stroke-width: 1px !important;
+            opacity: 0.96 !important;
+        }
+
+        .commit-label {
+            fill: #e4e4e7 !important;
+            font-weight: 500 !important;
+        }
+
+        .tag-label-bkg {
+            rx: 5px;
+            ry: 5px;
+            fill: #2e2618 !important;
+            stroke: #b45309 !important;
+            stroke-width: 1.2px !important;
+        }
+
+        .tag-label {
+            fill: #fde68a !important;
+            font-weight: 600 !important;
+        }
+
+        .tag-hole {
+            fill: #f59e0b !important;
+        }
+
+        .arrow {
+            stroke-width: 1.75px !important;
+            stroke-linecap: round;
+        }
+
+        /* --- Mindmap & Timeline --- */
+        .mindmap-node rect,
+        .mindmap-node circle,
+        .mindmap-node polygon,
+        .mindmap-node path,
+        .timeline-node rect,
+        .timeline-node path,
+        .section-root rect,
+        .section-root path,
+        [class*="section-"] rect,
+        [class*="section-"] path.node-bkg {
+            rx: 10px;
+            ry: 10px;
+            stroke-width: 1.5px !important;
+        }
+
+        .section-root,
+        .section--1 {
+
+            rect,
+            circle,
+            polygon,
+            path {
+                fill: #2e294e !important;
+                stroke: #7f6df2 !important;
+                stroke-width: 1.75px !important;
+            }
+        }
+
+        .section-0 {
+
+            rect,
+            circle,
+            polygon,
+            path {
+                fill: #1e3246 !important;
+                stroke: #38bdf8 !important;
+            }
+        }
+
+        .section-1 {
+
+            rect,
+            circle,
+            polygon,
+            path {
+                fill: #1b3832 !important;
+                stroke: #10b981 !important;
+            }
+        }
+
+        .section-2 {
+
+            rect,
+            circle,
+            polygon,
+            path {
+                fill: #3d2e18 !important;
+                stroke: #f59e0b !important;
+            }
+        }
+
+        .section-3 {
+
+            rect,
+            circle,
+            polygon,
+            path {
+                fill: #3f1f2b !important;
+                stroke: #f43f5e !important;
+            }
+        }
+
+        .section-4 {
+
+            rect,
+            circle,
+            polygon,
+            path {
+                fill: #2b2645 !important;
+                stroke: #a78bfa !important;
+            }
+        }
+
+        .section-5,
+        .section-6,
+        .section-7 {
+
+            rect,
+            circle,
+            polygon,
+            path {
+                fill: #1a3638 !important;
+                stroke: #2dd4bf !important;
+            }
+        }
+
+        .edge {
+            stroke: #71717a !important;
+            stroke-width: 1.65px !important;
+            stroke-linecap: round;
+        }
+
+        .lineWrapper line {
+            stroke: #52525b !important;
+            stroke-width: 1.35px !important;
+            stroke-dasharray: 3 3;
+        }
+
+        /* --- Gantt Chart --- */
+        .task {
+            rx: 4px;
+            ry: 4px;
+            fill: #7f6df2 !important;
+            stroke: none !important;
+        }
+
+        .task.done0,
+        .task.done1,
+        .task.done2,
+        .task.done3 {
+            fill: #3f3f46 !important;
+        }
+
+        .task.active0,
+        .task.active1,
+        .task.active2,
+        .task.active3 {
+            fill: #10b981 !important;
+        }
+
+        .task.crit0,
+        .task.crit1,
+        .task.crit2,
+        .task.crit3 {
+            fill: #f43f5e !important;
+        }
+
+        /* --- Pie & XY Chart --- */
+        .legend rect {
+            rx: 4px;
+            ry: 4px;
+        }
+
+        .plot .bar {
+            rx: 4px;
+            ry: 4px;
+            fill: #7f6df2 !important;
+        }
+
+        .plot path {
+            stroke: #10b981 !important;
+            stroke-width: 2.25px !important;
         }
 
         &::-webkit-scrollbar {
