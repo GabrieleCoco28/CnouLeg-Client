@@ -137,13 +137,13 @@
           <div class="header-right-actions">
             <div class="history-controls">
               <button mat-icon-button type="button" class="tool-btn compact-tool-btn"
-                [matTooltip]="(translator.getLanguage() === 'it' ? 'Annulla' : 'Undo') + ' (Ctrl+Z)'"
+                [matTooltip]="translator.labels.undo[translator.getLanguage()] + ' (Ctrl+Z)'"
                 [disabled]="!canUndo" (click)="undo()">
                 <mat-icon class="material-symbols-rounded">undo</mat-icon>
               </button>
 
               <button mat-icon-button type="button" class="tool-btn compact-tool-btn"
-                [matTooltip]="(translator.getLanguage() === 'it' ? 'Ripeti' : 'Redo') + ' (Ctrl+Y)'"
+                [matTooltip]="translator.labels.redo[translator.getLanguage()] + ' (Ctrl+Y)'"
                 [disabled]="!canRedo" (click)="redo()">
                 <mat-icon class="material-symbols-rounded">redo</mat-icon>
               </button>
@@ -182,7 +182,7 @@
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="(translator.getLanguage() === 'it' ? 'Sottolineato' : 'Underline') + ' (Ctrl+U)'"
+            [matTooltip]="translator.labels.underline[translator.getLanguage()] + ' (Ctrl+U)'"
             (click)="insertTag('u')">
             <mat-icon class="material-symbols-rounded">format_underlined</mat-icon>
           </button>
@@ -193,17 +193,17 @@
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.getLanguage() === 'it' ? 'Evidenzia' : 'Highlight'" (click)="insertTag('mark')">
+            [matTooltip]="translator.labels.highlight[translator.getLanguage()]" (click)="insertTag('mark')">
             <mat-icon class="material-symbols-rounded">border_color</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.getLanguage() === 'it' ? 'Apice' : 'Superscript'" (click)="insertTag('sup')">
+            [matTooltip]="translator.labels.superscript[translator.getLanguage()]" (click)="insertTag('sup')">
             <mat-icon class="material-symbols-rounded">superscript</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.getLanguage() === 'it' ? 'Pedice' : 'Subscript'" (click)="insertTag('sub')">
+            [matTooltip]="translator.labels.subscript[translator.getLanguage()]" (click)="insertTag('sub')">
             <mat-icon class="material-symbols-rounded">subscript</mat-icon>
           </button>
 
@@ -222,7 +222,7 @@
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.getLanguage() === 'it' ? 'Lista attività' : 'Task list'"
+            [matTooltip]="translator.labels.task_list[translator.getLanguage()]"
             (click)="insertInLineStarts('- [ ] ')">
             <mat-icon class="material-symbols-rounded">checklist</mat-icon>
           </button>
@@ -233,7 +233,7 @@
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.getLanguage() === 'it' ? 'Riquadro / Callout' : 'Callout box'"
+            [matTooltip]="translator.labels.callout[translator.getLanguage()]"
             [matMenuTriggerFor]="calloutMenu">
             <mat-icon class="material-symbols-rounded">campaign</mat-icon>
           </button>
@@ -303,19 +303,19 @@
           </mat-menu>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.getLanguage() === 'it' ? 'Formula LaTeX in linea ($)' : 'Inline LaTeX ($)'"
+            [matTooltip]="translator.labels.inline_latex[translator.getLanguage()]"
             (click)="insertChars('$')">
             <mat-icon class="material-symbols-rounded">function</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.getLanguage() === 'it' ? 'Blocco LaTeX ($$)' : 'LaTeX block ($$)'"
+            [matTooltip]="translator.labels.block_latex[translator.getLanguage()]"
             (click)="insertLatex()">
             <mat-icon class="material-symbols-rounded">functions</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.getLanguage() === 'it' ? 'Diagramma Mermaid' : 'Mermaid diagram'"
+            [matTooltip]="translator.labels.mermaid_diagram[translator.getLanguage()]"
             [matMenuTriggerFor]="mermaidMenu">
             <mat-icon class="material-symbols-rounded">schema</mat-icon>
           </button>
@@ -323,31 +323,31 @@
           <mat-menu #mermaidMenu>
             <button mat-menu-item (click)="insertMermaid('flowchart')">
               <mat-icon class="material-symbols-rounded">account_tree</mat-icon>
-              <span>Flowchart</span>
+              <span>{{translator.labels.flowchart[translator.getLanguage()]}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('sequence')">
               <mat-icon class="material-symbols-rounded">swap_horiz</mat-icon>
-              <span>Sequence Diagram</span>
+              <span>{{translator.labels.sequence_diagram[translator.getLanguage()]}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('class')">
               <mat-icon class="material-symbols-rounded">dataset</mat-icon>
-              <span>Class Diagram</span>
+              <span>{{translator.labels.class_diagram[translator.getLanguage()]}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('mindmap')">
               <mat-icon class="material-symbols-rounded">hub</mat-icon>
-              <span>Mindmap</span>
+              <span>{{translator.labels.mindmap[translator.getLanguage()]}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('gantt')">
               <mat-icon class="material-symbols-rounded">view_timeline</mat-icon>
-              <span>Gantt Chart</span>
+              <span>{{translator.labels.gantt_chart[translator.getLanguage()]}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('pie')">
               <mat-icon class="material-symbols-rounded">pie_chart</mat-icon>
-              <span>Pie Chart</span>
+              <span>{{translator.labels.pie_chart[translator.getLanguage()]}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('xychart')">
               <mat-icon class="material-symbols-rounded">bar_chart</mat-icon>
-              <span>XY Chart (Bar / Line)</span>
+              <span>{{translator.labels.xy_chart[translator.getLanguage()]}}</span>
             </button>
           </mat-menu>
 
@@ -355,7 +355,7 @@
 
           <!-- Pulisci formattazione -->
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.getLanguage() === 'it' ? 'Rimuovi formattazione' : 'Clear formatting'"
+            [matTooltip]="translator.labels.remove_formatting[translator.getLanguage()]"
             (click)="clearFormatting()">
             <mat-icon class="material-symbols-rounded">format_clear</mat-icon>
           </button>

@@ -459,6 +459,82 @@ export class TranslatorService {
       it: 'Linea orizzontale',
       en: 'Horizontal line'
     },
+    undo : {
+      it: 'Annulla',
+      en: 'Undo'
+    },
+    redo: {
+      it: 'Ripeti',
+      en: 'Redo'
+    },
+    underline: {
+      it: 'Sottolineato',
+      en: 'Underline'
+    },
+    highlight: {
+      it: 'Evidenziato',
+      en: 'Highlight'
+    },
+    superscript: {
+      it: 'Apice',
+      en: 'Superscript'
+    },
+    subscript: {
+      it: 'Pedice',
+      en: 'Subscript'
+    },
+    task_list: {
+      it: 'Elenco attività',
+      en: 'Task list'
+    },
+    callout: {
+      it: 'Riquadro callout',
+      en: 'Callout box'
+    },
+    inline_latex: {
+      it: 'Latex in linea',
+      en: 'Inline latex'
+    },
+    block_latex: {
+      it: 'Blocco di latex',
+      en: 'Block latex'
+    },
+    mermaid_diagram: {
+      it: 'Diagramma mermaid',
+      en: 'Mermaid diagram'
+    },
+    flowchart: {
+      it: 'Diagramma di flusso',
+      en: 'Flowchart'
+    },
+    mindmap: {
+      it: 'Mappa mentale',
+      en: 'Mindmap'
+    },
+    gantt_chart: {
+      it: 'Diagramma di Gantt',
+      en: 'Gantt chart'
+    },
+    sequence_diagram: {
+      it: 'Diagramma di sequenza',
+      en: 'Sequence diagram'
+    },
+    pie_chart: {
+      it: 'Grafico a torta',
+      en: 'Pie chart'
+    },
+    xy_chart: {
+      it: 'Grafico XY',
+      en: 'XY chart'
+    },
+    class_diagram: {
+      it: 'Diagramma delle classi',
+      en: 'Class diagram'
+    },
+    remove_formatting: {
+      it: 'Rimuovi formattazione',
+      en: 'Remove formatting'
+    },
     notes: {
       it: 'Note',
       en: 'Notes'
