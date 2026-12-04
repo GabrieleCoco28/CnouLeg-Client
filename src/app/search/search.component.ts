@@ -34,6 +34,11 @@ interface SearchParams {
   school: string;
 }
 
+interface SearchRequest extends SearchParams {
+  // true se la ricerca è partita dalla digitazione: niente spinner né scroll
+  silent: boolean;
+}
+
 @Component({
   selector: 'app-search',
   templateUrl: './search.component.html',
@@ -49,13 +54,27 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
   public idsLoaded: string[] = [];
   public filters: FilterDialogData = { rating: 0, tags: [], school: 'all', subject: 'all' };
 
+  /** Numero di filtri attivi: valutazione, materia, scuola + un filtro per ogni tag */
+  get activeFiltersCount(): number {
+    const { rating, tags, subject, school } = this.filters;
+    return (
+      (rating > 0 ? 1 : 0) +
+      (subject && subject !== 'all' ? 1 : 0) +
+      (school && school !== 'all' ? 1 : 0) +
+      (tags?.length ?? 0)
+    );
+  }
+
   // Opzionale: se hai una lista fissa di valori ammessi, inseriscili qui
   // per ignorare eventuali valori inventati nell'URL (lascia vuoto per accettare qualsiasi stringa)
   private readonly allowedSubjects: string[] = [];
   private readonly allowedSchools: string[] = [];
 
-  private searchTrigger$ = new Subject<SearchParams>();
+  private searchTrigger$ = new Subject<SearchRequest>();
+  private typing$ = new Subject<string>();
   private destroy$ = new Subject<void>();
+  // Impostato dalla digitazione e consumato al successivo cambio di URL
+  private typingSearch = false;
 
   constructor(
     private cnoulegAPIService: CnouLegAPIService,
@@ -76,7 +95,9 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
         // Annulla automaticamente le chiamate HTTP precedenti ancora in corso
         switchMap((params) =>
           defer(() => {
-            this.spinner.show();
+            if (!params.silent) {
+              this.spinner.show();
+            }
             return this.cnoulegAPIService.getArticles(
               params.text,
               params.rating,
@@ -127,7 +148,7 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
                 searchRoot.style.display = 'block';
               }
 
-              if (StaticVariables.elementID !== '') {
+              if (!params.silent && StaticVariables.elementID !== '') {
                 setTimeout(() => {
                   this.el.nativeElement
                     .querySelector('._id' + StaticVariables.elementID)
@@ -148,6 +169,20 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
       )
       .subscribe();
 
+    // Ricerca durante la digitazione: aggiorna ?q= dopo una breve pausa
+    this.typing$
+      .pipe(
+        map((value) => value.trim()),
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((text) => {
+        if (text === this.searchBarValue) return;
+        this.typingSearch = true;
+        this.updateQueryParam(text, true);
+      });
+
     // 2. Ascolta l'URL (caricamento iniziale, chiusura dialog filtri, tasti Avanti/Indietro)
     this.route.queryParamMap
       .pipe(
@@ -164,18 +199,22 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
           school: params.school
         };
 
-        // Sincronizza l'input HTML se la view è già inizializzata (es. navigazione Indietro/Avanti)
-        if (this.searchBar?.nativeElement) {
-          this.searchBar.nativeElement.value = this.searchBarValue;
+        // Sincronizza l'input HTML se la view è già inizializzata (es. navigazione Indietro/Avanti).
+        // Non lo sovrascrive se corrisponde già, per non perdere gli spazi mentre si scrive.
+        const input = this.searchBar?.nativeElement;
+        if (input && input.value.trim() !== this.searchBarValue) {
+          input.value = this.searchBarValue;
         }
 
-        this.noteInfo = [];
+        const silent = this.typingSearch;
+        this.typingSearch = false;
         this.loadNotes(
           params.text,
           params.rating,
           params.tags,
           params.subject,
-          params.school
+          params.school,
+          silent
         );
       });
   }
@@ -258,21 +297,36 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  setSearchValue(): void {
-    const text = this.searchBar.nativeElement.value.trim();
+  onSearchInput(value: string): void {
+    this.typing$.next(value);
+  }
 
-    // Aggiorna solo il parametro 'q' nell'URL; queryParamMap attiverà poi la ricerca
+  setSearchValue(): void {
+    this.updateQueryParam(this.searchBar.nativeElement.value.trim(), false);
+  }
+
+  // Aggiorna solo il parametro 'q' nell'URL; queryParamMap attiverà poi la ricerca.
+  // Durante la digitazione sostituisce la voce della cronologia invece di aggiungerne una per tasto.
+  private updateQueryParam(text: string, replaceUrl: boolean): void {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
         q: text || null
       },
-      queryParamsHandling: 'merge'
+      queryParamsHandling: 'merge',
+      replaceUrl
     });
   }
 
-  loadNotes(text: string, rating: number, tags: string[], subject: string, school: string): void {
-    this.searchTrigger$.next({ text, rating, tags, subject, school });
+  loadNotes(
+    text: string,
+    rating: number,
+    tags: string[],
+    subject: string,
+    school: string,
+    silent = false
+  ): void {
+    this.searchTrigger$.next({ text, rating, tags, subject, school, silent });
   }
 
   ngOnDestroy(): void {

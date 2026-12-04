@@ -6,19 +6,21 @@
   <div class="search-page-container">
     <div class="wrapper">
       <div class="searchBar">
-        <input id="searchQueryInput" type="text" name="searchQueryInput" #search
+        <input id="searchQueryInput" type="text" name="searchQueryInput" #search autocomplete="off" enterkeyhint="search"
           [placeholder]="translator.t('search')" (focus)="search.placeholder = ''"
-          (blur)="search.placeholder = translator.t('search')" />
-
-        <button id="searchQuerySubmit" type="submit" name="searchQuerySubmit" (click)="setSearchValue()">
-          <mat-icon class="material-symbols-rounded">search</mat-icon>
-        </button>
+          (blur)="search.placeholder = translator.t('search')" (input)="onSearchInput(search.value)" />
 
         <span class="search-divider" aria-hidden="true"></span>
 
-        <button mat-icon-button type="button" class="filter-btn" (click)="openFilterDialog()">
-          <mat-icon class="material-symbols-rounded">tune</mat-icon>
-        </button>
+        <div class="filter-btn-wrapper">
+          <button mat-icon-button type="button" class="filter-btn" [class.has-filters]="activeFiltersCount > 0"
+            (click)="openFilterDialog()">
+            <mat-icon class="material-symbols-rounded">tune</mat-icon>
+          </button>
+          @if (activeFiltersCount > 0) {
+          <span class="filter-badge" aria-hidden="true">{{activeFiltersCount > 9 ? '9+' : activeFiltersCount}}</span>
+          }
+        </div>
       </div>
     </div>
 

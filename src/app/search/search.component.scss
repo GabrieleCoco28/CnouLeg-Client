@@ -36,8 +36,9 @@
         border-color: color-mix(in srgb, currentColor 30%, transparent);
     }
 
+    /* Bordo bianco tenue in focus: 1px è il minimo, quindi lo si alleggerisce riducendone l'intensità */
     &:has(#searchQueryInput:focus) {
-        border-color: var(--mat-sys-primary, #6750a4);
+        border-color: color-mix(in srgb, currentColor 55%, transparent);
         background-color: color-mix(in srgb, currentColor 5%, transparent);
     }
 }
@@ -82,28 +83,6 @@
     }
 }
 
-#searchQuerySubmit {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 38px;
-    height: 38px;
-    margin: 0;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    border-radius: 50%;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-
-    &:hover {
-        background-color: color-mix(in srgb, currentColor 8%, transparent);
-    }
-}
-
 .search-divider {
     width: 1px;
     height: 22px;
@@ -112,9 +91,54 @@
     background-color: color-mix(in srgb, currentColor 14%, transparent);
 }
 
+.filter-btn-wrapper {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
 .filter-btn {
     flex-shrink: 0;
     color: inherit;
+
+    &.has-filters {
+        color: var(--mat-sys-primary, #6750a4);
+    }
+}
+
+/* Contatore filtri attivi */
+.filter-badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background-color: var(--mat-sys-primary, #6750a4);
+    color: var(--mat-sys-on-primary, #fff);
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    animation: filter-badge-pop 0.18s ease-out;
+}
+
+@keyframes filter-badge-pop {
+    from {
+        transform: scale(0.4);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
 }
 
 /* Lista note */

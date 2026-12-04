@@ -8,6 +8,12 @@
     <mat-icon class="material-symbols-rounded">edit_square</mat-icon>
   </button>
   }
+  @if (data.markdown) {
+  <button mat-icon-button class="share-button" (click)="downloadMarkdown()"
+    [matTooltip]="translator.t('downloadMarkdown')" [attr.aria-label]="translator.t('downloadMarkdown')">
+    <mat-icon class="material-symbols-rounded">download</mat-icon>
+  </button>
+  }
   <button mat-icon-button class="share-button" (click)="copyUrlToClipboard()">
     <mat-icon class="material-symbols-rounded">share</mat-icon>
   </button>

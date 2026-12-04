@@ -1,7 +1,7 @@
-<div style="text-align: center; padding: 0 16px 0 16px;">
-    <p>{{translator.t('accessFirst')}}</p>
-    <div style="margin: 8px;" #buttons>
-        <button mat-flat-button color="primary" style="margin-right: 8px;" routerLink="/register" (click)="closeDialog()">{{translator.t('register')}}</button>
-        <button mat-stroked-button color="primary" routerLink="/login" (click)="closeDialog()">{{translator.t('login')}}</button>
+<div class="access-dialog-shell">
+    <p class="access-dialog-text">{{translator.t('accessFirst')}}</p>
+    <div class="access-dialog-actions" #buttons>
+        <button mat-flat-button color="primary" class="pill-btn" routerLink="/register" (click)="closeDialog()">{{translator.t('register')}}</button>
+        <button mat-stroked-button color="primary" class="pill-btn" routerLink="/login" (click)="closeDialog()">{{translator.t('login')}}</button>
     </div>
 </div>

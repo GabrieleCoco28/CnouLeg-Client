@@ -6,7 +6,7 @@
     </button>
     }
     <button mat-icon-button class="theme-button" (click)="toggleTheme()">
-        <mat-icon class="material-symbols-rounded" #themeIcon>{{getTheme()}}</mat-icon>
+        <mat-icon class="material-symbols-rounded">{{getTheme()}}</mat-icon>
     </button>
     <div mat-card-avatar class="toolbar-avatar" [matMenuTriggerFor]="menu" style="cursor: pointer;" #avatar></div>
     <mat-menu #menu>

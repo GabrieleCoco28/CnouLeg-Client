@@ -84,6 +84,26 @@ export class NotesHeaderComponent {
     });
   }
 
+  downloadMarkdown() {
+    if (!this.data?.markdown) return;
+
+    // Spazi -> "_", rimossi i caratteri non validi nei nomi file
+    const fileName =
+      (this.data.title ?? '')
+        .trim()
+        .replace(/\s+/g, '_')
+        .replace(/[\\/:*?"<>|]/g, '') || 'note';
+
+    const blob = new Blob([this.data.markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${fileName}.md`;
+    link.click();
+    // Revoca differita: alcuni browser avviano il download in modo asincrono
+    setTimeout(() => URL.revokeObjectURL(url));
+  }
+
   back() {
     history.back();
   }

@@ -345,6 +345,10 @@ export class TranslatorService {
       it: 'Il mio profilo',
       en: 'My profile'
     },
+    downloadMarkdown: {
+      it: 'Scarica Markdown',
+      en: 'Download Markdown'
+    },
     loadImage: {
       it: 'Carica immagine',
       en: 'Upload image'

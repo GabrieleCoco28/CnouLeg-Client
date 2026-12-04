@@ -1,55 +1,50 @@
-:host {
-    display: block;
-}
-
-.register-page {
-    padding: 0 1rem 3rem;
-    box-sizing: border-box;
-}
-
-.register-container {
-    width: 100%;
-    max-width: 760px;
-    margin: 1rem auto 0;
-}
-
-.page-title {
-    text-align: center;
-    font-size: clamp(1.85rem, 4vw, 2.5rem);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    margin: 0.5rem 0 1.5rem;
-}
+@use '../auth-form';
 
 .register-card {
-    border-radius: 24px;
-    padding: 1.5rem 1rem 2rem;
-    background-color: color-mix(in srgb, currentColor 3%, transparent);
-    border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+    padding: 1.1rem 1rem 1.6rem;
 }
 
+/* Stepper minimale: trasparente, linee sottili, etichette discrete */
 mat-stepper {
     background: transparent !important;
     --mat-stepper-container-color: transparent;
+    --mat-stepper-line-color: color-mix(in srgb, currentColor 14%, transparent);
+    --mat-stepper-header-label-text-size: 0.82rem;
+    --mat-stepper-header-label-text-weight: 500;
+    --mat-stepper-header-selected-state-label-text-size: 0.82rem;
+    --mat-stepper-header-selected-state-label-text-weight: 600;
+    --mat-stepper-header-hover-state-layer-color: transparent;
+    --mat-stepper-header-focus-state-layer-color: transparent;
 }
 
-.step-form {
-    width: 100%;
-    max-width: 400px;
-    margin: 1.25rem auto 0.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+:host ::ng-deep {
+    .mat-horizontal-stepper-header,
+    .mat-vertical-stepper-header {
+        pointer-events: none !important;
+    }
 
-    mat-form-field {
-        width: 100%;
+    .mat-horizontal-stepper-header {
+        height: 64px;
+        padding: 0 16px;
+    }
+
+    .mat-step-icon .mat-icon {
+        font-size: 15px;
+        width: 15px;
+        height: 15px;
+        line-height: 15px;
     }
 }
 
-.email-field-group {
+.step-form {
+    max-width: 420px;
+    margin: 1.25rem auto 0.25rem;
+}
+
+/* Email + spinner di verifica disponibilità */
+.email-field-row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.75rem;
 
     mat-form-field {
@@ -59,64 +54,28 @@ mat-stepper {
 
     .email-spinner {
         flex-shrink: 0;
-        margin-bottom: 1.25rem;
+        /* Centra lo spinner (18px) nella textbox alta 48px */
+        padding-top: 15px;
     }
 }
 
-mat-error {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    line-height: 1.2;
-
-    .error {
-        font-size: 16px;
-        width: 16px;
-        height: 16px;
-        flex-shrink: 0;
-    }
-}
-
-.submit-btn {
-    width: 100%;
-    height: 46px;
-    margin-top: 0.5rem;
-    border-radius: 9999px !important;
-    font-size: 0.95rem;
-    font-weight: 500;
-    letter-spacing: 0.01em;
-}
-
-.auth-footer-link {
-    text-align: center;
-    margin-top: 0.75rem;
-    padding-top: 1rem;
-    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
-
-    a {
-        color: var(--mat-sys-primary, #6750a4);
-        text-decoration: none;
-        font-size: 0.9rem;
-        font-weight: 500;
-
-        &:hover {
-            text-decoration: underline;
-        }
-    }
-}
-
-::ng-deep .mat-horizontal-stepper-header,
-::ng-deep .mat-vertical-stepper-header {
-    pointer-events: none !important;
+.selects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
 }
 
 @media (max-width: 600px) {
     .register-card {
-        padding: 1rem 0.5rem 1.5rem;
-        border-radius: 20px;
+        padding: 0.75rem 0.5rem 1.25rem;
     }
 
     .step-form {
         margin-top: 0.75rem;
+    }
+
+    .selects-grid {
+        grid-template-columns: 1fr;
+        gap: 1.15rem;
     }
 }
