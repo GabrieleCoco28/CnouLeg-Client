@@ -97,6 +97,11 @@ export const MY_FORMATS = {
   },
 };
 
+export interface geminiResponse {
+  status: number,
+  response: string
+}
+
 type RefersTo = 'note' | 'comment';
 
 @Injectable({
@@ -257,5 +262,12 @@ export class CnouLegAPIService {
   setLike(comment_id: string, value: number) {
     const url = this.apiUrl + "/api/like";
     return this.http.post<any>(url, {comment_id, value});
+  }
+
+  gemini(image: File) {
+    const url = this.apiUrl + "/api/gemini";
+    let formData = new FormData();
+    formData.append('image', image);
+    return this.http.post<geminiResponse>(url, formData);
   }
 }

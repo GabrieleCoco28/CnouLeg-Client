@@ -5,9 +5,35 @@
 
   <div class="editor-container">
     <header class="editor-page-header">
-      <h1 class="editor-page-title"> {{(parameters && parameters['id']) ?
+      <h1 class="editor-page-title">
+        {{(parameters && parameters['id']) ?
         translator.labels.updateNote[translator.getLanguage()] :
-        translator.labels.createNote[translator.getLanguage()]}}</h1>
+        translator.labels.createNote[translator.getLanguage()]}}
+      </h1>
+
+      <!-- Pulsante esterno per scansionare/caricare il documento da convertire -->
+      <button mat-stroked-button type="button" class="scan-doc-btn" [matMenuTriggerFor]="scanDocumentMenu">
+        <mat-icon class="material-symbols-rounded">document_scanner</mat-icon>
+        <span>{{translator.labels.scan_document?.[translator.getLanguage()] || 'Scansiona documento'}}</span>
+      </button>
+
+      <mat-menu #scanDocumentMenu>
+        <button mat-menu-item type="button" (click)="scanCameraInput.click()">
+          <mat-icon class="material-symbols-rounded">photo_camera</mat-icon>
+          <span>{{translator.labels.take_photo?.[translator.getLanguage()] || 'Scatta foto'}}</span>
+        </button>
+        <button mat-menu-item type="button" (click)="scanUploadInput.click()">
+          <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
+          <span>{{translator.labels.upload_image?.[translator.getLanguage()] || 'Carica immagine'}}</span>
+        </button>
+      </mat-menu>
+
+      <!-- Input nascosti per fotocamera e file picker -->
+      <input type="file" style="display: none;" accept="image/*" capture="environment"
+        (click)="scanCameraInput.value = ''" (change)="onDocumentScanned($event, 'camera')" #scanCameraInput>
+
+      <input type="file" style="display: none;" accept="image/*" (click)="scanUploadInput.value = ''"
+        (change)="onDocumentScanned($event, 'upload')" #scanUploadInput>
     </header>
 
     <!-- Metadati della nota -->
@@ -137,14 +163,14 @@
           <div class="header-right-actions">
             <div class="history-controls">
               <button mat-icon-button type="button" class="tool-btn compact-tool-btn"
-                [matTooltip]="translator.labels.undo[translator.getLanguage()] + ' (Ctrl+Z)'"
-                [disabled]="!canUndo" (click)="undo()">
+                [matTooltip]="translator.labels.undo[translator.getLanguage()] + ' (Ctrl+Z)'" [disabled]="!canUndo"
+                (click)="undo()">
                 <mat-icon class="material-symbols-rounded">undo</mat-icon>
               </button>
 
               <button mat-icon-button type="button" class="tool-btn compact-tool-btn"
-                [matTooltip]="translator.labels.redo[translator.getLanguage()] + ' (Ctrl+Y)'"
-                [disabled]="!canRedo" (click)="redo()">
+                [matTooltip]="translator.labels.redo[translator.getLanguage()] + ' (Ctrl+Y)'" [disabled]="!canRedo"
+                (click)="redo()">
                 <mat-icon class="material-symbols-rounded">redo</mat-icon>
               </button>
             </div>
@@ -182,8 +208,7 @@
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.underline[translator.getLanguage()] + ' (Ctrl+U)'"
-            (click)="insertTag('u')">
+            [matTooltip]="translator.labels.underline[translator.getLanguage()] + ' (Ctrl+U)'" (click)="insertTag('u')">
             <mat-icon class="material-symbols-rounded">format_underlined</mat-icon>
           </button>
 
@@ -222,8 +247,7 @@
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.task_list[translator.getLanguage()]"
-            (click)="insertInLineStarts('- [ ] ')">
+            [matTooltip]="translator.labels.task_list[translator.getLanguage()]" (click)="insertInLineStarts('- [ ] ')">
             <mat-icon class="material-symbols-rounded">checklist</mat-icon>
           </button>
 
@@ -233,8 +257,7 @@
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.callout[translator.getLanguage()]"
-            [matMenuTriggerFor]="calloutMenu">
+            [matTooltip]="translator.labels.callout[translator.getLanguage()]" [matMenuTriggerFor]="calloutMenu">
             <mat-icon class="material-symbols-rounded">campaign</mat-icon>
           </button>
           <mat-menu #calloutMenu>
@@ -303,14 +326,12 @@
           </mat-menu>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.inline_latex[translator.getLanguage()]"
-            (click)="insertChars('$')">
+            [matTooltip]="translator.labels.inline_latex[translator.getLanguage()]" (click)="insertChars('$')">
             <mat-icon class="material-symbols-rounded">function</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.block_latex[translator.getLanguage()]"
-            (click)="insertLatex()">
+            [matTooltip]="translator.labels.block_latex[translator.getLanguage()]" (click)="insertLatex()">
             <mat-icon class="material-symbols-rounded">functions</mat-icon>
           </button>
 
@@ -355,8 +376,7 @@
 
           <!-- Pulisci formattazione -->
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.remove_formatting[translator.getLanguage()]"
-            (click)="clearFormatting()">
+            [matTooltip]="translator.labels.remove_formatting[translator.getLanguage()]" (click)="clearFormatting()">
             <mat-icon class="material-symbols-rounded">format_clear</mat-icon>
           </button>
         </div>

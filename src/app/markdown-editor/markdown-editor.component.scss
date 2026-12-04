@@ -15,7 +15,47 @@
 
 /* Intestazione pagina */
 .editor-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
     padding: 1rem 0 1.5rem;
+}
+
+.editor-page-title {
+    margin: 0;
+    font-size: clamp(1.55rem, 3.8vw, 2.15rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.scan-doc-btn {
+    height: 40px !important;
+    padding: 0 1.1rem !important;
+    border-radius: 9999px !important;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent) !important;
+    background-color: color-mix(in srgb, currentColor 4.5%, transparent) !important;
+    color: inherit !important;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+
+    mat-icon {
+        font-size: 19px;
+        width: 19px;
+        height: 19px;
+        line-height: 19px;
+        margin-right: 0.45rem;
+        opacity: 0.85;
+    }
+
+    &:hover:not(:disabled) {
+        border-color: color-mix(in srgb, currentColor 34%, transparent) !important;
+        background-color: color-mix(in srgb, currentColor 8%, transparent) !important;
+    }
 }
 
 .editor-page-title {

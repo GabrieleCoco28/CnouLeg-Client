@@ -31,6 +31,12 @@ interface EditorSnapshot {
   end: number;
 }
 
+export interface ScannedDocumentResult {
+  file: File;
+  dataUrl: string;
+  source: 'camera' | 'upload';
+}
+
 @Component({
   selector: 'app-markdown-editor',
   templateUrl: './markdown-editor.component.html',
@@ -44,6 +50,9 @@ export class MarkdownEditorComponent implements AfterViewInit {
   @ViewChild('markdownRef') markdownRef!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('markdownContainer', { read: ElementRef })
   markdownContainer?: ElementRef;
+
+  scannedDocumentFile: File | null = null;
+  scannedDocumentSource: 'camera' | 'upload' | null = null;
 
   public titleControl = new FormControl('', [Validators.required]);
   public titleErrorMessage = '';
@@ -1680,5 +1689,71 @@ export class MarkdownEditorComponent implements AfterViewInit {
         });
       }
     });
+  }
+
+  /**
+ * Recupera il file scattato o caricato e ne salva solo il riferimento
+ * per la successiva chiamata API.
+ */
+  onDocumentScanned(event: Event, source: 'camera' | 'upload'): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    // Validazione base del tipo file
+    if (!file.type.startsWith('image/')) {
+      console.warn('The file selected is not a valid image.');
+      return;
+    }
+
+    // Salvataggio esclusivo del riferimento
+    this.scannedDocumentFile = file;
+    this.scannedDocumentSource = source;
+
+    // Avvia la richiesta API
+    this.convertDocumentToMarkdown(file);
+  }
+
+  /**
+   * Invia il file binario via multipart/form-data all'API.
+   */
+  private convertDocumentToMarkdown(file: File): void {
+    this.spinner.show();
+    this.cnoulegAPIService.gemini(file).subscribe({
+      next: (res: any) => {
+        const scannedMarkdown = (res?.responce ?? res?.response ?? '').trim();
+
+        if (scannedMarkdown) {
+          const textarea = this.markdownRef.nativeElement;
+          const cleanCurrent = (textarea.value || '').replace(/\s+$/, '');
+          const separator = cleanCurrent.length > 0 ? '\n\n' : '';
+          const newValue = `${cleanCurrent}${separator}${scannedMarkdown}`;
+          const newCursorPos = newValue.length;
+
+          // Appende il testo, aggiorna la history (undo/redo) e mette in focus la textarea
+          this.applyTextareaUpdate(newValue, newCursorPos, newCursorPos, true);
+          this.updateMarkdownErrorMessage();
+        }
+
+        this.clearScannedDocument();
+        this.spinner.hide();
+      },
+      error: (err) => {
+        console.error('Document conversion error:', err);
+        this.clearScannedDocument();
+        this.spinner.hide();
+      },
+    });
+  }
+
+  /**
+   * Resetta il riferimento al documento salvato.
+   */
+  clearScannedDocument(): void {
+    this.scannedDocumentFile = null;
+    this.scannedDocumentSource = null;
   }
 }
