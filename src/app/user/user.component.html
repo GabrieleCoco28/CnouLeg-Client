@@ -75,12 +75,12 @@
         <div class="field-group">
           <div class="field-header">
             <span class="field-label">Username</span>
-            <span class="char-counter">{{usernameRef.value.trim().length}}/{{usernameRef.maxLength}}</span>
+            <span class="char-counter">{{charCounts.username}}/{{usernameRef.maxLength}}</span>
           </div>
 
           <mat-form-field appearance="fill" class="modern-field no-subscript">
             <input matInput maxlength="30" placeholder="Username" [value]="$safeNavigationMigration(userInfo?.username)"
-              required #usernameRef>
+              required #usernameRef (input)="updateCharCount('username', usernameRef.value)">
           </mat-form-field>
         </div>
       </div>
@@ -101,13 +101,13 @@
         <div class="field-group">
           <div class="field-header">
             <span class="section-label no-margin">Bio</span>
-            <span class="char-counter">{{bioRef.value.trim().length}}/{{bioRef.maxLength}}</span>
+            <span class="char-counter">{{charCounts.bio}}/{{bioRef.maxLength}}</span>
           </div>
 
           <mat-form-field appearance="fill" class="modern-field no-subscript">
             <textarea matInput rows="4" maxlength="500" style="resize: none;" placeholder="Bio"
               [value]="$safeNavigationMigration(userInfo?.bio)"
-              oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"' #bioRef></textarea>
+              oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"' #bioRef (input)="updateCharCount('bio', bioRef.value)"></textarea>
           </mat-form-field>
         </div>
       </div>
@@ -201,11 +201,11 @@
     <div class="field-group">
       <div class="field-header">
         <span class="field-label">{{this.translator.t('subject')}}</span>
-        <span class="char-counter">{{subjectRef.value.trim().length}}/{{subjectRef.maxLength}}</span>
+        <span class="char-counter">{{charCounts.subject}}/{{subjectRef.maxLength}}</span>
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript">
-        <input matInput #subjectRef maxlength="40"
+        <input matInput #subjectRef (input)="updateCharCount('subject', subjectRef.value)" maxlength="40"
           [placeholder]="this.translator.t('subject')"
           [value]="$safeNavigationMigration(userInfo?.subject)">
       </mat-form-field>
@@ -214,11 +214,11 @@
     <div class="field-group">
       <div class="field-header">
         <span class="field-label">{{this.translator.t('school')}}</span>
-        <span class="char-counter">{{schoolRef.value.trim().length}}/{{schoolRef.maxLength}}</span>
+        <span class="char-counter">{{charCounts.school}}/{{schoolRef.maxLength}}</span>
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript">
-        <input matInput #schoolRef maxlength="40"
+        <input matInput #schoolRef (input)="updateCharCount('school', schoolRef.value)" maxlength="40"
           [placeholder]="this.translator.t('school')"
           [value]="$safeNavigationMigration(userInfo?.school)">
       </mat-form-field>

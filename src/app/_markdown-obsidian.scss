@@ -494,11 +494,13 @@ $mermaid-grid: var(--mm-grid);
             height: auto !important;
         }
 
-        /* Sequenza, timeline e git graph si restringono fino a una larghezza minima
-           (FLUID_DIAGRAMS in mermaid-pie-layout.ts), oltre la quale il contenitore scorre */
+        /* Sequenza, timeline, git graph e flowchart orizzontali (LR/RL) si restringono fino
+           a una larghezza minima (FLUID_DIAGRAMS in mermaid-pie-layout.ts), oltre la quale
+           il contenitore scorre */
         svg[aria-roledescription="sequence"],
         svg[aria-roledescription="timeline"],
-        svg[aria-roledescription="gitGraph"] {
+        svg[aria-roledescription="gitGraph"],
+        &[data-flow-direction="horizontal"] svg[aria-roledescription^="flowchart"] {
             height: auto !important;
         }
 

@@ -851,6 +851,8 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     const templates: Record<string, string> = {
       flowchart:
         'flowchart TD\n    A[Start] --> B{Condition}\n    B -->|Yes| C[Action 1]\n    B -->|No| D[Action 2]',
+      flowchart_lr:
+        'flowchart LR\n    A[Start] --> B{Condition}\n    B -->|Yes| C[Action 1]\n    B -->|No| D[Action 2]\n    C --> E[End]\n    D --> E',
       sequence:
         'sequenceDiagram\n    Alice->>Bob: Request\n    Bob-->>Alice: Response',
       class:
