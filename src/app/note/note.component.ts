@@ -284,7 +284,14 @@ export class NoteComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void { }
+  ngOnInit(): void {
+    // console.log('gemini requested');
+    // this.cnoulegAPIService.testGeminiCall().subscribe({
+    //   next: (v: any) => {
+    //     console.log(v.response);
+    //   }
+    // })
+  }
 
   openImageSlider(i: number) {
     StaticVariables.lastContent = 'imagesList';
