@@ -144,7 +144,7 @@ export class FilterDialogComponent {
 
     if (index >= 0) {
       this.tags.splice(index, 1);
-      this.announcer.announce(`Removed ${tag}`);
+      this.announcer.announce(`${this.translator.t('tagRemoved')}: ${tag}`);
     }
     this.data.tags = this.tags;
   }

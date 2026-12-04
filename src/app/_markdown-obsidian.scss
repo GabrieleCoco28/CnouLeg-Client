@@ -1,0 +1,1109 @@
+/*
+ * Rendering markdown in stile Obsidian (vista lettura), condiviso tra
+ * la pagina della nota e l'anteprima dell'editor.
+ *
+ * Le variabili --obs-* sono definite in styles.scss per il tema chiaro e scuro
+ * (valori della palette predefinita di Obsidian).
+ *
+ * Uso:   markdown::ng-deep { @include md.obsidian-markdown; }
+ */
+
+@use "sass:list";
+
+$font-text: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Microsoft YaHei Light", sans-serif;
+$font-mono: ui-monospace, SFMono-Regular, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono",
+    "Liberation Mono", Menlo, Monaco, Consolas, "Source Code Pro", monospace;
+
+$external-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E");
+$checkmark-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+
+/* Colori dei diagrammi Mermaid: variabili --mm-* definite per tema in styles.scss
+   (palette di Obsidian, vedi mermaid-obsidian-config.ts) */
+$mermaid-colors: var(--mm-c1), var(--mm-c2), var(--mm-c3), var(--mm-c4), var(--mm-c5),
+    var(--mm-c6), var(--mm-c7), var(--mm-c8);
+$mermaid-bg: var(--mm-bg);
+$mermaid-surface: var(--mm-surface);
+$mermaid-surface-alt: var(--mm-surface-alt);
+$mermaid-border: var(--mm-border);
+$mermaid-text: var(--mm-text);
+$mermaid-text-strong: var(--mm-text-strong);
+$mermaid-muted: var(--mm-muted);
+$mermaid-dark-text: var(--mm-on-color);
+$mermaid-accent: var(--mm-accent);
+$mermaid-red: var(--mm-red);
+$mermaid-line: var(--mm-line);
+$mermaid-line-soft: var(--mm-line-soft);
+$mermaid-grid: var(--mm-grid);
+
+@mixin obsidian-markdown {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    font-family: $font-text;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--obs-text-normal);
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+
+    > :first-child {
+        margin-top: 0 !important;
+    }
+
+    > :last-child {
+        margin-bottom: 0 !important;
+    }
+
+    /* --- Testo --- */
+    p {
+        margin: 1rem 0;
+    }
+
+    strong,
+    b {
+        font-weight: 600;
+    }
+
+    em,
+    i {
+        font-style: italic;
+    }
+
+    del,
+    s {
+        text-decoration: line-through;
+    }
+
+    mark {
+        padding: 0;
+        border-radius: 0;
+        background-color: var(--obs-highlight);
+        color: var(--obs-text-normal);
+    }
+
+    /* --- Intestazioni --- */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        margin: 1.75rem 0 0.75rem;
+        line-height: 1.2;
+        font-weight: 600;
+        color: var(--obs-text-normal);
+        font-variant: normal;
+    }
+
+    h1 {
+        font-size: 1.802em;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+    }
+
+    h2 {
+        font-size: 1.602em;
+        letter-spacing: -0.015em;
+    }
+
+    h3 {
+        font-size: 1.424em;
+        letter-spacing: -0.015em;
+    }
+
+    h4 {
+        font-size: 1.266em;
+    }
+
+    h5 {
+        font-size: 1.125em;
+    }
+
+    h6 {
+        font-size: 1em;
+    }
+
+    /* --- Link (quelli esterni hanno l'icona come in Obsidian) --- */
+    a {
+        color: var(--obs-text-accent);
+        text-decoration: underline;
+        text-decoration-thickness: from-font;
+        text-underline-offset: 0.15em;
+        cursor: pointer;
+        transition: color 0.12s ease;
+
+        &:hover {
+            color: var(--obs-text-accent-hover);
+        }
+    }
+
+    a[href^="http"]:not(:has(img))::after {
+        content: "";
+        display: inline-block;
+        width: 0.8em;
+        height: 0.8em;
+        margin-inline-start: 0.2em;
+        vertical-align: -0.05em;
+        background-color: currentColor;
+        opacity: 0.75;
+        -webkit-mask: $external-link-icon no-repeat center / contain;
+        mask: $external-link-icon no-repeat center / contain;
+    }
+
+    /* --- Tag #esempio --- */
+    .md-tag {
+        display: inline-block;
+        padding: 0.25em 0.65em;
+        border-radius: 2em;
+        background-color: color-mix(in srgb, var(--obs-accent) 10%, transparent);
+        color: var(--obs-text-accent);
+        font-size: 0.875em;
+        line-height: 1;
+        white-space: nowrap;
+        vertical-align: baseline;
+        transition: background-color 0.12s ease;
+
+        &:hover {
+            background-color: color-mix(in srgb, var(--obs-accent) 20%, transparent);
+        }
+    }
+
+    /* --- Linea orizzontale --- */
+    hr {
+        margin: 2rem 0;
+        border: none;
+        border-top: 2px solid var(--obs-border);
+    }
+
+    /* --- Citazioni (grigie) --- */
+    blockquote {
+        margin: 1rem 0;
+        padding: 0 0 0 12px;
+        border: none;
+        border-inline-start: 3px solid color-mix(in srgb, var(--obs-text-normal) 21%, transparent);
+        background: transparent;
+        color: color-mix(in srgb, var(--obs-text-normal) 62%, transparent);
+        font-style: normal;
+        max-width: 100%;
+        box-sizing: border-box;
+
+        > :first-child {
+            margin-top: 0;
+        }
+
+        > :last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    /* --- Elenchi --- */
+    ul,
+    ol {
+        margin: 1rem 0;
+        padding-inline-start: 1.625em;
+    }
+
+    li {
+        margin: 0.075em 0;
+
+        > p {
+            margin: 0.25rem 0;
+        }
+    }
+
+    li > ul,
+    li > ol {
+        position: relative;
+        margin: 0;
+
+        /* Guida di indentazione verticale */
+        &::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            inset-inline-start: -0.6em;
+            border-inline-start: 1px solid var(--obs-indent-guide);
+        }
+    }
+
+    /* --- Task list --- */
+    li:has(> input[type="checkbox"]),
+    li:has(> p > input[type="checkbox"]) {
+        list-style: none;
+    }
+
+    li > input[type="checkbox"],
+    li > p > input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        position: relative;
+        top: 0.15em;
+        width: 1em;
+        height: 1em;
+        margin: 0 0.45em 0 -1.4em;
+        padding: 0;
+        border: 1px solid var(--obs-text-faint);
+        border-radius: 4px;
+        background-color: transparent;
+        cursor: default;
+        flex-shrink: 0;
+
+        &:checked {
+            border-color: var(--obs-text-muted);
+            background-color: var(--obs-text-muted);
+
+            &::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background-color: var(--obs-bg-primary, #1e1e1e);
+                -webkit-mask: $checkmark-icon no-repeat center / 75%;
+                mask: $checkmark-icon no-repeat center / 75%;
+            }
+        }
+    }
+
+    li:has(> input[type="checkbox"]:checked),
+    li:has(> p > input[type="checkbox"]:checked) {
+        color: var(--obs-text-muted);
+        text-decoration: line-through;
+    }
+
+    /* --- Codice inline --- */
+    :not(pre) > code {
+        padding: 0.1em 0.25em;
+        border-radius: 4px;
+        background-color: var(--obs-code-bg);
+        color: var(--obs-code-normal);
+        font-family: $font-mono;
+        font-size: 0.875em;
+        word-break: break-word;
+    }
+
+    /* --- Blocchi di codice: tema Prism originale (VS Code Dark+) con numeri di riga --- */
+    pre {
+        max-width: 100%;
+        overflow-x: auto;
+        box-sizing: border-box;
+    }
+
+    /* Pulsante copia: compare al passaggio del mouse (dissolvenza, sempre visibile su touch) */
+    .markdown-clipboard-toolbar {
+        top: 8px !important;
+        right: 8px !important;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+
+        &.hover,
+        &:focus-within {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        @media (hover: none) {
+            opacity: 1;
+            pointer-events: auto;
+        }
+    }
+
+    /* --- Tabelle --- */
+    table {
+        display: block;
+        width: max-content;
+        max-width: 100%;
+        overflow-x: auto;
+        margin: 1rem 0;
+        border: none;
+        border-collapse: collapse;
+        border-spacing: 0;
+        border-radius: 0;
+    }
+
+    th,
+    td {
+        padding: 4px 8px;
+        border: 1px solid var(--obs-border);
+        text-align: start;
+        vertical-align: top;
+        white-space: normal;
+        overflow-wrap: normal;
+        word-wrap: normal;
+        min-width: 4ch;
+    }
+
+    th {
+        font-weight: 600;
+        background-color: transparent;
+        color: var(--obs-text-normal);
+    }
+
+    /* --- Immagini --- */
+    img {
+        display: inline-block;
+        max-width: 100%;
+        height: auto;
+        border-radius: 4px;
+        vertical-align: bottom;
+    }
+
+    /* --- Callout --- */
+    blockquote:has(.md-callout-header) {
+        --callout-color: var(--obs-blue);
+        margin: 1rem 0;
+        padding: 12px 12px 12px 24px;
+        border: none !important;
+        border-radius: 4px;
+        background-color: color-mix(in srgb, var(--callout-color) 10%, transparent) !important;
+        color: var(--obs-text-normal) !important;
+        font-style: normal !important;
+        mix-blend-mode: normal;
+
+        &:has(.md-callout-note),
+        &:has(.md-callout-info),
+        &:has(.md-callout-todo) {
+            --callout-color: var(--obs-blue);
+        }
+
+        &:has(.md-callout-abstract),
+        &:has(.md-callout-summary),
+        &:has(.md-callout-tldr),
+        &:has(.md-callout-tip),
+        &:has(.md-callout-hint),
+        &:has(.md-callout-important) {
+            --callout-color: var(--obs-cyan);
+        }
+
+        &:has(.md-callout-success),
+        &:has(.md-callout-check),
+        &:has(.md-callout-done) {
+            --callout-color: var(--obs-green);
+        }
+
+        &:has(.md-callout-question),
+        &:has(.md-callout-help),
+        &:has(.md-callout-faq),
+        &:has(.md-callout-warning),
+        &:has(.md-callout-caution),
+        &:has(.md-callout-attention) {
+            --callout-color: var(--obs-orange);
+        }
+
+        &:has(.md-callout-failure),
+        &:has(.md-callout-fail),
+        &:has(.md-callout-missing),
+        &:has(.md-callout-danger),
+        &:has(.md-callout-error),
+        &:has(.md-callout-bug) {
+            --callout-color: var(--obs-red);
+        }
+
+        &:has(.md-callout-example) {
+            --callout-color: var(--obs-purple);
+        }
+
+        &:has(.md-callout-quote),
+        &:has(.md-callout-cite) {
+            --callout-color: var(--obs-gray);
+        }
+
+        > p:first-child {
+            margin: 0;
+        }
+
+        > p:first-child + * {
+            margin-top: 0.5rem;
+        }
+
+        > :last-child {
+            margin-bottom: 0;
+        }
+
+        .md-callout-header {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 600;
+            font-size: inherit;
+            line-height: 1.3;
+            color: var(--callout-color);
+        }
+
+        .md-callout-icon {
+            font-size: 18px;
+            width: 18px;
+            height: 18px;
+            line-height: 18px;
+            flex-shrink: 0;
+        }
+    }
+
+    /* --- KaTeX --- */
+    .katex {
+        white-space: normal;
+        word-break: normal;
+        overflow-wrap: normal;
+    }
+
+    .katex-display {
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0.35rem 0;
+        margin: 0.75rem 0;
+
+        > .katex {
+            display: inline-block;
+            min-width: 100%;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        &::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, currentColor 22%, transparent);
+        }
+    }
+
+    /* --- Mermaid --- */
+    .mermaid {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        overflow-x: auto;
+        overflow-y: hidden;
+        margin: 1.5rem 0;
+        padding: 0.75rem 0;
+        text-align: center;
+        overflow-wrap: normal;
+        word-wrap: normal;
+        word-break: normal;
+
+        svg {
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+            height: auto !important;
+        }
+
+        /* Sequenza, timeline e git graph si restringono fino a una larghezza minima
+           (FLUID_DIAGRAMS in mermaid-pie-layout.ts), oltre la quale il contenitore scorre */
+        svg[aria-roledescription="sequence"],
+        svg[aria-roledescription="timeline"],
+        svg[aria-roledescription="gitGraph"] {
+            height: auto !important;
+        }
+
+        foreignObject,
+        foreignObject * {
+            overflow-wrap: normal !important;
+            word-wrap: normal !important;
+            word-break: normal !important;
+            text-decoration: none !important;
+            border-bottom: none !important;
+        }
+
+        foreignObject p,
+        foreignObject div,
+        foreignObject span,
+        .nodeLabel p,
+        .edgeLabel p {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        /* Elimina i quadratini delle etichette vuote sui connettori */
+        .edgeLabel:empty,
+        .edgeLabel span:empty,
+        .labelBkg:empty,
+        .labelBkg:has(> .edgeLabel:empty),
+        .edgeLabel:has(> span:empty),
+        .mermaidTooltip {
+            display: none !important;
+            padding: 0 !important;
+            background: transparent !important;
+            border: none !important;
+        }
+
+        /* --- Flowchart, State & Class Diagram --- */
+        .node rect,
+        .statediagram-state rect,
+        .classGroup rect {
+            rx: 4px;
+            ry: 4px;
+            stroke-width: 1px !important;
+        }
+
+        .node circle,
+        .node ellipse,
+        .node polygon,
+        .node path {
+            stroke-width: 1px !important;
+        }
+
+        .cluster rect {
+            rx: 6px;
+            ry: 6px;
+            stroke-width: 1px !important;
+        }
+
+        .flowchart-link,
+        .edgePath .path,
+        .transition {
+            stroke-width: 1.5px !important;
+        }
+
+        .edgeLabel rect,
+        .labelBkg {
+            rx: 3px;
+            ry: 3px;
+        }
+
+        /* --- Sequence Diagram --- */
+        svg[aria-roledescription="sequence"] {
+            rect.actor {
+                rx: 4px;
+                ry: 4px;
+                stroke-width: 1px !important;
+            }
+
+            .actor-line {
+                stroke: $mermaid-line-soft !important;
+                stroke-width: 1px !important;
+                stroke-dasharray: none;
+            }
+
+            .actor-man line,
+            .actor-man circle {
+                stroke: $mermaid-line !important;
+                fill: $mermaid-bg !important;
+                stroke-width: 1.5px !important;
+            }
+
+            .messageLine0,
+            .messageLine1 {
+                stroke-width: 1.5px !important;
+            }
+
+            .messageText {
+                fill: $mermaid-text !important;
+                stroke: none !important;
+            }
+
+            .sequenceNumber {
+                font-weight: 600;
+            }
+
+            .note {
+                rx: 4px;
+                ry: 4px;
+                stroke-width: 1px !important;
+            }
+
+            .loopLine {
+                stroke-dasharray: 3 3;
+                stroke-width: 1px !important;
+            }
+
+            .labelBox {
+                rx: 3px;
+                ry: 3px;
+            }
+        }
+
+        /* --- ER Diagram --- */
+        svg[aria-roledescription="er"] {
+            .er.entityBox {
+                fill: $mermaid-surface !important;
+                stroke: $mermaid-border !important;
+                stroke-width: 1px !important;
+            }
+
+            .er.attributeBoxOdd {
+                fill: $mermaid-surface-alt !important;
+                stroke: $mermaid-border !important;
+                stroke-width: 1px !important;
+            }
+
+            .er.attributeBoxEven {
+                fill: $mermaid-surface !important;
+                stroke: $mermaid-border !important;
+                stroke-width: 1px !important;
+            }
+
+            .er.relationshipLine {
+                stroke: $mermaid-line !important;
+                stroke-width: 1px !important;
+            }
+
+            .er.relationshipLabelBox {
+                fill: var(--mermaid-page-bg, #{$mermaid-bg}) !important;
+                opacity: 1 !important;
+            }
+
+            .er.relationshipLabel {
+                fill: $mermaid-text !important;
+            }
+
+            marker path,
+            marker circle {
+                stroke: $mermaid-line !important;
+            }
+        }
+
+        /* --- Git Graph --- */
+        svg[aria-roledescription="gitGraph"] {
+            .branch {
+                stroke-width: 1px !important;
+                stroke-dasharray: 2 3;
+            }
+
+            @for $i from 0 through 7 {
+                $c: list.nth($mermaid-colors, $i + 1);
+
+                .branch#{$i} {
+                    stroke: $c !important;
+                    opacity: 0.6;
+                }
+
+                .commit#{$i} {
+                    fill: $c !important;
+                    stroke: $c !important;
+                }
+
+                .commit-highlight#{$i} {
+                    fill: $mermaid-bg !important;
+                    stroke: $c !important;
+                }
+
+                .label#{$i} {
+                    fill: $c !important;
+                    stroke: $c !important;
+                }
+
+                .arrow#{$i} {
+                    stroke: $c !important;
+                }
+            }
+
+            .commit-merge {
+                fill: $mermaid-bg !important;
+                stroke: $mermaid-bg !important;
+            }
+
+            .branchLabelBkg {
+                rx: 4px;
+                ry: 4px;
+            }
+
+            [class*="branch-label"] {
+                fill: $mermaid-dark-text !important;
+            }
+
+            .arrow {
+                stroke-width: 2px !important;
+                stroke-linecap: round;
+            }
+
+            .commit-label {
+                fill: $mermaid-muted !important;
+            }
+
+            .commit-label-bkg {
+                opacity: 0 !important;
+            }
+
+            .tag-label {
+                fill: $mermaid-text !important;
+            }
+
+            .tag-label-bkg {
+                fill: $mermaid-surface !important;
+                stroke: $mermaid-border !important;
+                stroke-width: 1px !important;
+            }
+
+            .tag-hole {
+                fill: $mermaid-text !important;
+            }
+        }
+
+        /* --- Mindmap --- */
+        svg[aria-roledescription="mindmap"] {
+            .mindmap-node text,
+            .mindmap-node foreignObject div,
+            .mindmap-node foreignObject span {
+                fill: $mermaid-text !important;
+                color: $mermaid-text !important;
+                font-weight: 500;
+            }
+
+            /* Radice: cerchio grigio chiaro con bordo ben visibile */
+            .section-root,
+            .section--1 {
+                rect,
+                circle,
+                polygon,
+                path {
+                    fill: var(--mm-root-bg) !important;
+                    stroke: var(--mm-root-border) !important;
+                    stroke-width: 1.5px !important;
+                }
+
+                text,
+                foreignObject div,
+                foreignObject span {
+                    font-weight: 600;
+                    fill: $mermaid-text-strong !important;
+                    color: $mermaid-text-strong !important;
+                }
+            }
+
+            @for $i from 0 through 11 {
+                $c: list.nth($mermaid-colors, ($i % 8) + 1);
+
+                /* Rami: pillola con tinta decisa e bordo colorato */
+                .section-#{$i} {
+                    rect,
+                    circle,
+                    polygon,
+                    path {
+                        fill: color-mix(in srgb, #{$c} 28%, #{$mermaid-bg}) !important;
+                        stroke: $c !important;
+                        stroke-width: 1.5px !important;
+                    }
+
+                    /* Foglie: riquadro arrotondato (creato in mermaid-pie-layout.ts) con
+                       tinta leggera e bordo nel colore del ramo. È opaco, così copre la
+                       parte di ramo che arriva al centro del nodo */
+                    rect.leaf-box,
+                    path.node-no-border {
+                        fill: color-mix(in srgb, #{$c} 12%, #{$mermaid-bg}) !important;
+                        stroke: color-mix(in srgb, #{$c} 70%, #{$mermaid-bg}) !important;
+                        stroke-width: 1px !important;
+                    }
+                }
+
+                .section-edge-#{$i} {
+                    stroke: $c !important;
+                }
+            }
+
+            /* Pillole completamente arrotondate */
+            rect.node-rounded-rect {
+                rx: 999px;
+                ry: 999px;
+            }
+
+            [class*="node-line"] {
+                display: none;
+            }
+
+            /* Rami più spessi vicino alla radice, più sottili verso le foglie */
+            .edge {
+                stroke-width: 1.75px !important;
+                stroke-linecap: round;
+                fill: none !important;
+            }
+
+            .edge-depth-0 {
+                stroke-width: 3px !important;
+            }
+
+            .edge-depth-1 {
+                stroke-width: 2.25px !important;
+            }
+        }
+
+        /* --- Timeline ---
+           Stesso linguaggio della mindmap: periodi come pillole colorate, eventi come
+           riquadri arrotondati con tinta leggera. Riquadri e spaziature compatte sono
+           sistemati in mermaid-pie-layout.ts (layoutMermaidTimelines) */
+        svg[aria-roledescription="timeline"] {
+            text {
+                fill: $mermaid-text;
+            }
+
+            /* Titolo */
+            > text {
+                fill: $mermaid-text !important;
+                font-size: 18px !important;
+                font-weight: 600;
+            }
+
+            /* Mermaid numera le sezioni della timeline da -1 (section--1 è la prima):
+               senza questa regola la prima prende il grigio quasi bianco di cScale0 */
+            @for $i from -1 through 10 {
+                $c: list.nth($mermaid-colors, (($i + 1) % 8) + 1);
+
+                /* Sezioni e periodi: tinta decisa e bordo colorato */
+                .section-#{$i} path,
+                .section-#{$i} rect {
+                    fill: color-mix(in srgb, #{$c} 28%, #{$mermaid-bg}) !important;
+                    stroke: $c !important;
+                    stroke-width: 1.5px !important;
+                }
+
+                .section-#{$i} text {
+                    fill: $mermaid-text !important;
+                    font-weight: 600;
+                }
+
+                /* Eventi: tinta leggera e bordo nel colore del periodo */
+                .eventWrapper .section-#{$i} path,
+                .eventWrapper .section-#{$i} rect {
+                    fill: color-mix(in srgb, #{$c} 12%, #{$mermaid-bg}) !important;
+                    stroke: color-mix(in srgb, #{$c} 70%, #{$mermaid-bg}) !important;
+                    stroke-width: 1px !important;
+                }
+
+                .eventWrapper .section-#{$i} text {
+                    fill: $mermaid-text !important;
+                    font-weight: 400;
+                }
+            }
+
+            /* Intestazioni di sezione un po' più marcate dei periodi */
+            > g:not([class]) > .timeline-node {
+                rect,
+                path {
+                    stroke-width: 2px !important;
+                }
+
+                text {
+                    font-weight: 700;
+                }
+            }
+
+            [class*="node-line"] {
+                display: none;
+            }
+
+            /* Asse orizzontale */
+            .lineWrapper line {
+                stroke: $mermaid-line !important;
+                stroke-width: 2px !important;
+                stroke-linecap: round;
+            }
+
+            /* Collegamenti verticali periodo -> eventi: tratteggiati e discreti */
+            .lineWrapper line[stroke-dasharray] {
+                stroke: $mermaid-line-soft !important;
+                stroke-width: 1.5px !important;
+                stroke-dasharray: 3 4 !important;
+            }
+
+            marker path {
+                fill: $mermaid-line !important;
+                stroke: none !important;
+            }
+        }
+
+        /* --- Gantt Chart --- */
+        svg[aria-roledescription="gantt"] {
+            /* Larghezza minima: scorre orizzontalmente su schermi stretti */
+            min-width: 640px;
+
+            .titleText {
+                fill: $mermaid-text !important;
+                font-weight: 600;
+            }
+
+            .section0,
+            .section2 {
+                fill: $mermaid-surface !important;
+                opacity: 1 !important;
+            }
+
+            .section1,
+            .section3 {
+                fill: transparent !important;
+                opacity: 1 !important;
+            }
+
+            .sectionTitle,
+            .sectionTitle0,
+            .sectionTitle1,
+            .sectionTitle2,
+            .sectionTitle3 {
+                fill: $mermaid-text !important;
+            }
+
+            .grid .tick line {
+                stroke: $mermaid-grid !important;
+                stroke-dasharray: 2 3;
+                opacity: 1 !important;
+            }
+
+            .grid .tick text {
+                fill: $mermaid-muted !important;
+            }
+
+            .grid path {
+                stroke: none !important;
+            }
+
+            .task {
+                rx: 4px;
+                ry: 4px;
+                stroke-width: 1px !important;
+            }
+
+            @for $i from 0 through 3 {
+                .task#{$i} {
+                    fill: $mermaid-accent !important;
+                    stroke: $mermaid-accent !important;
+                }
+
+                .active#{$i} {
+                    fill: color-mix(in srgb, #{$mermaid-accent} 25%, #{$mermaid-bg}) !important;
+                    stroke: $mermaid-accent !important;
+                }
+
+                .done#{$i} {
+                    fill: $mermaid-surface !important;
+                    stroke: var(--mm-done-border) !important;
+                }
+
+                .crit#{$i} {
+                    fill: $mermaid-red !important;
+                    stroke: $mermaid-red !important;
+                }
+
+                .activeCrit#{$i} {
+                    fill: color-mix(in srgb, #{$mermaid-red} 25%, #{$mermaid-bg}) !important;
+                    stroke: $mermaid-red !important;
+                }
+
+                .doneCrit#{$i} {
+                    fill: $mermaid-surface !important;
+                    stroke: $mermaid-red !important;
+                }
+            }
+        }
+
+        /*
+         * Testi del Gantt. Mermaid colora i testi delle attività attive/completate/critiche
+         * con regole "#id .classe { ... !important }": il :is(svg, #_) dà a questi selettori
+         * la stessa specificità di un ID, così il colore giusto vince sempre.
+         *   - dentro una barra chiara (normale o critica): testo scuro
+         *   - dentro una barra scura (attiva, completata): testo chiaro
+         *   - fuori dalla barra: testo chiaro
+         */
+        svg[aria-roledescription="gantt"]:is(svg, #_) {
+            text.taskText {
+                fill: $mermaid-dark-text !important;
+            }
+
+            text.taskText[class*="activeText"],
+            text.taskText[class*="activeCritText"] {
+                fill: $mermaid-text !important;
+            }
+
+            text.taskText[class*="doneText"],
+            text.taskText[class*="doneCritText"] {
+                fill: $mermaid-muted !important;
+            }
+
+            text.taskTextOutsideRight,
+            text.taskTextOutsideLeft {
+                fill: $mermaid-text !important;
+            }
+
+            text.clickable {
+                fill: #{list.nth($mermaid-colors, 5)} !important;
+            }
+        }
+
+        svg[aria-roledescription="gantt"] {
+            .today {
+                stroke: $mermaid-red !important;
+                opacity: 0.6;
+            }
+        }
+
+        /* --- Pie Chart --- */
+        svg[aria-roledescription="pie"] {
+            overflow: visible;
+
+            .pieCircle {
+                opacity: 1 !important;
+                stroke: $mermaid-bg !important;
+                stroke-width: 1px !important;
+                stroke-linejoin: round;
+                vector-effect: non-scaling-stroke;
+            }
+
+            .pieOuterCircle {
+                display: none;
+            }
+
+            .slice {
+                fill: $mermaid-dark-text !important;
+                font-weight: 500 !important;
+                /* Nel tema chiaro i colori sono più saturi: l'alone mantiene leggibile
+                   il testo scuro anche su blu e viola */
+                paint-order: stroke;
+                stroke: var(--mm-slice-halo, transparent) !important;
+                stroke-width: 3px;
+                stroke-linejoin: round;
+            }
+
+            .pieTitleText {
+                fill: $mermaid-text !important;
+                font-weight: 600 !important;
+            }
+
+            .legend rect {
+                rx: 2px;
+                ry: 2px;
+                stroke: none !important;
+            }
+
+            .legend text {
+                fill: $mermaid-text !important;
+            }
+        }
+
+        /* --- XY Chart --- */
+        svg[aria-roledescription="xychart"] {
+            /* Nessun riquadro di sfondo: il grafico si fonde con la pagina */
+            .main > rect.background {
+                fill: transparent !important;
+            }
+
+            .plot .bar,
+            .plot rect {
+                rx: 3px;
+                ry: 3px;
+            }
+
+            .plot path {
+                stroke-width: 2px !important;
+            }
+
+            /* Pallini pieni, riempimento e bordo nel colore della linea
+               (impostati in markdown-rendering.ts) */
+            .xy-line-dot {
+                stroke-width: 1.5px !important;
+            }
+        }
+
+        &::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, currentColor 22%, transparent);
+        }
+    }
+}

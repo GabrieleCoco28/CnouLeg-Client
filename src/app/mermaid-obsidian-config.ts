@@ -1,0 +1,270 @@
+import { MermaidAPI } from 'ngx-markdown';
+
+/*
+ * Configurazione Mermaid che riproduce l'aspetto dei diagrammi di Obsidian,
+ * in versione chiara e scura. Condivisa tra la pagina della nota e l'anteprima
+ * dell'editor. Le regole CSS complementari sono in _markdown-obsidian.scss e
+ * le variabili --mm-* per tema in styles.scss.
+ */
+
+export type MermaidTheme = 'light' | 'dark';
+
+interface Palette {
+  /** Colori nell'ordine usato per serie, rami e sezioni */
+  colors: string[];
+  accent: string;
+  bg: string;
+  surface: string;
+  surfaceAlt: string;
+  border: string;
+  text: string;
+  muted: string;
+  line: string;
+  /** Testo sopra i colori pieni della palette */
+  onColor: string;
+  actorLine: string;
+  signal: string;
+  noteBg: string;
+  noteBorder: string;
+  activation: string;
+  activeTask: string;
+  doneBorder: string;
+  grid: string;
+  /** Grigi per le fette del grafico a torta oltre l'ottava */
+  extraGrays: string[];
+}
+
+const PALETTES: Record<MermaidTheme, Palette> = {
+  dark: {
+    colors: ['#027aff', '#e9973f', '#44cf6e', '#fb464c', '#a882ff', '#53dfdd', '#e0de71', '#fa99cd'],
+    accent: '#8a5cf5',
+    bg: '#1e1e1e',
+    surface: '#2a2a2a',
+    surfaceAlt: '#242424',
+    border: '#454545',
+    text: '#dadada',
+    muted: '#b3b3b3',
+    line: '#a3a3a3',
+    onColor: '#1e1e1e',
+    actorLine: '#555555',
+    signal: '#bfbfbf',
+    noteBg: '#2f2e22',
+    noteBorder: '#6b6a3a',
+    activation: '#333333',
+    activeTask: '#352a5a',
+    doneBorder: '#5a5a5a',
+    grid: '#3a3a3a',
+    extraGrays: ['#8a8a8a', '#666666', '#bfbfbf', '#4a4a4a'],
+  },
+  light: {
+    colors: ['#086ddd', '#ec7500', '#08b94e', '#e93147', '#7852ee', '#00bfbc', '#e0ac00', '#d53984'],
+    accent: '#8a5cf5',
+    bg: '#ffffff',
+    surface: '#f6f6f6',
+    surfaceAlt: '#fafafa',
+    border: '#d0d0d0',
+    text: '#222222',
+    muted: '#5c5c5c',
+    line: '#6e6e6e',
+    onColor: '#1a1a1a',
+    actorLine: '#c4c4c4',
+    signal: '#555555',
+    noteBg: '#fff8d9',
+    noteBorder: '#e5d27a',
+    activation: '#ececec',
+    activeTask: '#e8e0fd',
+    doneBorder: '#bdbdbd',
+    grid: '#e4e4e4',
+    // Abbastanza scuri da staccarsi dallo sfondo bianco
+    extraGrays: ['#8a8a8a', '#a6a6a6', '#6e6e6e', '#b8b8b8'],
+  },
+};
+
+
+const FONT =
+  'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
+
+/** git0..git7, pie1..pie8, cScale1..cScale8 ecc. a partire dalla palette */
+const indexed = (prefix: string, offset: number, values: string[]) =>
+  Object.fromEntries(values.map((v, i) => [`${prefix}${i + offset}`, v]));
+
+/** Tema attuale dell'app, letto dalla classe del body (vedi gli header) */
+export function currentMermaidTheme(): MermaidTheme {
+  return document.body.classList.contains('light-theme') ? 'light' : 'dark';
+}
+
+/**
+ * Richiama `callback` con il nuovo tema ogni volta che l'utente lo cambia.
+ * Restituisce una funzione di cleanup.
+ */
+export function observeMermaidTheme(callback: (theme: MermaidTheme) => void): () => void {
+  let theme = currentMermaidTheme();
+  const observer = new MutationObserver(() => {
+    const next = currentMermaidTheme();
+    if (next === theme) return;
+    theme = next;
+    callback(next);
+  });
+  observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  return () => observer.disconnect();
+}
+
+export function getObsidianMermaidOptions(
+  theme: MermaidTheme = currentMermaidTheme()
+): MermaidAPI.MermaidConfig {
+  const p = PALETTES[theme];
+  const [blue, orange, green, red, purple, cyan, yellow, pink] = p.colors;
+  const dark = theme === 'dark';
+
+  return {
+    theme: dark ? 'dark' : 'default',
+    securityLevel: 'strict',
+    fontFamily: FONT,
+    themeVariables: {
+      darkMode: dark,
+      fontFamily: FONT,
+      fontSize: '14px',
+      background: p.bg,
+
+      primaryColor: p.surface,
+      primaryTextColor: p.text,
+      primaryBorderColor: p.border,
+      secondaryColor: p.surfaceAlt,
+      secondaryTextColor: p.text,
+      secondaryBorderColor: p.border,
+      tertiaryColor: p.surfaceAlt,
+      tertiaryTextColor: p.text,
+      tertiaryBorderColor: p.border,
+      mainBkg: p.surface,
+      nodeBorder: p.border,
+      nodeTextColor: p.text,
+      textColor: p.text,
+      lineColor: p.line,
+      clusterBkg: dark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.025)',
+      clusterBorder: p.border,
+      titleColor: p.text,
+      edgeLabelBackground: p.bg,
+
+      /* Sequence Diagram */
+      actorBkg: p.surface,
+      actorBorder: p.border,
+      actorTextColor: p.text,
+      actorLineColor: p.actorLine,
+      signalColor: p.signal,
+      signalTextColor: p.text,
+      labelBoxBkgColor: p.surface,
+      labelBoxBorderColor: p.border,
+      labelTextColor: p.text,
+      loopTextColor: p.muted,
+      noteBkgColor: p.noteBg,
+      noteBorderColor: p.noteBorder,
+      noteTextColor: p.text,
+      activationBkgColor: p.activation,
+      activationBorderColor: p.border,
+      // Numeri dentro i cerchi colorati con signalColor
+      sequenceNumberColor: dark ? p.onColor : '#ffffff',
+
+      /* ER Diagram */
+      attributeBackgroundColorOdd: p.surfaceAlt,
+      attributeBackgroundColorEven: p.surface,
+
+      /* Gantt */
+      taskBkgColor: p.accent,
+      taskBorderColor: p.accent,
+      taskTextColor: p.onColor,
+      // Mermaid lo usa (con !important) per i testi di attività attive/completate/critiche
+      // e per quelli fuori dalla barra, che stanno su sfondo neutro
+      taskTextDarkColor: p.text,
+      taskTextLightColor: p.text,
+      taskTextOutsideColor: p.muted,
+      taskTextClickableColor: purple,
+      activeTaskBkgColor: p.activeTask,
+      activeTaskBorderColor: p.accent,
+      doneTaskBkgColor: p.surface,
+      doneTaskBorderColor: p.doneBorder,
+      critBkgColor: red,
+      critBorderColor: red,
+      gridColor: p.grid,
+      todayLineColor: red,
+      sectionBkgColor: p.surface,
+      sectionBkgColor2: p.surface,
+      altSectionBkgColor: p.bg,
+      excludeBkgColor: p.surfaceAlt,
+
+      /* Git Graph */
+      ...indexed('git', 0, p.colors),
+      ...indexed('gitBranchLabel', 0, Array(8).fill(p.onColor)),
+      ...indexed('gitInv', 0, Array(8).fill(p.bg)),
+      commitLabelColor: p.muted,
+      commitLabelBackground: p.bg,
+      tagLabelColor: p.text,
+      tagLabelBackground: p.surface,
+      tagLabelBorder: p.border,
+
+      /* Pie Chart */
+      ...indexed('pie', 1, p.colors),
+      ...indexed('pie', 9, p.extraGrays),
+      pieOpacity: '1',
+      pieStrokeColor: p.bg,
+      pieStrokeWidth: '1px',
+      pieOuterStrokeWidth: '0px',
+      pieTitleTextSize: '16px',
+      pieTitleTextColor: p.text,
+      pieSectionTextSize: '13px',
+      pieSectionTextColor: p.onColor,
+      pieLegendTextSize: '14px',
+      pieLegendTextColor: p.text,
+
+      /* Mindmap & Timeline (cScale0 = nodo radice) */
+      // Mai quasi-bianco: in timeline e mindmap è anche il colore della prima sezione
+    cScale0: dark ? p.surface : '#e4e4e4',
+      cScaleLabel0: p.text,
+      ...indexed('cScale', 1, p.colors),
+      ...indexed('cScaleLabel', 1, Array(8).fill(p.text)),
+
+      /* XY Chart */
+      xyChart: {
+        backgroundColor: p.bg,
+        titleColor: p.text,
+        xAxisLabelColor: p.muted,
+        xAxisTitleColor: p.text,
+        xAxisTickColor: p.border,
+        xAxisLineColor: p.border,
+        yAxisLabelColor: p.muted,
+        yAxisTitleColor: p.text,
+        yAxisTickColor: p.border,
+        yAxisLineColor: p.border,
+        plotColorPalette: [blue, orange, green, red, purple, cyan, yellow, pink].join(', '),
+      },
+    },
+    flowchart: {
+      curve: 'basis',
+      padding: 15,
+      htmlLabels: true,
+      useMaxWidth: true,
+    },
+    sequence: {
+      diagramMarginX: 25,
+      diagramMarginY: 20,
+      bottomMarginAdj: 20,
+      actorMargin: 50,
+      messageMargin: 36,
+      mirrorActors: true,
+      useMaxWidth: false,
+    },
+    gantt: {
+      // Larghezza logica fissa: su schermi stretti il diagramma scorre
+      // orizzontalmente invece di essere schiacciato
+      useWidth: 860,
+      useMaxWidth: true,
+      barHeight: 24,
+      barGap: 6,
+      fontSize: 12,
+      sectionFontSize: 12,
+      leftPadding: 90,
+    },
+    gitGraph: {
+      rotateCommitLabel: true,
+    },
+  };
+}

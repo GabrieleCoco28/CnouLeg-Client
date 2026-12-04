@@ -41,12 +41,12 @@
     <!-- Header profilo: avatar e username -->
     <div id="header" class="profile-header">
       <div class="avatar-wrapper" [class.is-editing]="isEditMode">
-        <img [src]="(croppedImage && croppedSaved) ? croppedImage : currentAvatarUrl" alt="profile" id="avatar" #avatar
+        <img [src]="(croppedImage && croppedSaved) ? croppedImage : currentAvatarUrl" [alt]="translator.t('profilePicture')" id="avatar" #avatar
           onerror="this.onerror=null;this.src='../../assets/default.svg'">
 
         @if (isEditMode) {
         <button type="button" class="avatar-edit-overlay" [matMenuTriggerFor]="avatarMenu"
-          [attr.aria-label]="translator.labels.loadImage[translator.getLanguage()]">
+          [attr.aria-label]="translator.t('loadImage')">
           <mat-icon class="material-symbols-rounded">photo_camera</mat-icon>
         </button>
         }
@@ -54,11 +54,11 @@
         <mat-menu #avatarMenu>
           <button mat-menu-item (click)="avatarInput.click()">
             <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
-            <span>{{translator.labels.loadImage[translator.getLanguage()]}}</span>
+            <span>{{translator.t('loadImage')}}</span>
           </button>
           <button mat-menu-item (click)="currentAvatarUrl = defaultAvatarUrl">
             <mat-icon class="material-symbols-rounded">delete</mat-icon>
-            <span>{{translator.labels.deleteImage[translator.getLanguage()]}}</span>
+            <span>{{translator.t('deleteImage')}}</span>
           </button>
         </mat-menu>
 
@@ -114,13 +114,13 @@
       }
 
       <div class="info-section" [class.with-divider]="isEditMode || userInfo?.bio?.trim()!.length > 0">
-        <h2 class="section-label">{{translator.labels.personalInfos[translator.getLanguage()]}}</h2>
+        <h2 class="section-label">{{translator.t('personalInfos')}}</h2>
 
         @if (!isEditMode) {
         <div class="info-list">
           <div class="info-row">
             <mat-icon class="material-symbols-rounded info-icon">cake</mat-icon>
-            <span>{{translator.labels.birthDate[translator.getLanguage()]}}:
+            <span>{{translator.t('birthDate')}}:
               {{$safeNavigationMigration(userInfo?.birthdate) | date:"dd/MM/yyyy"}}</span>
           </div>
 
@@ -129,18 +129,18 @@
           @if (userInfo?.subject?.trim()!.length > 0 && userInfo?.school?.trim()!.length > 0) {
           <div class="info-row">
             <mat-icon class="material-symbols-rounded info-icon">school</mat-icon>
-            <span>{{translator.labels.teaches[translator.getLanguage()]}} {{userInfo?.subject}}
-              {{translator.labels.at[translator.getLanguage()]}} {{userInfo?.school}}</span>
+            <span>{{translator.t('teaches')}} {{userInfo?.subject}}
+              {{translator.t('at')}} {{userInfo?.school}}</span>
           </div>
           } @else if (userInfo?.subject?.trim()!.length > 0 && userInfo?.school?.trim()!.length <= 0) { <div
             class="info-row">
             <mat-icon class="material-symbols-rounded info-icon">school</mat-icon>
-            <span>{{translator.labels.teaches[translator.getLanguage()]}} {{userInfo?.subject}}</span>
+            <span>{{translator.t('teaches')}} {{userInfo?.subject}}</span>
         </div>
         } @else if (userInfo?.subject?.trim()!.length <= 0 && userInfo?.school?.trim()!.length> 0) {
           <div class="info-row">
             <mat-icon class="material-symbols-rounded info-icon">school</mat-icon>
-            <span>{{translator.labels.teachesAt[translator.getLanguage()]}} {{userInfo?.school}}</span>
+            <span>{{translator.t('teachesAt')}} {{userInfo?.school}}</span>
           </div>
           }
           }
@@ -149,18 +149,18 @@
           @if (userInfo?.subject?.trim()!.length > 0 && userInfo?.school?.trim()!.length > 0) {
           <div class="info-row">
             <mat-icon class="material-symbols-rounded info-icon">school</mat-icon>
-            <span>{{translator.labels.studies[translator.getLanguage()]}} {{userInfo?.subject}}
-              {{translator.labels.at[translator.getLanguage()]}} {{userInfo?.school}}</span>
+            <span>{{translator.t('studies')}} {{userInfo?.subject}}
+              {{translator.t('at')}} {{userInfo?.school}}</span>
           </div>
           } @else if (userInfo?.subject?.trim()!.length > 0 && userInfo?.school?.trim()!.length <= 0) { <div
             class="info-row">
             <mat-icon class="material-symbols-rounded info-icon">school</mat-icon>
-            <span>{{translator.labels.studies[translator.getLanguage()]}} {{userInfo?.subject}}</span>
+            <span>{{translator.t('studies')}} {{userInfo?.subject}}</span>
       </div>
       } @else if (userInfo?.subject?.trim()!.length <= 0 && userInfo?.school?.trim()!.length> 0) {
         <div class="info-row">
           <mat-icon class="material-symbols-rounded info-icon">school</mat-icon>
-          <span>{{translator.labels.studiesAt[translator.getLanguage()]}} {{userInfo?.school}}</span>
+          <span>{{translator.t('studiesAt')}} {{userInfo?.school}}</span>
         </div>
         }
         }
@@ -171,12 +171,12 @@
   <div class="edit-fields-grid" [hidden]="!isEditMode">
     <div class="field-group">
       <div class="field-header">
-        <span class="field-label">{{this.translator.labels.birthDate[this.translator.getLanguage()]}}</span>
+        <span class="field-label">{{this.translator.t('birthDate')}}</span>
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript date-field">
         <input matInput [matDatepicker]="datepicker" readonly required #birthRef (click)="datepicker.open()"
-          [placeholder]="this.translator.labels.birthDate[this.translator.getLanguage()]"
+          [placeholder]="this.translator.t('birthDate')"
           [value]="$safeNavigationMigration(userInfo?.birthdate)">
         <mat-datepicker-toggle matIconSuffix [for]="datepicker"></mat-datepicker-toggle>
         <mat-datepicker #datepicker (closed)="datepicker.restoreFocus"></mat-datepicker>
@@ -186,40 +186,40 @@
     @if (isEditMode) {
     <div class="field-group">
       <div class="field-header">
-        <span class="field-label">{{this.translator.labels.role[this.translator.getLanguage()]}}</span>
+        <span class="field-label">{{this.translator.t('role')}}</span>
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript">
         <mat-select #roleRef (valueChange)="setRole($event)" [value]="$safeNavigationMigration(userInfo?.role)">
-          <mat-option value="teacher">{{this.translator.labels.teacher[this.translator.getLanguage()]}}</mat-option>
-          <mat-option value="student">{{this.translator.labels.student[this.translator.getLanguage()]}}</mat-option>
-          <mat-option value="other">{{this.translator.labels.other[this.translator.getLanguage()]}}</mat-option>
+          <mat-option value="teacher">{{this.translator.t('teacher')}}</mat-option>
+          <mat-option value="student">{{this.translator.t('student')}}</mat-option>
+          <mat-option value="other">{{this.translator.t('other')}}</mat-option>
         </mat-select>
       </mat-form-field>
     </div>
 
     <div class="field-group">
       <div class="field-header">
-        <span class="field-label">{{this.translator.labels.subject[this.translator.getLanguage()]}}</span>
+        <span class="field-label">{{this.translator.t('subject')}}</span>
         <span class="char-counter">{{subjectRef.value.trim().length}}/{{subjectRef.maxLength}}</span>
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript">
         <input matInput #subjectRef maxlength="40"
-          [placeholder]="this.translator.labels.subject[this.translator.getLanguage()]"
+          [placeholder]="this.translator.t('subject')"
           [value]="$safeNavigationMigration(userInfo?.subject)">
       </mat-form-field>
     </div>
 
     <div class="field-group">
       <div class="field-header">
-        <span class="field-label">{{this.translator.labels.school[this.translator.getLanguage()]}}</span>
+        <span class="field-label">{{this.translator.t('school')}}</span>
         <span class="char-counter">{{schoolRef.value.trim().length}}/{{schoolRef.maxLength}}</span>
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript">
         <input matInput #schoolRef maxlength="40"
-          [placeholder]="this.translator.labels.school[this.translator.getLanguage()]"
+          [placeholder]="this.translator.t('school')"
           [value]="$safeNavigationMigration(userInfo?.school)">
       </mat-form-field>
     </div>
@@ -231,7 +231,7 @@
 <!-- Lista note pubblicate -->
 <div class="notes-section" [hidden]="isEditMode">
   <div class="notes-section-header">
-    <h3>{{translator.labels.notes[translator.getLanguage()]}}</h3>
+    <h3>{{translator.t('notes')}}</h3>
     <span class="notes-count">{{noteInfo.length}}</span>
   </div>
 
@@ -257,11 +257,11 @@
         <mat-menu #noteMenu>
           <button mat-menu-item routerLink="/editor/{{note._id}}">
             <mat-icon class="material-symbols-rounded">edit</mat-icon>
-            <span>{{translator.labels.edit[translator.getLanguage()]}}</span>
+            <span>{{translator.t('edit')}}</span>
           </button>
           <button mat-menu-item (click)="deleteNote(note._id)">
             <mat-icon class="material-symbols-rounded">delete</mat-icon>
-            <span>{{translator.labels.delete[translator.getLanguage()]}}</span>
+            <span>{{translator.t('delete')}}</span>
           </button>
         </mat-menu>
       </div>
@@ -306,14 +306,14 @@
       <mat-icon class="material-symbols-rounded">rotate_right</mat-icon>
     </button>
     <button mat-flat-button color="primary" class="cropper-save-btn" style="z-index: 10;" (click)="uploadImage()">
-      {{translator.labels.load[translator.getLanguage()]}}
+      {{translator.t('load')}}
     </button>
   </mat-toolbar>
 
   <image-cropper [imageChangedEvent]="imageChangedEvent" [imageURL]="imageURL" [maintainAspectRatio]="true"
     [containWithinAspectRatio]="true" [aspectRatio]="aspectRatio" [cropperMinWidth]="128" [resizeToWidth]="256"
     [resizeToHeight]="256" [onlyScaleDown]="false" [roundCropper]="true" [canvasRotation]="canvasRotation"
-    [(transform)]="transform" [alignImage]="'center'" imageAltText="Alternative image text" output="blob" format="jpeg"
+    [(transform)]="transform" [alignImage]="'center'" [imageAltText]="translator.t('profilePicture')" output="blob" format="jpeg"
     backgroundColor="#1a1b1f" (imageCropped)="imageCropped($event)" (imageLoaded)="imageLoaded()"
     (cropperReady)="cropperReady($event)" (loadImageFailed)="loadImageFailed()"
     style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 0 !important; z-index: 1;">

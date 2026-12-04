@@ -2,9 +2,9 @@
   <mat-dialog-content class="filter-dialog-content">
     <!-- Valutazione minima -->
     <div class="field-group">
-      <span class="field-label">{{translator.labels.rating[translator.getLanguage()]}}</span>
+      <span class="field-label">{{translator.t('rating')}}</span>
 
-      <div class="rating-pills" role="group" [attr.aria-label]="translator.labels.rating[translator.getLanguage()]">
+      <div class="rating-pills" role="group" [attr.aria-label]="translator.t('rating')">
         @for (r of [1, 2, 3, 4, 5]; track r) {
         <button type="button" class="rating-pill" [class.active]="data.rating === r" (click)="setRatingFilter(r)">
           <span>{{r}}</span>
@@ -17,7 +17,7 @@
     <!-- Materia e Scuola/Classe -->
     <div class="selects-grid">
       <div class="field-group">
-        <span class="field-label">{{this.translator.labels.subject[this.translator.getLanguage()]}}</span>
+        <span class="field-label">{{this.translator.t('subject')}}</span>
 
         <mat-form-field appearance="fill" class="modern-field">
           <mat-select #subjectRef [value]="subjectValue" (valueChange)="setSubject($event)">
@@ -27,7 +27,7 @@
                   {{subjectValue === 'all' ? 'more_horiz' : translator.getSubjectIcon(subjectValue)}}
                 </mat-icon>
                 <span class="trigger-text">
-                  {{subjectValue === 'all' ? this.translator.labels.all[this.translator.getLanguage()] :
+                  {{subjectValue === 'all' ? this.translator.t('all') :
                   this.translator.translateSubject(subjectValue)}}
                 </span>
               </span>
@@ -41,14 +41,14 @@
             }
             <mat-option value="all">
               <mat-icon class="material-symbols-rounded">more_horiz</mat-icon>
-              {{this.translator.labels.all[this.translator.getLanguage()]}}
+              {{this.translator.t('all')}}
             </mat-option>
           </mat-select>
         </mat-form-field>
       </div>
 
       <div class="field-group">
-        <span class="field-label">{{this.translator.labels.school[this.translator.getLanguage()]}}</span>
+        <span class="field-label">{{this.translator.t('school')}}</span>
 
         <mat-form-field appearance="fill" class="modern-field">
           <mat-select #schooltRef [value]="schoolValue" (valueChange)="setSchool($event)">
@@ -57,7 +57,7 @@
               {{this.translator.translateClass(sub)}}
             </mat-option>
             }
-            <mat-option value="all">{{this.translator.labels.all[this.translator.getLanguage()]}}</mat-option>
+            <mat-option value="all">{{this.translator.t('all')}}</mat-option>
           </mat-select>
         </mat-form-field>
       </div>
@@ -65,7 +65,7 @@
 
     <!-- Tags -->
     <div class="field-group">
-      <span class="field-label">Tags</span>
+      <span class="field-label">{{translator.t('tags')}}</span>
 
       <mat-form-field appearance="fill" class="modern-field">
         <mat-chip-grid #chipGrid>
@@ -78,7 +78,7 @@
             </button>
           </mat-chip-row>
           }
-          <input class="modern-chip-input" placeholder="{{translator.labels.addTag[translator.getLanguage()]}}"
+          <input class="modern-chip-input" placeholder="{{translator.t('addTag')}}"
             [matChipInputFor]="chipGrid" maxlength="25" [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
             [matChipInputAddOnBlur]="addOnBlur" (matChipInputTokenEnd)="add($event)" />
         </mat-chip-grid>
@@ -88,15 +88,15 @@
 
   <mat-dialog-actions class="filter-dialog-actions">
     <button mat-button type="button" class="pill-btn clear-btn" (click)="resetFilters()">
-      {{translator.labels.clear[translator.getLanguage()]}}
+      {{translator.t('clear')}}
     </button>
 
     <div class="actions-right">
       <button mat-button type="button" class="pill-btn" (click)="onNoClick()">
-        {{translator.labels.cancel[translator.getLanguage()]}}
+        {{translator.t('cancel')}}
       </button>
       <button mat-flat-button color="primary" type="button" class="pill-btn" [mat-dialog-close]="data" cdkFocusInitial>
-        {{translator.labels.apply[translator.getLanguage()]}}
+        {{translator.t('apply')}}
       </button>
     </div>
   </mat-dialog-actions>

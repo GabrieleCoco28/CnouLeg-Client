@@ -32,6 +32,11 @@
                 "glob": "*.min.css",
                 "input": "node_modules/prismjs/themes",
                 "output": "assets/prism-themes"
+              },
+              {
+                "glob": "prism-*.min.js",
+                "input": "node_modules/prismjs/components",
+                "output": "assets/prism-components"
               }
             ],
             "styles": [
@@ -49,6 +54,7 @@
               "node_modules/katex/dist/contrib/auto-render.min.js",
               "node_modules/marked-katex-extension/lib/index.umd.js",
               "node_modules/prismjs/prism.js",
+              "node_modules/prismjs/plugins/autoloader/prism-autoloader.js",
               "node_modules/prismjs/components/prism-csharp.min.js",
               "node_modules/prismjs/components/prism-css.min.js",
               "node_modules/prismjs/components/prism-typescript.min.js",

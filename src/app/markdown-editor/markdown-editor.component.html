@@ -7,24 +7,24 @@
     <header class="editor-page-header">
       <h1 class="editor-page-title">
         {{(parameters && parameters['id']) ?
-        translator.labels.updateNote[translator.getLanguage()] :
-        translator.labels.createNote[translator.getLanguage()]}}
+        translator.t('updateNote') :
+        translator.t('createNote')}}
       </h1>
 
       <!-- Pulsante esterno per scansionare/caricare il documento da convertire -->
       <button mat-stroked-button type="button" class="scan-doc-btn" [matMenuTriggerFor]="scanDocumentMenu">
         <mat-icon class="material-symbols-rounded">document_scanner</mat-icon>
-        <span>{{translator.labels.scan_document?.[translator.getLanguage()] || 'Scansiona documento'}}</span>
+        <span>{{translator.t('scanDocument')}}</span>
       </button>
 
       <mat-menu #scanDocumentMenu>
         <button mat-menu-item type="button" (click)="scanCameraInput.click()">
           <mat-icon class="material-symbols-rounded">photo_camera</mat-icon>
-          <span>{{translator.labels.take_photo?.[translator.getLanguage()] || 'Scatta foto'}}</span>
+          <span>{{translator.t('takePhoto')}}</span>
         </button>
         <button mat-menu-item type="button" (click)="scanUploadInput.click()">
           <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
-          <span>{{translator.labels.upload_image?.[translator.getLanguage()] || 'Carica immagine'}}</span>
+          <span>{{translator.t('uploadImage')}}</span>
         </button>
       </mat-menu>
 
@@ -41,13 +41,13 @@
       <!-- Titolo -->
       <div class="field-group">
         <div class="field-header">
-          <span class="field-label">{{translator.labels.title[translator.getLanguage()]}}</span>
+          <span class="field-label">{{translator.t('title')}}</span>
           <span class="char-counter">{{titleRef.value.trim().length}}/{{titleRef.maxLength}}</span>
         </div>
 
         <mat-form-field appearance="fill" class="modern-field">
           <input matInput #titleRef maxlength="60" required [formControl]="titleControl"
-            [placeholder]="translator.labels.title[translator.getLanguage()]" (blur)="updateTitleErrorMessage()">
+            [placeholder]="translator.t('title')" (blur)="updateTitleErrorMessage()">
           @if (titleControl.invalid) {
           <mat-error>
             <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
@@ -61,7 +61,7 @@
       <div class="selects-grid">
         <div class="field-group">
           <div class="field-header">
-            <span class="field-label">{{this.translator.labels.subject[this.translator.getLanguage()]}}</span>
+            <span class="field-label">{{this.translator.t('subject')}}</span>
           </div>
 
           <mat-form-field appearance="fill" class="modern-field no-subscript">
@@ -86,7 +86,7 @@
 
         <div class="field-group">
           <div class="field-header">
-            <span class="field-label">{{this.translator.labels.school[this.translator.getLanguage()]}}</span>
+            <span class="field-label">{{this.translator.t('school')}}</span>
           </div>
 
           <mat-form-field appearance="fill" class="modern-field no-subscript">
@@ -104,7 +104,7 @@
       <!-- Tags -->
       <div class="field-group">
         <div class="field-header">
-          <span class="field-label">Tags</span>
+          <span class="field-label">{{translator.t('tags')}}</span>
         </div>
 
         <mat-form-field appearance="fill" class="modern-field no-subscript">
@@ -126,7 +126,7 @@
               </button>
             </mat-chip-row>
             }
-            <input class="modern-chip-input" placeholder="{{translator.labels.addTag[translator.getLanguage()]}}"
+            <input class="modern-chip-input" placeholder="{{translator.t('addTag')}}"
               [matChipInputFor]="chipGrid" maxlength="25" [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
               [matChipInputAddOnBlur]="addOnBlur" (matChipInputTokenEnd)="add($event)" />
           </mat-chip-grid>
@@ -136,13 +136,13 @@
       <!-- Descrizione -->
       <div class="field-group">
         <div class="field-header">
-          <span class="field-label">{{translator.labels.description[translator.getLanguage()]}}</span>
+          <span class="field-label">{{translator.t('description')}}</span>
           <span class="char-counter">{{descriptionRef.value.trim().length}}/{{descriptionRef.maxLength}}</span>
         </div>
 
         <mat-form-field appearance="fill" class="modern-field">
           <textarea matInput rows="3" maxlength="500" style="resize: none;" required [formControl]="descriptionControl"
-            [placeholder]="translator.labels.description[translator.getLanguage()]"
+            [placeholder]="translator.t('description')"
             (blur)="updateDescriptionErrorMessage()" (input)="autoResizeDescription()" #descriptionRef></textarea>
           @if (descriptionControl.invalid) {
           <mat-error>
@@ -163,13 +163,13 @@
           <div class="header-right-actions">
             <div class="history-controls">
               <button mat-icon-button type="button" class="tool-btn compact-tool-btn"
-                [matTooltip]="translator.labels.undo[translator.getLanguage()] + ' (Ctrl+Z)'" [disabled]="!canUndo"
+                [matTooltip]="translator.t('undo') + ' (Ctrl+Z)'" [disabled]="!canUndo"
                 (click)="undo()">
                 <mat-icon class="material-symbols-rounded">undo</mat-icon>
               </button>
 
               <button mat-icon-button type="button" class="tool-btn compact-tool-btn"
-                [matTooltip]="translator.labels.redo[translator.getLanguage()] + ' (Ctrl+Y)'" [disabled]="!canRedo"
+                [matTooltip]="translator.t('redo') + ' (Ctrl+Y)'" [disabled]="!canRedo"
                 (click)="redo()">
                 <mat-icon class="material-symbols-rounded">redo</mat-icon>
               </button>
@@ -181,54 +181,54 @@
         </div>
 
         <!-- Barra strumenti formattazione (sticky allo scroll) -->
-        <div class="markdown-toolbar" role="toolbar" aria-label="Markdown formatting">
+        <div class="markdown-toolbar" role="toolbar" [attr.aria-label]="translator.t('markdownFormatting')">
           <!-- Titoli -->
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.title[translator.getLanguage()]" [matMenuTriggerFor]="headersMenu">
+            [matTooltip]="translator.t('title')" [matMenuTriggerFor]="headersMenu">
             <mat-icon class="material-symbols-rounded">title</mat-icon>
           </button>
           <mat-menu #headersMenu>
             @for (i of [0, 1, 2, 3, 4, 5]; track i) {
             <button mat-menu-item (click)="insertInLineStarts('#'.repeat(i + 1) + ' ')">
               <mat-icon class="material-symbols-rounded">format_h{{i + 1}}</mat-icon>
-              <span>{{translator.labels.title[translator.getLanguage()]}} {{i + 1}}</span>
+              <span>{{translator.t('title')}} {{i + 1}}</span>
             </button>
             }
           </mat-menu>
 
           <!-- Stili testo -->
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.bold[translator.getLanguage()] + ' (Ctrl+B)'" (click)="insertChars('**')">
+            [matTooltip]="translator.t('bold') + ' (Ctrl+B)'" (click)="insertChars('**')">
             <mat-icon class="material-symbols-rounded">format_bold</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.italic[translator.getLanguage()] + ' (Ctrl+I)'" (click)="insertChars('*')">
+            [matTooltip]="translator.t('italic') + ' (Ctrl+I)'" (click)="insertChars('*')">
             <mat-icon class="material-symbols-rounded">format_italic</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.underline[translator.getLanguage()] + ' (Ctrl+U)'" (click)="insertTag('u')">
+            [matTooltip]="translator.t('underline') + ' (Ctrl+U)'" (click)="insertTag('u')">
             <mat-icon class="material-symbols-rounded">format_underlined</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.strikethrough[translator.getLanguage()]" (click)="insertChars('~~')">
+            [matTooltip]="translator.t('strikethrough')" (click)="insertChars('~~')">
             <mat-icon class="material-symbols-rounded">format_strikethrough</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.highlight[translator.getLanguage()]" (click)="insertTag('mark')">
+            [matTooltip]="translator.t('highlight')" (click)="insertTag('mark')">
             <mat-icon class="material-symbols-rounded">border_color</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.superscript[translator.getLanguage()]" (click)="insertTag('sup')">
+            [matTooltip]="translator.t('superscript')" (click)="insertTag('sup')">
             <mat-icon class="material-symbols-rounded">superscript</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.subscript[translator.getLanguage()]" (click)="insertTag('sub')">
+            [matTooltip]="translator.t('subscript')" (click)="insertTag('sub')">
             <mat-icon class="material-symbols-rounded">subscript</mat-icon>
           </button>
 
@@ -236,50 +236,50 @@
 
           <!-- Elenchi, Citazioni e Callout -->
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.bulleted_list[translator.getLanguage()]" (click)="insertInLineStarts('- ')">
+            [matTooltip]="translator.t('bulleted_list')" (click)="insertInLineStarts('- ')">
             <mat-icon class="material-symbols-rounded">format_list_bulleted</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.numbered_list[translator.getLanguage()]"
+            [matTooltip]="translator.t('numbered_list')"
             (click)="insertInLineStarts('1. ')">
             <mat-icon class="material-symbols-rounded">format_list_numbered</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.task_list[translator.getLanguage()]" (click)="insertInLineStarts('- [ ] ')">
+            [matTooltip]="translator.t('task_list')" (click)="insertInLineStarts('- [ ] ')">
             <mat-icon class="material-symbols-rounded">checklist</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.quotation[translator.getLanguage()]" (click)="insertInLineStarts('> ')">
+            [matTooltip]="translator.t('quotation')" (click)="insertInLineStarts('> ')">
             <mat-icon class="material-symbols-rounded">format_quote</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.callout[translator.getLanguage()]" [matMenuTriggerFor]="calloutMenu">
+            [matTooltip]="translator.t('callout')" [matMenuTriggerFor]="calloutMenu">
             <mat-icon class="material-symbols-rounded">campaign</mat-icon>
           </button>
           <mat-menu #calloutMenu>
             <button mat-menu-item (click)="insertCallout('NOTE')">
               <mat-icon class="material-symbols-rounded">info</mat-icon>
-              <span>Note</span>
+              <span>{{translator.calloutTitle('NOTE')}}</span>
             </button>
             <button mat-menu-item (click)="insertCallout('TIP')">
               <mat-icon class="material-symbols-rounded">lightbulb</mat-icon>
-              <span>Tip</span>
+              <span>{{translator.calloutTitle('TIP')}}</span>
             </button>
             <button mat-menu-item (click)="insertCallout('EXAMPLE')">
               <mat-icon class="material-symbols-rounded">school</mat-icon>
-              <span>Example</span>
+              <span>{{translator.calloutTitle('EXAMPLE')}}</span>
             </button>
             <button mat-menu-item (click)="insertCallout('IMPORTANT')">
               <mat-icon class="material-symbols-rounded">priority_high</mat-icon>
-              <span>Important</span>
+              <span>{{translator.calloutTitle('IMPORTANT')}}</span>
             </button>
             <button mat-menu-item (click)="insertCallout('WARNING')">
               <mat-icon class="material-symbols-rounded">warning</mat-icon>
-              <span>Warning</span>
+              <span>{{translator.calloutTitle('WARNING')}}</span>
             </button>
           </mat-menu>
 
@@ -287,21 +287,21 @@
 
           <!-- Media, Link, Tabelle e Separatore -->
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.image[translator.getLanguage()]" (click)="insertImage()">
+            [matTooltip]="translator.t('image')" (click)="insertImage()">
             <mat-icon class="material-symbols-rounded">image</mat-icon>
           </button>
 
-          <button mat-icon-button type="button" class="tool-btn" matTooltip="Link" (click)="insertLink()">
+          <button mat-icon-button type="button" class="tool-btn" [matTooltip]="translator.t('link')" (click)="insertLink()">
             <mat-icon class="material-symbols-rounded">link</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.table[translator.getLanguage()]" (click)="insertTable()">
+            [matTooltip]="translator.t('table')" (click)="insertTable()">
             <mat-icon class="material-symbols-rounded">table</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.horizontal_line[translator.getLanguage()]" (click)="insertHorizontalLine()">
+            [matTooltip]="translator.t('horizontal_line')" (click)="insertHorizontalLine()">
             <mat-icon class="material-symbols-rounded">horizontal_rule</mat-icon>
           </button>
 
@@ -309,12 +309,12 @@
 
           <!-- Codice, LaTeX (inline & blocco) e Mermaid -->
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.inline_code[translator.getLanguage()]" (click)="insertChars('`')">
+            [matTooltip]="translator.t('inline_code')" (click)="insertChars('`')">
             <mat-icon class="material-symbols-rounded">code</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.code_block[translator.getLanguage()]" [matMenuTriggerFor]="languagesMenu">
+            [matTooltip]="translator.t('code_block')" [matMenuTriggerFor]="languagesMenu">
             <mat-icon class="material-symbols-rounded">code_blocks</mat-icon>
           </button>
           <mat-menu #languagesMenu>
@@ -326,17 +326,17 @@
           </mat-menu>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.inline_latex[translator.getLanguage()]" (click)="insertChars('$')">
+            [matTooltip]="translator.t('inline_latex')" (click)="insertChars('$')">
             <mat-icon class="material-symbols-rounded">function</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.block_latex[translator.getLanguage()]" (click)="insertLatex()">
+            [matTooltip]="translator.t('block_latex')" (click)="insertLatex()">
             <mat-icon class="material-symbols-rounded">functions</mat-icon>
           </button>
 
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.mermaid_diagram[translator.getLanguage()]"
+            [matTooltip]="translator.t('mermaid_diagram')"
             [matMenuTriggerFor]="mermaidMenu">
             <mat-icon class="material-symbols-rounded">schema</mat-icon>
           </button>
@@ -344,31 +344,31 @@
           <mat-menu #mermaidMenu>
             <button mat-menu-item (click)="insertMermaid('flowchart')">
               <mat-icon class="material-symbols-rounded">account_tree</mat-icon>
-              <span>{{translator.labels.flowchart[translator.getLanguage()]}}</span>
+              <span>{{translator.t('flowchart')}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('sequence')">
               <mat-icon class="material-symbols-rounded">swap_horiz</mat-icon>
-              <span>{{translator.labels.sequence_diagram[translator.getLanguage()]}}</span>
+              <span>{{translator.t('sequence_diagram')}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('class')">
               <mat-icon class="material-symbols-rounded">dataset</mat-icon>
-              <span>{{translator.labels.class_diagram[translator.getLanguage()]}}</span>
+              <span>{{translator.t('class_diagram')}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('mindmap')">
               <mat-icon class="material-symbols-rounded">hub</mat-icon>
-              <span>{{translator.labels.mindmap[translator.getLanguage()]}}</span>
+              <span>{{translator.t('mindmap')}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('gantt')">
               <mat-icon class="material-symbols-rounded">view_timeline</mat-icon>
-              <span>{{translator.labels.gantt_chart[translator.getLanguage()]}}</span>
+              <span>{{translator.t('gantt_chart')}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('pie')">
               <mat-icon class="material-symbols-rounded">pie_chart</mat-icon>
-              <span>{{translator.labels.pie_chart[translator.getLanguage()]}}</span>
+              <span>{{translator.t('pie_chart')}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('xychart')">
               <mat-icon class="material-symbols-rounded">bar_chart</mat-icon>
-              <span>{{translator.labels.xy_chart[translator.getLanguage()]}}</span>
+              <span>{{translator.t('xy_chart')}}</span>
             </button>
           </mat-menu>
 
@@ -376,7 +376,7 @@
 
           <!-- Pulisci formattazione -->
           <button mat-icon-button type="button" class="tool-btn"
-            [matTooltip]="translator.labels.remove_formatting[translator.getLanguage()]" (click)="clearFormatting()">
+            [matTooltip]="translator.t('remove_formatting')" (click)="clearFormatting()">
             <mat-icon class="material-symbols-rounded">format_clear</mat-icon>
           </button>
         </div>
@@ -405,7 +405,7 @@
       <div class="markdown-preview-area" [hidden]="markdownRef.value.trim().length === 0">
         <div class="preview-header">
           <mat-icon class="material-symbols-rounded preview-icon">visibility</mat-icon>
-          <span>Preview</span>
+          <span>{{translator.t('preview')}}</span>
         </div>
 
         <markdown #markdownContainer mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard
@@ -422,7 +422,7 @@
       <section class="attachment-card">
         <div class="attachment-header">
           <mat-icon class="material-symbols-rounded attachment-type-icon">image</mat-icon>
-          <span class="attachment-title">{{translator.labels.images[translator.getLanguage()]}}</span>
+          <span class="attachment-title">{{translator.t('images')}}</span>
           <span class="attachment-count">{{loadedImages.length}}/10</span>
         </div>
 
@@ -430,7 +430,7 @@
           @for (item of loadedImages; track $index; let i = $index) {
           <div class="attachment-item">
             <div class="attachment-thumb">
-              <img [src]="item.link" alt="img" class="content-icon is-photo">
+              <img [src]="item.link" [alt]="translator.t('imageAlt')" class="content-icon is-photo">
               <button type="button" class="remove-attachment-btn" (click)="deleteImage(i)">
                 <mat-icon class="material-symbols-rounded">close</mat-icon>
               </button>
@@ -455,7 +455,7 @@
     <section class="attachment-card">
       <div class="attachment-header">
         <mat-icon class="material-symbols-rounded attachment-type-icon">movie</mat-icon>
-        <span class="attachment-title">{{translator.labels.videos[translator.getLanguage()]}}</span>
+        <span class="attachment-title">{{translator.t('videos')}}</span>
         <span class="attachment-count">{{loadedVideos.length}}/5</span>
       </div>
 
@@ -463,7 +463,7 @@
         @for (item of loadedVideos; track $index; let i = $index) {
         <div class="attachment-item">
           <div class="attachment-thumb">
-            <img src="assets/notes-placeholder/video.svg" alt="video" class="content-icon">
+            <img src="assets/notes-placeholder/video.svg" [alt]="translator.t('videoAlt')" class="content-icon">
             <button type="button" class="remove-attachment-btn" (click)="deleteVideo(i)">
               <mat-icon class="material-symbols-rounded">close</mat-icon>
             </button>
@@ -488,7 +488,7 @@
   <section class="attachment-card">
     <div class="attachment-header">
       <mat-icon class="material-symbols-rounded attachment-type-icon">description</mat-icon>
-      <span class="attachment-title">{{translator.labels.documents[translator.getLanguage()]}}</span>
+      <span class="attachment-title">{{translator.t('documents')}}</span>
       <span class="attachment-count">{{loadedDocuments.length}}/5</span>
     </div>
 
@@ -496,7 +496,7 @@
       @for (item of loadedDocuments; track $index; let i = $index) {
       <div class="attachment-item">
         <div class="attachment-thumb">
-          <img src="assets/notes-placeholder/file.svg" alt="file" class="content-icon">
+          <img src="assets/notes-placeholder/file.svg" [alt]="translator.t('documentAlt')" class="content-icon">
           <button type="button" class="remove-attachment-btn" (click)="deleteDocument(i)">
             <mat-icon class="material-symbols-rounded">close</mat-icon>
           </button>
@@ -525,7 +525,7 @@
 <div class="fab-wrapper" #uploadButton>
   <button mat-fab extended color="primary" class="publish-fab" (click)="uploadNote();">
     <mat-icon class="material-symbols-rounded">upload</mat-icon>
-    {{(parameters && parameters['id']) ? translator.labels.update[translator.getLanguage()] :
-    translator.labels.publish[translator.getLanguage()]}}
+    {{(parameters && parameters['id']) ? translator.t('update') :
+    translator.t('publish')}}
   </button>
 </div>

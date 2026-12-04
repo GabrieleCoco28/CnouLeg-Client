@@ -1,3 +1,7 @@
-<button mat-icon-button class="dark-theme">
-    <mat-icon class="material-symbols-rounded">content_copy</mat-icon>
+<button type="button" class="code-copy-btn" [class.copied]="copied()"
+    [attr.aria-label]="label()" [attr.title]="label()" (click)="onCopy()">
+    <span class="icon-stack" aria-hidden="true">
+        <mat-icon class="material-symbols-rounded icon icon-copy">content_copy</mat-icon>
+        <mat-icon class="material-symbols-rounded icon icon-check">check</mat-icon>
+    </span>
 </button>
