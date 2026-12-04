@@ -1,8 +1,10 @@
 <mat-toolbar color="primary">
     <span class="spacer"></span>
+    @if (isAuthenticated) {
     <button mat-icon-button routerLink="/editor">
         <mat-icon class="material-symbols-rounded">edit_square</mat-icon>
     </button>
+    }
     <button mat-icon-button class="theme-button" (click)="toggleTheme()">
         <mat-icon class="material-symbols-rounded" #themeIcon>{{getTheme()}}</mat-icon>
     </button>
@@ -12,7 +14,7 @@
             <mat-icon class="material-symbols-rounded">account_circle</mat-icon>
             <span>{{translator.labels.myProfile[translator.getLanguage()]}}</span>
         </button>
-        <button mat-menu-item (click)="cnoulegAPIService.logout(router)">
+        <button mat-menu-item (click)="logout()">
             <mat-icon class="material-symbols-rounded">logout</mat-icon>
             <span>{{translator.labels.exit[translator.getLanguage()]}}</span>
         </button>
