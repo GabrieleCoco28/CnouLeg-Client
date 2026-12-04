@@ -11,7 +11,6 @@ import { Router } from '@angular/router';
   standalone: false
 })
 export class SearchHeaderComponent implements AfterViewInit {
-  @ViewChild('themeIcon') themeIcon!: ElementRef<HTMLElement>;
   @ViewChild('avatar') avatar!: ElementRef<HTMLElement>;
   @ViewChild('buttons') buttons!: ElementRef<HTMLElement>;
 
@@ -27,16 +26,11 @@ export class SearchHeaderComponent implements AfterViewInit {
     this.auth();
   }
 
+  // L'icona si aggiorna da sola tramite {{getTheme()}} nel template
   toggleTheme() {
-    if (document.body.className.includes('light-theme')) {
-      document.body.className = 'mat-typography dark-theme';
-      this.themeIcon.nativeElement.innerText = 'dark_mode';
-      localStorage.setItem('cnouleg-theme', 'dark-theme');
-    } else {
-      document.body.className = 'mat-typography light-theme';
-      this.themeIcon.nativeElement.innerText = 'light_mode';
-      localStorage.setItem('cnouleg-theme', 'light-theme');
-    }
+    const theme = document.body.className.includes('light-theme') ? 'dark-theme' : 'light-theme';
+    document.body.className = `mat-typography ${theme}`;
+    localStorage.setItem('cnouleg-theme', theme);
   }
 
   getTheme() {

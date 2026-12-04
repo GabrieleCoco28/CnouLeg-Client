@@ -1,10 +1,10 @@
-<div class="register-page">
+<div class="auth-page">
     <app-login-register-header></app-login-register-header>
 
-    <div class="register-container">
+    <div class="auth-container wide">
         <h1 class="page-title">{{translator.t('register')}}</h1>
 
-        <div class="register-card">
+        <div class="auth-card register-card">
             <mat-stepper [linear]="true" [orientation]="(stepperOrientation | async)!" #stepper>
                 <ng-template matStepperIcon="edit">
                     <mat-icon class="material-symbols-rounded">done</mat-icon>
@@ -15,167 +15,198 @@
 
                 <!-- Step 1: Username -->
                 <mat-step [stepControl]="usernameFormGroup">
-                    <form [formGroup]="usernameFormGroup" class="step-form">
+                    <form [formGroup]="usernameFormGroup" class="auth-form step-form">
                         <ng-template matStepLabel>Username</ng-template>
 
-                        <mat-form-field appearance="outline">
-                            <mat-label>Username</mat-label>
-                            <input matInput formControlName="username" maxlength="30"
-                                (blur)="updateUsernameErrorMessage()" required #usernameRef>
-                            <mat-hint
-                                align="end">{{usernameRef.value.trim().length}}/{{usernameRef.maxLength}}</mat-hint>
-                            @if (username.invalid) {
-                            <mat-error>
-                                <mat-icon class="material-symbols-rounded error">error</mat-icon>
-                                <span>{{usernameErrorMessage}}</span>
-                            </mat-error>
-                            }
-                        </mat-form-field>
+                        <div class="field-group">
+                            <div class="field-header">
+                                <span class="field-label">Username</span>
+                                <span class="char-counter">{{usernameRef.value.trim().length}}/{{usernameRef.maxLength}}</span>
+                            </div>
+                            <mat-form-field appearance="fill" class="modern-field" subscriptSizing="dynamic">
+                                <input matInput formControlName="username" maxlength="30" placeholder="Username"
+                                    autocomplete="username" (blur)="updateUsernameErrorMessage()" required #usernameRef>
+                                @if (username.invalid) {
+                                <mat-error>
+                                    <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+                                    <span>{{usernameErrorMessage}}</span>
+                                </mat-error>
+                                }
+                            </mat-form-field>
+                        </div>
 
                         <button mat-flat-button color="primary" class="submit-btn" matStepperNext
                             (click)="updateUsernameErrorMessage()">
-                            {{this.translator.t('next')}}
+                            {{translator.t('next')}}
                         </button>
 
                         <div class="auth-footer-link">
-                            <a
-                                routerLink="/login">{{this.translator.t('alreadyRegistered')}}</a>
+                            <a routerLink="/login">{{translator.t('alreadyRegistered')}}</a>
                         </div>
                     </form>
                 </mat-step>
 
                 <!-- Step 2: Data di nascita e genere -->
                 <mat-step [stepControl]="birthAndGenderFormGroup">
-                    <form [formGroup]="birthAndGenderFormGroup" class="step-form">
-                        <ng-template
-                            matStepLabel>{{this.translator.t('birthDateAndGender')}}</ng-template>
+                    <form [formGroup]="birthAndGenderFormGroup" class="auth-form step-form">
+                        <ng-template matStepLabel>{{translator.t('birthDateAndGender')}}</ng-template>
 
-                        <mat-form-field appearance="outline">
-                            <mat-label
-                                [for]="datepicker">{{this.translator.t('birthDate')}}</mat-label>
-                            <input matInput [matDatepicker]="datepicker" readonly formControlName="birth"
-                                (blur)="updateBirthErrorMessage()" required #birthRef (click)="datepicker.open()">
-                            <mat-datepicker-toggle matIconSuffix [for]="datepicker"></mat-datepicker-toggle>
-                            <mat-datepicker #datepicker (closed)="datepicker.restoreFocus"></mat-datepicker>
-                            @if (birth.invalid) {
-                            <mat-error>
-                                <mat-icon class="material-symbols-rounded error">error</mat-icon>
-                                <span>{{birthErrorMessage}}</span>
-                            </mat-error>
-                            }
-                        </mat-form-field>
+                        <div class="field-group">
+                            <div class="field-header">
+                                <span class="field-label">{{translator.t('birthDate')}}</span>
+                            </div>
+                            <mat-form-field appearance="fill" class="modern-field" subscriptSizing="dynamic">
+                                <input matInput [matDatepicker]="datepicker" readonly formControlName="birth"
+                                    [placeholder]="translator.t('birthDate')" (blur)="updateBirthErrorMessage()"
+                                    required #birthRef (click)="datepicker.open()">
+                                <mat-datepicker-toggle matIconSuffix [for]="datepicker"></mat-datepicker-toggle>
+                                <mat-datepicker #datepicker (closed)="datepicker.restoreFocus"></mat-datepicker>
+                                @if (birth.invalid) {
+                                <mat-error>
+                                    <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+                                    <span>{{birthErrorMessage}}</span>
+                                </mat-error>
+                                }
+                            </mat-form-field>
+                        </div>
 
-                        <mat-form-field appearance="outline">
-                            <mat-label>{{this.translator.t('gender')}}</mat-label>
-                            <mat-select formControlName="gender" (valueChange)="setGender($event)"
-                                (blur)="updateGenderErrorMessage()" required #genderRef>
-                                <mat-option
-                                    value="male">{{this.translator.t('male')}}</mat-option>
-                                <mat-option
-                                    value="female">{{this.translator.t('female')}}</mat-option>
-                                <mat-option
-                                    value="other">{{this.translator.t('genderNotSpecified')}}</mat-option>
-                            </mat-select>
-                            @if (gender.invalid) {
-                            <mat-error>
-                                <mat-icon class="material-symbols-rounded error">error</mat-icon>
-                                <span>{{genderErrorMessage}}</span>
-                            </mat-error>
-                            }
-                        </mat-form-field>
+                        <div class="field-group">
+                            <div class="field-header">
+                                <span class="field-label">{{translator.t('gender')}}</span>
+                            </div>
+                            <mat-form-field appearance="fill" class="modern-field" subscriptSizing="dynamic">
+                                <mat-select formControlName="gender" [placeholder]="translator.t('gender')"
+                                    (valueChange)="setGender($event)" (blur)="updateGenderErrorMessage()" required
+                                    #genderRef>
+                                    <mat-option value="male">{{translator.t('male')}}</mat-option>
+                                    <mat-option value="female">{{translator.t('female')}}</mat-option>
+                                    <mat-option value="other">{{translator.t('genderNotSpecified')}}</mat-option>
+                                </mat-select>
+                                @if (gender.invalid) {
+                                <mat-error>
+                                    <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+                                    <span>{{genderErrorMessage}}</span>
+                                </mat-error>
+                                }
+                            </mat-form-field>
+                        </div>
 
                         <button mat-flat-button color="primary" class="submit-btn" matStepperNext
                             (click)="updateBirthErrorMessage(); updateGenderErrorMessage()">
-                            {{this.translator.t('next')}}
+                            {{translator.t('next')}}
                         </button>
                     </form>
                 </mat-step>
 
                 <!-- Step 3: Email e Password -->
                 <mat-step [stepControl]="emailAndPasswordFormGroup">
-                    <ng-template
-                        matStepLabel>{{this.translator.t('emailAndPassword')}}</ng-template>
-                    <form [formGroup]="emailAndPasswordFormGroup" class="step-form">
-                        <div class="email-field-group">
-                            <mat-form-field appearance="outline">
-                                <mat-label>Email</mat-label>
-                                <input matInput [formControl]="email" (blur)="updateEmailErrorMessage()" required
-                                    #emailRef>
-                                @if (email.invalid) {
-                                <mat-error>
-                                    <mat-icon class="material-symbols-rounded error">error</mat-icon>
-                                    <span>{{emailErrorMessage}}</span>
-                                </mat-error>
-                                }
-                            </mat-form-field>
-                            <div class="email-spinner" style="display: none;" #emailSpinner>
-                                <mat-spinner [diameter]="18"></mat-spinner>
+                    <ng-template matStepLabel>{{translator.t('emailAndPassword')}}</ng-template>
+                    <form [formGroup]="emailAndPasswordFormGroup" class="auth-form step-form">
+                        <div class="field-group">
+                            <div class="field-header">
+                                <span class="field-label">Email</span>
+                            </div>
+                            <div class="email-field-row">
+                                <mat-form-field appearance="fill" class="modern-field" subscriptSizing="dynamic">
+                                    <input matInput type="email" autocomplete="email" placeholder="Email"
+                                        [formControl]="email" (blur)="updateEmailErrorMessage()" required #emailRef>
+                                    @if (email.invalid) {
+                                    <mat-error>
+                                        <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+                                        <span>{{emailErrorMessage}}</span>
+                                    </mat-error>
+                                    }
+                                </mat-form-field>
+                                <div class="email-spinner" style="display: none;" #emailSpinner>
+                                    <mat-spinner [diameter]="18"></mat-spinner>
+                                </div>
                             </div>
                         </div>
 
-                        <mat-form-field appearance="outline">
-                            <mat-label>Password</mat-label>
-                            <input matInput [formControl]="password" [type]="hide ? 'password' : 'text'"
-                                (blur)="updatePasswordErrorMessage()" required #passwordRef>
-                            <button mat-icon-button matSuffix (click)="hide = !hide; $event.preventDefault()"
-                                [attr.aria-label]="translator.t('showHidePassword')" [attr.aria-pressed]="hide">
-                                <mat-icon class="material-symbols-rounded">{{hide ? 'visibility_off' :
-                                    'visibility'}}</mat-icon>
-                            </button>
-                            @if (password.invalid) {
-                            <mat-error>
-                                <mat-icon class="material-symbols-rounded error">error</mat-icon>
-                                <span>{{passwordErrorMessage}}</span>
-                            </mat-error>
-                            }
-                        </mat-form-field>
+                        <div class="field-group">
+                            <div class="field-header">
+                                <span class="field-label">Password</span>
+                            </div>
+                            <mat-form-field appearance="fill" class="modern-field" subscriptSizing="dynamic">
+                                <input matInput [formControl]="password" [type]="hide ? 'password' : 'text'"
+                                    autocomplete="new-password" placeholder="Password"
+                                    (blur)="updatePasswordErrorMessage()" required #passwordRef>
+                                <button mat-icon-button matSuffix type="button"
+                                    (click)="hide = !hide; $event.preventDefault()"
+                                    [attr.aria-label]="translator.t('showHidePassword')" [attr.aria-pressed]="hide">
+                                    <mat-icon class="material-symbols-rounded">{{hide ? 'visibility_off' :
+                                        'visibility'}}</mat-icon>
+                                </button>
+                                @if (password.invalid) {
+                                <mat-error>
+                                    <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+                                    <span>{{passwordErrorMessage}}</span>
+                                </mat-error>
+                                }
+                            </mat-form-field>
+                        </div>
 
                         <button mat-flat-button color="primary" class="submit-btn"
                             (click)="updateEmailErrorMessage(); updatePasswordErrorMessage(); checkEmail()">
-                            {{this.translator.t('next')}}
+                            {{translator.t('next')}}
                         </button>
                     </form>
                 </mat-step>
 
                 <!-- Step 4: Profilo opzionale -->
                 <mat-step optional>
-                    <ng-template
-                        matStepLabel>{{this.translator.t('roleSchoolSubjectBio')}}</ng-template>
-                    <form class="step-form">
-                        <mat-form-field appearance="outline">
-                            <mat-label>{{this.translator.t('role')}}</mat-label>
-                            <mat-select #roleRef (valueChange)="setRole($event)">
-                                <mat-option
-                                    value="teacher">{{this.translator.t('teacher')}}</mat-option>
-                                <mat-option
-                                    value="student">{{this.translator.t('student')}}</mat-option>
-                                <mat-option
-                                    value="other">{{this.translator.t('other')}}</mat-option>
-                            </mat-select>
-                        </mat-form-field>
+                    <ng-template matStepLabel>{{translator.t('roleSchoolSubjectBio')}}</ng-template>
+                    <form class="auth-form step-form">
+                        <div class="field-group">
+                            <div class="field-header">
+                                <span class="field-label">{{translator.t('role')}}</span>
+                            </div>
+                            <mat-form-field appearance="fill" class="modern-field no-subscript">
+                                <mat-select #roleRef [placeholder]="translator.t('role')"
+                                    (valueChange)="setRole($event)">
+                                    <mat-option value="teacher">{{translator.t('teacher')}}</mat-option>
+                                    <mat-option value="student">{{translator.t('student')}}</mat-option>
+                                    <mat-option value="other">{{translator.t('other')}}</mat-option>
+                                </mat-select>
+                            </mat-form-field>
+                        </div>
 
-                        <mat-form-field appearance="outline">
-                            <mat-label>{{this.translator.t('school')}}</mat-label>
-                            <input matInput #schoolRef maxlength="40">
-                            <mat-hint align="end">{{schoolRef.value.trim().length}}/{{schoolRef.maxLength}}</mat-hint>
-                        </mat-form-field>
+                        <div class="selects-grid">
+                            <div class="field-group">
+                                <div class="field-header">
+                                    <span class="field-label">{{translator.t('school')}}</span>
+                                    <span class="char-counter">{{schoolRef.value.trim().length}}/{{schoolRef.maxLength}}</span>
+                                </div>
+                                <mat-form-field appearance="fill" class="modern-field no-subscript">
+                                    <input matInput #schoolRef maxlength="40" [placeholder]="translator.t('school')">
+                                </mat-form-field>
+                            </div>
 
-                        <mat-form-field appearance="outline">
-                            <mat-label>{{this.translator.t('subject')}}</mat-label>
-                            <input matInput #subjectRef maxlength="40">
-                            <mat-hint align="end">{{subjectRef.value.trim().length}}/{{subjectRef.maxLength}}</mat-hint>
-                        </mat-form-field>
+                            <div class="field-group">
+                                <div class="field-header">
+                                    <span class="field-label">{{translator.t('subject')}}</span>
+                                    <span class="char-counter">{{subjectRef.value.trim().length}}/{{subjectRef.maxLength}}</span>
+                                </div>
+                                <mat-form-field appearance="fill" class="modern-field no-subscript">
+                                    <input matInput #subjectRef maxlength="40" [placeholder]="translator.t('subject')">
+                                </mat-form-field>
+                            </div>
+                        </div>
 
-                        <mat-form-field appearance="outline">
-                            <mat-label>Bio</mat-label>
-                            <textarea matInput rows="4" maxlength="500" style="resize: none;"
-                                oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"'
-                                #bioRef></textarea>
-                            <mat-hint align="end">{{bioRef.value.trim().length}}/{{bioRef.maxLength}}</mat-hint>
-                        </mat-form-field>
+                        <div class="field-group">
+                            <div class="field-header">
+                                <span class="field-label">Bio</span>
+                                <span class="char-counter">{{bioRef.value.trim().length}}/{{bioRef.maxLength}}</span>
+                            </div>
+                            <mat-form-field appearance="fill" class="modern-field no-subscript">
+                                <textarea matInput rows="4" maxlength="500" style="resize: none;" placeholder="Bio"
+                                    oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"'
+                                    #bioRef></textarea>
+                            </mat-form-field>
+                        </div>
 
                         <button mat-flat-button color="primary" class="submit-btn" (click)="sendRegistrationData()">
-                            {{this.translator.t('register')}}
+                            {{translator.t('register')}}
                         </button>
                     </form>
                 </mat-step>
