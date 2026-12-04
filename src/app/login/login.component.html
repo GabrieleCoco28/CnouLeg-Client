@@ -2,7 +2,7 @@
     <app-login-register-header></app-login-register-header>
 
     <div class="login-container">
-        <h1 class="page-title">{{translator.labels.login[translator.getLanguage()]}}</h1>
+        <h1 class="page-title">{{translator.t('login')}}</h1>
 
         <div class="login-card">
             <form [formGroup]="emailAndPasswordFormGroup" class="login-form">
@@ -22,7 +22,7 @@
                     <input matInput [type]="hide ? 'password' : 'text'" required #passwordRef [formControl]="password"
                         (blur)="updatePasswordErrorMessage()">
                     <button mat-icon-button matSuffix (click)="hide = !hide; $event.preventDefault()"
-                        [attr.aria-label]="'Hide password'" [attr.aria-pressed]="hide">
+                        [attr.aria-label]="translator.t('showHidePassword')" [attr.aria-pressed]="hide">
                         <mat-icon class="material-symbols-rounded">{{hide ? 'visibility_off' : 'visibility'}}</mat-icon>
                     </button>
                     @if (password.invalid) {
@@ -35,12 +35,12 @@
 
                 <button mat-flat-button color="primary" class="submit-btn"
                     (click)="login($event); updateEmailErrorMessage(); updatePasswordErrorMessage()">
-                    Accedi
+                    {{translator.t('login')}}
                 </button>
 
                 <div class="auth-footer-link">
                     <a
-                        routerLink="/register">{{this.translator.labels.notAlreadyRegistered[this.translator.getLanguage()]}}</a>
+                        routerLink="/register">{{this.translator.t('notAlreadyRegistered')}}</a>
                 </div>
             </form>
         </div>

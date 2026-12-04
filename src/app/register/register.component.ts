@@ -102,7 +102,7 @@ export class RegisterComponent {
   updateUsernameErrorMessage() {
     if (this.username.hasError('required')) {
       this.usernameErrorMessage =
-        this.translator.labels.usernameRequired[this.translator.getLanguage()];
+        this.translator.t('usernameRequired');
     } else {
       this.usernameErrorMessage = '';
     }
@@ -111,7 +111,7 @@ export class RegisterComponent {
   updateBirthErrorMessage() {
     if (this.birth.hasError('required')) {
       this.birthErrorMessage =
-        this.translator.labels.birthRequired[this.translator.getLanguage()];
+        this.translator.t('birthRequired');
     } else {
       this.birthErrorMessage = '';
     }
@@ -120,7 +120,7 @@ export class RegisterComponent {
   updateGenderErrorMessage() {
     if (this.gender.hasError('required')) {
       this.genderErrorMessage =
-        this.translator.labels.genderRequired[this.translator.getLanguage()];
+        this.translator.t('genderRequired');
     } else {
       this.genderErrorMessage = '';
     }
@@ -129,13 +129,13 @@ export class RegisterComponent {
   updateEmailErrorMessage() {
     if (this.email.hasError('required')) {
       this.emailErrorMessage =
-        this.translator.labels.emailRequired[this.translator.getLanguage()];
+        this.translator.t('emailRequired');
     } else if (this.email.hasError('email')) {
       this.emailErrorMessage =
-        this.translator.labels.invaildEmail[this.translator.getLanguage()];
+        this.translator.t('invaildEmail');
     } else if (this.email.hasError('exists')) {
       this.emailErrorMessage =
-        this.translator.labels.emailAlreadyExists[this.translator.getLanguage()];
+        this.translator.t('emailAlreadyExists');
     } else {
       this.emailErrorMessage = '';
     }
@@ -144,14 +144,14 @@ export class RegisterComponent {
   checkEmailAlreadyExists() {
     if (this.email.hasError('exists')) {
       this.emailErrorMessage =
-        this.translator.labels.emailAlreadyExists[this.translator.getLanguage()];
+        this.translator.t('emailAlreadyExists');
     }
   }
 
   updatePasswordErrorMessage() {
     if (this.password.hasError('required')) {
       this.passwordErrorMessage =
-        this.translator.labels.passwordRequired[this.translator.getLanguage()];
+        this.translator.t('passwordRequired');
     } else {
       this.passwordErrorMessage = '';
     }

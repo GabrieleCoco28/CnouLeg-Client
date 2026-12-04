@@ -1,5 +1,7 @@
-import { E } from '@angular/cdk/keycodes';
 import { Injectable } from '@angular/core';
+
+export type Language = 'it' | 'en';
+export type Translation = Record<Language, string>;
 
 @Injectable({
   providedIn: 'root',
@@ -140,20 +142,20 @@ export class TranslatorService {
       en: 'Comments',
     },
     rateThisNote: {
-      it: 'Valuta questo appunto',
+      it: 'Valuta questa nota',
       en: 'Rate this note',
     },
     answer: {
       it: 'Rispondi',
-      en: 'Answer',
+      en: 'Reply',
     },
     answerSingular: {
       it: 'Risposta',
-      en: 'Answer',
+      en: 'Reply',
     },
     answerPlural: {
       it: 'Risposte',
-      en: 'Answers',
+      en: 'Replies',
     },
     cancel: {
       it: 'Annulla',
@@ -165,7 +167,7 @@ export class TranslatorService {
     },
     answerTheComment: {
       it: 'Rispondi al commento',
-      en: 'Answer the comment',
+      en: 'Reply to the comment',
     },
     images: {
       it: 'Immagini',
@@ -304,16 +306,24 @@ export class TranslatorService {
       en: 'Wrong password'
     },
     alreadyRegistered: {
-      it: 'Hai già un\'account? Accedi',
-      en: 'Do you already have an account? Sign in'
+      it: 'Hai già un account? Accedi',
+      en: 'Already have an account? Log in'
     },
     notAlreadyRegistered: {
       it: 'Non hai un account? Registrati',
-      en: 'Do not have an account? Sign in'
+      en: "Don't have an account? Sign up"
     },
     copiedToClipboard: {
       it: 'Copiato negli appunti',
       en: 'Copied to clipboard'
+    },
+    copyCode: {
+      it: 'Copia',
+      en: 'Copy'
+    },
+    codeCopied: {
+      it: 'Copiato!',
+      en: 'Copied!'
     },
     accessFirst: {
       it: 'Non puoi procedere senza aver prima effettuato l\'accesso',
@@ -332,12 +342,12 @@ export class TranslatorService {
       en: 'Exit'
     },
     myProfile: {
-      it: 'Mio profilo',
+      it: 'Il mio profilo',
       en: 'My profile'
     },
     loadImage: {
       it: 'Carica immagine',
-      en: 'Load image'
+      en: 'Upload image'
     },
     deleteImage: {
       it: 'Elimina immagine',
@@ -345,7 +355,7 @@ export class TranslatorService {
     },
     personalInfos: {
       it: 'Informazioni personali',
-      en: 'Personal informations'
+      en: 'Personal information'
     },
     teaches: {
       it: 'Insegna',
@@ -413,10 +423,10 @@ export class TranslatorService {
     },
     load: {
       it: 'Carica',
-      en: 'Load'
+      en: 'Upload'
     },
     italic: {
-      it: 'Italico',
+      it: 'Corsivo',
       en: 'Italic'
     },
     bold: {
@@ -492,15 +502,15 @@ export class TranslatorService {
       en: 'Callout box'
     },
     inline_latex: {
-      it: 'Latex in linea',
-      en: 'Inline latex'
+      it: 'LaTeX in linea',
+      en: 'Inline LaTeX'
     },
     block_latex: {
-      it: 'Blocco di latex',
-      en: 'Block latex'
+      it: 'Blocco LaTeX',
+      en: 'LaTeX block'
     },
     mermaid_diagram: {
-      it: 'Diagramma mermaid',
+      it: 'Diagramma Mermaid',
       en: 'Mermaid diagram'
     },
     flowchart: {
@@ -578,23 +588,127 @@ export class TranslatorService {
     all: {
       it: 'Qualsiasi',
       en: 'All'
-    }
+    },
+    tags: {
+      it: 'Tag',
+      en: 'Tags',
+    },
+    preview: {
+      it: 'Anteprima',
+      en: 'Preview',
+    },
+    markdownFormatting: {
+      it: 'Formattazione markdown',
+      en: 'Markdown formatting',
+    },
+    link: {
+      it: 'Link',
+      en: 'Link',
+    },
+    insertLinkTitle: {
+      it: 'Inserisci il link e il testo da mostrare',
+      en: 'Enter the link and the text to display',
+    },
+    scanDocument: {
+      it: 'Scansiona documento',
+      en: 'Scan document',
+    },
+    takePhoto: {
+      it: 'Scatta foto',
+      en: 'Take photo',
+    },
+    uploadImage: {
+      it: 'Carica immagine',
+      en: 'Upload image',
+    },
+    showHidePassword: {
+      it: 'Mostra o nascondi la password',
+      en: 'Show or hide password',
+    },
+    tagRemoved: {
+      it: 'Tag rimosso',
+      en: 'Tag removed',
+    },
+    imageAlt: {
+      it: 'Immagine',
+      en: 'Image',
+    },
+    videoAlt: {
+      it: 'Video',
+      en: 'Video',
+    },
+    documentAlt: {
+      it: 'Documento',
+      en: 'Document',
+    },
+    profilePicture: {
+      it: 'Immagine del profilo',
+      en: 'Profile picture',
+    },
   };
-  constructor() {}
+
+  /** Titoli predefiniti dei callout di Obsidian ([!TIPO] senza titolo) */
+  public callouts: Record<string, Translation> = {
+    NOTE: { it: 'Nota', en: 'Note' },
+    ABSTRACT: { it: 'Abstract', en: 'Abstract' },
+    SUMMARY: { it: 'Riepilogo', en: 'Summary' },
+    TLDR: { it: 'TL;DR', en: 'TL;DR' },
+    INFO: { it: 'Info', en: 'Info' },
+    TODO: { it: 'Da fare', en: 'Todo' },
+    TIP: { it: 'Suggerimento', en: 'Tip' },
+    HINT: { it: 'Indizio', en: 'Hint' },
+    SUCCESS: { it: 'Successo', en: 'Success' },
+    CHECK: { it: 'Verifica', en: 'Check' },
+    DONE: { it: 'Fatto', en: 'Done' },
+    QUESTION: { it: 'Domanda', en: 'Question' },
+    HELP: { it: 'Aiuto', en: 'Help' },
+    FAQ: { it: 'FAQ', en: 'FAQ' },
+    IMPORTANT: { it: 'Importante', en: 'Important' },
+    WARNING: { it: 'Attenzione', en: 'Warning' },
+    CAUTION: { it: 'Cautela', en: 'Caution' },
+    ATTENTION: { it: 'Attenzione', en: 'Attention' },
+    FAILURE: { it: 'Fallimento', en: 'Failure' },
+    FAIL: { it: 'Fallito', en: 'Fail' },
+    MISSING: { it: 'Mancante', en: 'Missing' },
+    DANGER: { it: 'Pericolo', en: 'Danger' },
+    ERROR: { it: 'Errore', en: 'Error' },
+    BUG: { it: 'Bug', en: 'Bug' },
+    EXAMPLE: { it: 'Esempio', en: 'Example' },
+    QUOTE: { it: 'Citazione', en: 'Quote' },
+    CITE: { it: 'Citazione', en: 'Cite' },
+  };
+  /** Lingua dell'interfaccia, calcolata una sola volta dal browser */
+  private readonly language: Language = TranslatorService.detectLanguage();
+
+  public getLanguage(): Language {
+    return this.language;
+  }
+
+  /** Etichetta tradotta; se la chiave non esiste restituisce la chiave stessa */
+  public t(key: string): string {
+    return this.labels[key]?.[this.language] ?? key;
+  }
+
   public translateSubject(sub: string | unknown): string {
-    if (this.subjects[sub as string]) return this.subjects[sub as string][this.getLanguage()];
-    return 'no such subject';
+    return this.subjects[sub as string]?.[this.language] ?? 'no such subject';
   }
+
   public translateClass(school: string | unknown): string {
-    if (this.schools[school as string]) return this.schools[school as string][this.getLanguage()];
-    return 'no such school';
+    return this.schools[school as string]?.[this.language] ?? 'no such school';
   }
-  public getSubjectIcon(sub: string | unknown) {
-    if (this.subjects[sub as string] && this.subjects[sub as string].icon) return this.subjects[sub as string].icon;
+
+  public getSubjectIcon(sub: string | unknown): string | undefined {
+    return this.subjects[sub as string]?.icon;
   }
-  public getLanguage() {
-    if (navigator.language.includes('en')) return 'en';
-    if (navigator.language.includes('it')) return 'it';
+
+  /** Titolo predefinito di un callout (es. NOTE -> "Nota"), o null se sconosciuto */
+  public calloutTitle(type: string): string | null {
+    return this.callouts[type.toUpperCase()]?.[this.language] ?? null;
+  }
+
+  private static detectLanguage(): Language {
+    const lang = navigator.language.toLowerCase();
+    if (lang.startsWith('it')) return 'it';
     return 'en';
   }
 }

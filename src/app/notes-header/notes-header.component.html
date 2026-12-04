@@ -18,17 +18,17 @@
   <mat-menu #menu>
     <button mat-menu-item routerLink="/user/{{cnoulegAPIService.getUserIdFromJWT()}}">
       <mat-icon class="material-symbols-rounded">account_circle</mat-icon>
-      <span>{{translator.labels.myProfile[translator.getLanguage()]}}</span>
+      <span>{{translator.t('myProfile')}}</span>
     </button>
     <button mat-menu-item (click)="cnoulegAPIService.logout(router)">
       <mat-icon class="material-symbols-rounded">logout</mat-icon>
-      <span>{{translator.labels.exit[translator.getLanguage()]}}</span>
+      <span>{{translator.t('exit')}}</span>
     </button>
   </mat-menu>
   <div style="margin: 8px;" #buttons>
     <button mat-flat-button color="primary" style="margin-right: 8px;"
-      routerLink="/register">{{translator.labels.register[translator.getLanguage()]}}</button>
+      routerLink="/register">{{translator.t('register')}}</button>
     <button mat-stroked-button color="primary"
-      routerLink="/login">{{translator.labels.login[translator.getLanguage()]}}</button>
+      routerLink="/login">{{translator.t('login')}}</button>
   </div>
 </mat-toolbar>

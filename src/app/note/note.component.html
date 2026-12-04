@@ -11,7 +11,7 @@
       <div class="author-bar">
         <div mat-card-avatar class="user-subtitle-avatar" [routerLink]="'/user/' + noteInfo.author_id"></div>
         <div class="author-meta" [routerLink]="'/user/' + noteInfo.author_id">
-          <span class="author-name">{{translator.labels.by[translator.getLanguage()]}} {{noteInfo.author_name}}</span>
+          <span class="author-name">{{translator.t('by')}} {{noteInfo.author_name}}</span>
           <span class="note-date">{{noteInfo.data_last_modified | date:"dd/MM/yyyy"}}</span>
         </div>
       </div>
@@ -42,7 +42,7 @@
     <section class="attachment-card">
       <div class="attachment-header">
         <mat-icon class="material-symbols-rounded attachment-type-icon">image</mat-icon>
-        <span class="attachment-title">{{translator.labels.images[translator.getLanguage()]}}</span>
+        <span class="attachment-title">{{translator.t('images')}}</span>
         <span class="attachment-count">{{imagesPath.length}}</span>
       </div>
 
@@ -50,7 +50,7 @@
         @for (item of imagesPath; track $index; let i = $index) {
         <div class="attachment-item" (click)="openImageSlider(i)" routerLink="images/{{i}}">
           <div class="attachment-thumb">
-            <img [src]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item" alt="img"
+            <img [src]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item" [alt]="translator.t('imageAlt')"
               class="content-icon is-photo">
           </div>
           <span class="attachment-name">{{item | truncate}}</span>
@@ -65,7 +65,7 @@
     <section class="attachment-card">
       <div class="attachment-header">
         <mat-icon class="material-symbols-rounded attachment-type-icon">movie</mat-icon>
-        <span class="attachment-title">{{translator.labels.videos[translator.getLanguage()]}}</span>
+        <span class="attachment-title">{{translator.t('videos')}}</span>
         <span class="attachment-count">{{videosPath.length}}</span>
       </div>
 
@@ -73,7 +73,7 @@
         @for (item of videosPath; track $index; let i = $index) {
         <div class="attachment-item" (click)="openVideoSlider(i)" routerLink="videos/{{i}}">
           <div class="attachment-thumb">
-            <img src="assets/notes-placeholder/video.svg" alt="video" class="content-icon">
+            <img src="assets/notes-placeholder/video.svg" [alt]="translator.t('videoAlt')" class="content-icon">
           </div>
           <span class="attachment-name">{{item | truncate}}</span>
         </div>
@@ -87,7 +87,7 @@
     <section class="attachment-card">
       <div class="attachment-header">
         <mat-icon class="material-symbols-rounded attachment-type-icon">description</mat-icon>
-        <span class="attachment-title">{{translator.labels.documents[translator.getLanguage()]}}</span>
+        <span class="attachment-title">{{translator.t('documents')}}</span>
         <span class="attachment-count">{{documentsPath.length}}</span>
       </div>
 
@@ -95,7 +95,7 @@
         @for (item of documentsPath; track $index; let i = $index) {
         <a class="attachment-item" [href]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item">
           <div class="attachment-thumb">
-            <img src="assets/notes-placeholder/file.svg" alt="file" class="content-icon">
+            <img src="assets/notes-placeholder/file.svg" [alt]="translator.t('documentAlt')" class="content-icon">
           </div>
           <span class="attachment-name">{{item | truncate}}</span>
         </a>
@@ -106,7 +106,7 @@
 
     <!-- Valutazione nota -->
     <section id="starRating" class="rating-card">
-      <p class="rating-prompt">{{translator.labels.rateThisNote[translator.getLanguage()]}}</p>
+      <p class="rating-prompt">{{translator.t('rateThisNote')}}</p>
 
       <div class="stars-interactive">
         <button mat-icon-button type="button" (mouseover)="setFilledStars(1)" (click)="setGrade(1);"
@@ -149,7 +149,7 @@
     <!-- Sezione commenti -->
     <section class="comments-section">
       <div class="comments-header">
-        <h3>{{translator.labels.comments[translator.getLanguage()]}}</h3>
+        <h3>{{translator.t('comments')}}</h3>
         <span class="comments-count">{{comments.length}}</span>
       </div>
 
@@ -158,7 +158,7 @@
         <div class="new-comment-row">
           <div mat-card-avatar class="user-comment-avatar"></div>
           <mat-form-field appearance="fill" class="comment-field">
-            <mat-label>{{translator.labels.leaveAComment[translator.getLanguage()]}}</mat-label>
+            <mat-label>{{translator.t('leaveAComment')}}</mat-label>
             <textarea matInput rows="1" class="commentContent" style="resize: none;" maxlength="500" #commentContent
               oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"'></textarea>
             <mat-hint align="end">{{commentContent.value.length}}/{{commentContent.maxLength}}</mat-hint>
@@ -167,7 +167,7 @@
 
         <div class="comment-button">
           <button mat-flat-button type="button" class="submit-comment-btn" (click)="comment($event)">
-            {{translator.labels.comment[translator.getLanguage()]}}
+            {{translator.t('comment')}}
           </button>
         </div>
       </div>

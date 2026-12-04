@@ -25,7 +25,7 @@
       </button>
 
       <button mat-button type="button" class="reply-trigger-btn" (click)="toggleAnswerPanel($event)">
-        {{translator.labels.answer[translator.getLanguage()]}}
+        {{translator.t('answer')}}
       </button>
     </div>
 
@@ -36,7 +36,7 @@
           <div class="reply-input-row">
             <div mat-card-avatar class="user-comment-avatar subcomment_avatar"></div>
             <mat-form-field appearance="fill" class="reply-field">
-              <mat-label>{{translator.labels.answerTheComment[translator.getLanguage()]}}</mat-label>
+              <mat-label>{{translator.t('answerTheComment')}}</mat-label>
               <textarea matInput rows="1" class="answer" style="resize: none;" maxlength="500" #subcommentContent
                 oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"'></textarea>
               <mat-hint align="end">{{subcommentContent.value.length}}/{{subcommentContent.maxLength}}</mat-hint>
@@ -45,10 +45,10 @@
 
           <div class="comment-button">
             <button mat-button type="button" class="action-pill cancel-btn" (click)="toggleAnswerPanel($event)">
-              {{translator.labels.cancel[translator.getLanguage()]}}
+              {{translator.t('cancel')}}
             </button>
             <button mat-flat-button type="button" class="action-pill submit-reply-btn" (click)="answer($event)">
-              {{translator.labels.answer[translator.getLanguage()]}}
+              {{translator.t('answer')}}
             </button>
           </div>
         </div>
@@ -63,8 +63,8 @@
         <mat-expansion-panel-header>
           <mat-panel-title class="replies-title">
             {{subcommentsInfo.length}} {{subcommentsInfo.length != 1 ?
-            translator.labels.answerPlural[translator.getLanguage()] :
-            translator.labels.answerSingular[translator.getLanguage()]}}
+            translator.t('answerPlural') :
+            translator.t('answerSingular')}}
           </mat-panel-title>
         </mat-expansion-panel-header>
 

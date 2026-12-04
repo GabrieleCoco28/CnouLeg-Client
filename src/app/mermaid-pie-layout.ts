@@ -1,7 +1,7 @@
 /**
- * Ri-impagina i grafici a torta generati da Mermaid 10.x.
+ * Sistemazioni dei diagrammi Mermaid 10.x dopo il rendering.
  *
- * Mermaid posiziona la legenda a 216px fissi dal centro della torta e usa come
+ * Grafici a torta: Mermaid posiziona la legenda a 216px fissi dal centro della torta e usa come
  * viewBox la larghezza del contenitore: su schermi stretti la legenda finisce
  * fuori dall'area visibile e le etichette lunghe vengono tagliate.
  *
@@ -14,7 +14,7 @@ const PIE_SELECTOR = 'svg[aria-roledescription="pie"]';
 const PROCESSED_ATTR = 'data-pie-layout';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-const SWATCH = 18;
+const SWATCH = 12;
 const SWATCH_GAP = 8;
 const ROW_GAP = 8;
 const LEGEND_GAP = 32;
@@ -22,11 +22,13 @@ const PADDING = 12;
 const MIN_SIDE_TEXT_WIDTH = 160;
 
 /**
- * Osserva un elemento host e ri-impagina ogni grafico a torta Mermaid che vi
- * compare (ngx-markdown non attende mermaid.run(), quindi l'evento `ready`
- * arriva prima che gli SVG esistano). Restituisce una funzione di cleanup.
+ * Osserva un elemento host e sistema ogni diagramma Mermaid che vi compare
+ * (ngx-markdown non attende mermaid.run(), quindi l'evento `ready` arriva prima
+ * che gli SVG esistano): ri-impagina i grafici a torta e rende fluidi i
+ * diagrammi a larghezza fissa (sequenza, timeline, git graph) e incornicia le
+ * foglie delle mindmap. Restituisce una funzione di cleanup.
  */
-export function observeMermaidPies(host: HTMLElement): () => void {
+export function observeMermaidDiagrams(host: HTMLElement): () => void {
   let scheduled = false;
   const schedule = () => {
     if (scheduled) return;
@@ -34,6 +36,10 @@ export function observeMermaidPies(host: HTMLElement): () => void {
     requestAnimationFrame(() => {
       scheduled = false;
       layoutMermaidPies(host);
+      // Prima della resa fluida, che legge le dimensioni finali della timeline
+      layoutMermaidTimelines(host);
+      layoutMermaidFluidDiagrams(host);
+      layoutMermaidMindmapLeaves(host);
     });
   };
 
@@ -42,6 +48,240 @@ export function observeMermaidPies(host: HTMLElement): () => void {
   schedule();
 
   return () => observer.disconnect();
+}
+
+/**
+ * Diagrammi che Mermaid disegna a larghezza fissa in pixel, con la frazione della
+ * larghezza naturale fino a cui possono restringersi prima che il contenitore scorra.
+ */
+const FLUID_DIAGRAMS: Record<string, number> = {
+  sequence: 0.65,
+  timeline: 0.6,
+  gitGraph: 0.65,
+};
+const FLUID_ATTR = 'data-fluid-layout';
+const FLUID_SELECTOR = Object.keys(FLUID_DIAGRAMS)
+  .map((type) => `svg[aria-roledescription="${type}"]:not([${FLUID_ATTR}])`)
+  .join(', ');
+
+/**
+ * Rende fluidi i diagrammi a larghezza fissa (sequenza, timeline, git graph):
+ * occupano al massimo la loro larghezza naturale, si restringono con lo schermo
+ * fino alla frazione indicata in FLUID_DIAGRAMS e solo oltre il contenitore
+ * inizia a scorrere orizzontalmente.
+ */
+export function layoutMermaidFluidDiagrams(host: HTMLElement): void {
+  host.querySelectorAll<SVGSVGElement>(FLUID_SELECTOR).forEach((svg) => {
+    const type = svg.getAttribute('aria-roledescription') ?? '';
+    // La timeline va resa fluida solo dopo essere stata compattata
+    if (type === 'timeline' && !svg.hasAttribute(TIMELINE_ATTR)) return;
+    const minScale = FLUID_DIAGRAMS[type];
+    const widthAttr = svg.getAttribute('width') ?? '';
+    // Con useMaxWidth Mermaid mette width="100%" e la larghezza vera nel viewBox
+    const natural = widthAttr.endsWith('%')
+      ? svg.viewBox.baseVal?.width ?? 0
+      : parseFloat(widthAttr) || svg.viewBox.baseVal?.width || 0;
+    if (!natural || !minScale) return;
+
+    svg.setAttribute(FLUID_ATTR, '');
+    svg.removeAttribute('height');
+    svg.style.width = '100%';
+    svg.style.maxWidth = `${natural}px`;
+    svg.style.minWidth = `${Math.round(natural * minScale)}px`;
+  });
+}
+
+const LEAF_SELECTOR = 'svg[aria-roledescription="mindmap"] path.node-no-border';
+const LEAF_RADIUS = 8;
+
+/**
+ * Nelle mindmap Mermaid disegna le foglie (nodi senza forma) con un tracciato
+ * arrotondato solo in alto. Qui viene sostituito da un rettangolo con tutti gli
+ * angoli arrotondati, stilizzato in _markdown-obsidian.scss (classe leaf-box).
+ */
+export function layoutMermaidMindmapLeaves(host: HTMLElement): void {
+  host.querySelectorAll<SVGPathElement>(LEAF_SELECTOR).forEach((path) => {
+    const box = path.getBBox();
+    // SVG non ancora misurabile (es. anteprima nascosta): si riprova al prossimo giro
+    if (!box.width || !box.height) return;
+
+    const rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('x', String(box.x));
+    rect.setAttribute('y', String(box.y));
+    rect.setAttribute('width', String(box.width));
+    rect.setAttribute('height', String(box.height));
+    rect.setAttribute('rx', String(LEAF_RADIUS));
+    rect.setAttribute('ry', String(LEAF_RADIUS));
+    rect.setAttribute('class', 'node-bkg leaf-box');
+    path.replaceWith(rect);
+  });
+}
+
+const TIMELINE_ATTR = 'data-timeline-layout';
+const TIMELINE_SELECTOR = `svg[aria-roledescription="timeline"]:not([${TIMELINE_ATTR}])`;
+/** Spazio tra intestazioni di sezione e periodi */
+const TL_SECTION_GAP = 14;
+/** Spazio tra periodi e asse, e tra asse ed eventi */
+const TL_AXIS_GAP = 18;
+const TL_EVENT_GAP = 8;
+const TL_PADDING = 16;
+const TL_PERIOD_RADIUS = 12;
+const TL_EVENT_RADIUS = 8;
+
+/**
+ * Timeline: Mermaid usa distanze fisse molto ampie (eventi ~140px sotto i periodi)
+ * e riquadri arrotondati solo in alto. Qui i riquadri diventano rettangoli
+ * arrotondati (stile mindmap, vedi _markdown-obsidian.scss), gli spazi vuoti
+ * vengono ridotti e il viewBox ricalcolato sul contenuto.
+ */
+export function layoutMermaidTimelines(host: HTMLElement): void {
+  host.querySelectorAll<SVGSVGElement>(TIMELINE_SELECTOR).forEach((svg) => {
+    try {
+      layoutTimeline(svg);
+    } catch (e) {
+      console.warn('Timeline layout failed', e);
+    }
+  });
+}
+
+function layoutTimeline(svg: SVGSVGElement): void {
+  const children = Array.from(svg.children);
+  const groups = children.filter((el): el is SVGGElement => el instanceof SVGGElement);
+  const tasks = groups.filter((g) => g.classList.contains('taskWrapper'));
+  const events = groups.filter((g) => g.classList.contains('eventWrapper'));
+  const lines = groups
+    .filter((g) => g.classList.contains('lineWrapper'))
+    .map((g) => g.querySelector('line'))
+    .filter((l): l is SVGLineElement => !!l);
+  const connectors = lines.filter((l) => l.hasAttribute('stroke-dasharray'));
+  const axis = lines.find((l) => !l.hasAttribute('stroke-dasharray'));
+  const sections = groups.filter(
+    (g) => !g.classList.length && g.firstElementChild?.classList.contains('timeline-node')
+  );
+  const title = children.find((el): el is SVGTextElement => el instanceof SVGTextElement);
+
+  if (!tasks.length) return;
+  // SVG non ancora misurabile (es. anteprima nascosta): si riprova al prossimo giro
+  if (!tasks[0].getBBox().height) return;
+  svg.setAttribute(TIMELINE_ATTR, '');
+
+  // Riquadri con tutti gli angoli arrotondati
+  const rounded = (wrapper: SVGGElement, radius: number) => {
+    const path = wrapper.querySelector<SVGPathElement>('path.node-bkg');
+    if (!path) return;
+    const box = path.getBBox();
+    const rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('x', String(box.x));
+    rect.setAttribute('y', String(box.y));
+    rect.setAttribute('width', String(box.width));
+    rect.setAttribute('height', String(box.height));
+    rect.setAttribute('rx', String(radius));
+    rect.setAttribute('ry', String(radius));
+    rect.setAttribute('class', 'node-bkg timeline-box');
+    path.replaceWith(rect);
+  };
+  sections.forEach((g) => rounded(g, TL_PERIOD_RADIUS));
+  tasks.forEach((g) => rounded(g, TL_PERIOD_RADIUS));
+  events.forEach((g) => rounded(g, TL_EVENT_RADIUS));
+
+  const pos = (g: SVGGElement) => {
+    const m = /translate\(\s*([-\d.e]+)[\s,]+([-\d.e]+)/.exec(g.getAttribute('transform') ?? '');
+    return { x: m ? parseFloat(m[1]) : 0, y: m ? parseFloat(m[2]) : 0 };
+  };
+  const move = (g: SVGGElement, x: number, y: number) =>
+    g.setAttribute('transform', `translate(${x}, ${y})`);
+  const height = (g: SVGGElement) => g.querySelector<SVGGraphicsElement>('.node-bkg')?.getBBox().height ?? 0;
+  const width = (g: SVGGElement) => g.querySelector<SVGGraphicsElement>('.node-bkg')?.getBBox().width ?? 0;
+
+  // Periodi subito sotto le intestazioni di sezione
+  const sectionBottom = sections.length
+    ? Math.max(...sections.map((g) => pos(g).y + height(g)))
+    : null;
+  const taskTop = Math.min(...tasks.map((g) => pos(g).y));
+  const targetTop = sectionBottom !== null ? sectionBottom + TL_SECTION_GAP : taskTop;
+  tasks.forEach((g) => {
+    const p = pos(g);
+    move(g, p.x, p.y - taskTop + targetTop);
+  });
+
+  const taskBottom = Math.max(...tasks.map((g) => pos(g).y + height(g)));
+  const axisY = taskBottom + TL_AXIS_GAP;
+
+  // Eventi impilati sotto l'asse, colonna per colonna
+  const columns = new Map<number, SVGGElement[]>();
+  events.forEach((g) => {
+    const x = Math.round(pos(g).x);
+    columns.set(x, [...(columns.get(x) ?? []), g]);
+  });
+  const firstEventTop = new Map<number, number>();
+  columns.forEach((column, x) => {
+    let y = axisY + TL_AXIS_GAP;
+    firstEventTop.set(x, y);
+    column
+      .sort((a, b) => pos(a).y - pos(b).y)
+      .forEach((g) => {
+        move(g, pos(g).x, y);
+        y += height(g) + TL_EVENT_GAP;
+      });
+  });
+
+  // Collegamenti periodo -> primo evento
+  connectors.forEach((line) => {
+    const x = parseFloat(line.getAttribute('x1') ?? '0');
+    const column = tasks.find((g) => Math.abs(pos(g).x + width(g) / 2 - x) < 1);
+    const columnX = column ? Math.round(pos(column).x) : NaN;
+    const end = firstEventTop.get(columnX);
+    line.setAttribute('y1', String(taskBottom));
+    if (end === undefined) {
+      line.parentElement?.remove();
+    } else {
+      line.setAttribute('y2', String(end - 3));
+    }
+  });
+
+  // Asse orizzontale limitato al contenuto
+  const boxes = [...sections, ...tasks];
+  const left = Math.min(...boxes.map((g) => pos(g).x));
+  const right = Math.max(...boxes.map((g) => pos(g).x + width(g)));
+  if (axis) {
+    axis.setAttribute('x1', String(left - 12));
+    axis.setAttribute('x2', String(right + 16));
+    axis.setAttribute('y1', String(axisY));
+    axis.setAttribute('y2', String(axisY));
+  }
+
+  // Titolo centrato appena sopra il contenuto
+  if (title) {
+    if (title.textContent?.trim()) {
+      const top = sectionBottom !== null ? Math.min(...sections.map((g) => pos(g).y)) : targetTop;
+      title.setAttribute('x', String((left + right) / 2));
+      title.setAttribute('y', String(top - 16));
+      title.setAttribute('text-anchor', 'middle');
+    } else {
+      title.remove();
+    }
+  }
+
+  // viewBox sull'unione dei soli elementi visibili (Mermaid lascia un <g> vuoto in 0,0)
+  const parts: { x: number; y: number; w: number; h: number }[] = [];
+  [...sections, ...tasks, ...events].forEach((g) => {
+    const p = pos(g);
+    const b = g.getBBox();
+    parts.push({ x: p.x + b.x, y: p.y + b.y, w: b.width, h: b.height });
+  });
+  [axis, title?.isConnected ? title : null].forEach((el) => {
+    if (!el) return;
+    const b = el.getBBox();
+    parts.push({ x: b.x, y: b.y, w: b.width, h: b.height });
+  });
+  const minX = Math.min(...parts.map((b) => b.x)) - TL_PADDING;
+  const minY = Math.min(...parts.map((b) => b.y)) - TL_PADDING;
+  const vbW = Math.max(...parts.map((b) => b.x + b.w)) + TL_PADDING - minX;
+  const vbH = Math.max(...parts.map((b) => b.y + b.h)) + TL_PADDING - minY;
+  svg.setAttribute('viewBox', `${minX} ${minY} ${vbW} ${vbH}`);
+  svg.setAttribute('width', String(vbW));
+  svg.setAttribute('height', String(vbH));
+  svg.style.maxWidth = `${vbW}px`;
 }
 
 export function layoutMermaidPies(host: HTMLElement): void {

@@ -86,12 +86,12 @@ export class LoginComponent {
   updateEmailErrorMessage() {
     if (this.email.hasError('required')) {
       this.emailErrorMessage =
-        this.translator.labels.emailRequired[this.translator.getLanguage()];
+        this.translator.t('emailRequired');
     } else if (this.email.hasError('email')) {
       this.emailErrorMessage =
-        this.translator.labels.invaildEmail[this.translator.getLanguage()];
+        this.translator.t('invaildEmail');
     } else if (this.email.hasError('doesntExist')) {
-      this.emailErrorMessage = this.translator.labels.emailDoesntExist[this.translator.getLanguage()];
+      this.emailErrorMessage = this.translator.t('emailDoesntExist');
     } else {
       this.emailErrorMessage = '';
     }
@@ -100,9 +100,9 @@ export class LoginComponent {
   updatePasswordErrorMessage() {
     if (this.password.hasError('required')) {
       this.passwordErrorMessage =
-        this.translator.labels.passwordRequired[this.translator.getLanguage()];
+        this.translator.t('passwordRequired');
     } else if (this.password.hasError('doesntExist')) {
-      this.passwordErrorMessage = this.translator.labels.wrongPassword[this.translator.getLanguage()];
+      this.passwordErrorMessage = this.translator.t('wrongPassword');
     } else {
       this.passwordErrorMessage = '';
     }

@@ -54,6 +54,59 @@ body {
 
 
 body.light-theme {
+  /* Palette markdown in stile Obsidian (tema chiaro) */
+  --obs-text-normal: #222222;
+  --obs-text-muted: #5c5c5c;
+  --obs-text-faint: #ababab;
+  --obs-accent: #8a6cef;
+  --obs-bg-primary: #ffffff;
+  --mermaid-page-bg: #fdfbff;
+  /* Diagrammi Mermaid (vedi _markdown-obsidian.scss e mermaid-obsidian-config.ts) */
+  --mm-c1: #086ddd;
+  --mm-c2: #ec7500;
+  --mm-c3: #08b94e;
+  --mm-c4: #e93147;
+  --mm-c5: #7852ee;
+  --mm-c6: #00bfbc;
+  --mm-c7: #e0ac00;
+  --mm-c8: #d53984;
+  --mm-bg: #ffffff;
+  --mm-surface: #f6f6f6;
+  --mm-surface-alt: #fafafa;
+  --mm-border: #d0d0d0;
+  --mm-text: #222222;
+  --mm-text-strong: #111111;
+  --mm-muted: #5c5c5c;
+  --mm-on-color: #1a1a1a;
+  --mm-accent: #8a5cf5;
+  --mm-red: #e93147;
+  --mm-line: #8a8a8a;
+  --mm-line-soft: #b0b0b0;
+  /* Alone chiaro dietro le percentuali sulle fette della torta */
+  --mm-slice-halo: rgba(255, 255, 255, 0.55);
+  --mm-grid: #e4e4e4;
+  --mm-done-border: #bdbdbd;
+  --mm-root-bg: #ececec;
+  --mm-root-border: #9a9a9a;
+  --obs-text-accent: #7d5bed;
+  --obs-text-accent-hover: #9a82f2;
+  --obs-border: #e0e0e0;
+  --obs-indent-guide: rgba(0, 0, 0, 0.12);
+  --obs-highlight: rgba(255, 208, 0, 0.4);
+  --obs-code-bg: #f6f6f6;
+  --obs-code-normal: #222222;
+  --obs-code-comment: #ababab;
+  --obs-code-punctuation: #5c5c5c;
+  --obs-red: #e93147;
+  --obs-orange: #ec7500;
+  --obs-yellow: #e0ac00;
+  --obs-green: #08b94e;
+  --obs-cyan: #00bfbc;
+  --obs-blue: #086ddd;
+  --obs-purple: #7852ee;
+  --obs-pink: #d53984;
+  --obs-gray: #9e9e9e;
+
   margin: 0;
   padding: 0;
   font-family: "Varela Round";
@@ -107,18 +160,6 @@ body.light-theme {
     }
   }
 
-  markdown table {
-    border: 1px solid rgb(36, 34, 35);
-  }
-
-  markdown th {
-    border: 1px solid rgb(36, 34, 35);
-  }
-
-  markdown td {
-    border: 1px solid rgb(36, 34, 35);
-  }
-
   blockquote {
     border-left: 3px solid rgba(0, 0, 0, 0.21);
     padding-left: 12px;
@@ -127,6 +168,58 @@ body.light-theme {
 }
 
 body.dark-theme {
+  /* Palette markdown in stile Obsidian (tema scuro) */
+  --obs-text-normal: #dadada;
+  --obs-text-muted: #b3b3b3;
+  --obs-text-faint: #666666;
+  --obs-accent: #8a6cef;
+  --obs-bg-primary: #1e1e1e;
+  --mermaid-page-bg: #1a1b1f;
+  /* Diagrammi Mermaid (vedi _markdown-obsidian.scss e mermaid-obsidian-config.ts) */
+  --mm-c1: #027aff;
+  --mm-c2: #e9973f;
+  --mm-c3: #44cf6e;
+  --mm-c4: #fb464c;
+  --mm-c5: #a882ff;
+  --mm-c6: #53dfdd;
+  --mm-c7: #e0de71;
+  --mm-c8: #fa99cd;
+  --mm-bg: #1e1e1e;
+  --mm-surface: #2a2a2a;
+  --mm-surface-alt: #232323;
+  --mm-border: #454545;
+  --mm-text: #dadada;
+  --mm-text-strong: #f0f0f0;
+  --mm-muted: #b3b3b3;
+  --mm-on-color: #1e1e1e;
+  --mm-accent: #8a5cf5;
+  --mm-red: #fb464c;
+  --mm-line: #9a9a9a;
+  --mm-line-soft: #5f5f5f;
+  --mm-slice-halo: transparent;
+  --mm-grid: #3a3a3a;
+  --mm-done-border: #5a5a5a;
+  --mm-root-bg: #303030;
+  --mm-root-border: #6a6a6a;
+  --obs-text-accent: #9478f0;
+  --obs-text-accent-hover: #a993f3;
+  --obs-border: #363636;
+  --obs-indent-guide: rgba(255, 255, 255, 0.12);
+  --obs-highlight: rgba(255, 208, 0, 0.4);
+  --obs-code-bg: #242424;
+  --obs-code-normal: #dadada;
+  --obs-code-comment: #666666;
+  --obs-code-punctuation: #b3b3b3;
+  --obs-red: #fb464c;
+  --obs-orange: #e9973f;
+  --obs-yellow: #e0de71;
+  --obs-green: #44cf6e;
+  --obs-cyan: #53dfdd;
+  --obs-blue: #027aff;
+  --obs-purple: #a882ff;
+  --obs-pink: #fa99cd;
+  --obs-gray: #9e9e9e;
+
   margin: 0;
   padding: 0;
   font-family: "Varela Round";
@@ -180,18 +273,6 @@ body.dark-theme {
     }
   }
 
-  markdown table {
-    border: 1px solid gainsboro;
-  }
-
-  markdown th {
-    border: 1px solid gainsboro;
-  }
-
-  markdown td {
-    border: 1px solid gainsboro;
-  }
-
   blockquote {
     border-left: 3px solid rgba(255, 255, 255, 0.21);
     padding-left: 12px;
@@ -213,4 +294,152 @@ body.dark-theme img {
     'wght' 400,
     'GRAD' 0,
     'opsz' 24
+}
+/*
+ * Blocchi di codice nel tema chiaro: colori di VS Code "Light+", in coppia con
+ * il tema scuro prism-vsc-dark-plus.css usato nel tema scuro.
+ */
+body.light-theme {
+  pre[class*="language-"],
+  code[class*="language-"] {
+    color: #1f1f1f;
+  }
+
+  pre[class*="language-"] {
+    background: #f6f7f8;
+    box-shadow: inset 0 0 0 1px #e3e3e3;
+  }
+
+  pre[class*="language-"]::selection,
+  code[class*="language-"]::selection,
+  pre[class*="language-"] *::selection,
+  code[class*="language-"] *::selection {
+    background: #add6ff;
+  }
+
+  .line-numbers .line-numbers-rows {
+    border-right-color: #d6d6d6;
+  }
+
+  .line-numbers-rows > span::before {
+    color: #9e9e9e;
+  }
+
+  .token.comment,
+  .token.prolog,
+  .token.doctype .token.doctype-tag {
+    color: #008000;
+  }
+
+  .token.comment {
+    font-style: italic;
+  }
+
+  .token.punctuation,
+  .token.operator,
+  .token.attr-value .token.punctuation.attr-equals {
+    color: #393a34;
+  }
+
+  .token.keyword,
+  .token.boolean,
+  .token.important,
+  .token.operator.arrow,
+  .token.entity,
+  .token.punctuation.interpolation-punctuation,
+  .token.attr-value,
+  .token.attr-value .token.punctuation {
+    color: #0000ff;
+  }
+
+  .token.keyword.module,
+  .token.keyword.control-flow,
+  .token.atrule,
+  .token.atrule .token.rule {
+    color: #af00db;
+  }
+
+  .token.string,
+  .token.char,
+  .token.deleted {
+    color: #a31515;
+  }
+
+  .token.number,
+  .token.unit,
+  .token.inserted {
+    color: #098658;
+  }
+
+  .token.function,
+  .token.function .token.maybe-class-name,
+  .token.atrule .token.url .token.function,
+  .language-regex .token.anchor {
+    color: #795e26;
+  }
+
+  .token.class-name,
+  .token.maybe-class-name,
+  .token.builtin,
+  .token.namespace {
+    color: #267f99;
+  }
+
+  .token.property,
+  .token.variable,
+  .token.parameter,
+  .token.constant,
+  .token.console,
+  .token.interpolation,
+  .token.doctype .token.name,
+  .token.atrule .token.url,
+  .token.imports .token.maybe-class-name,
+  .token.exports .token.maybe-class-name {
+    color: #001080;
+  }
+
+  .token.constant {
+    color: #0070c1;
+  }
+
+  .token.regex,
+  .token.escape {
+    color: #811f3f;
+  }
+
+  .token.selector,
+  .token.tag,
+  .token.symbol,
+  .token.cdata {
+    color: #800000;
+  }
+
+  .token.tag .token.punctuation,
+  .language-html .token.punctuation {
+    color: #800000;
+  }
+
+  .token.attr-name {
+    color: #e50000;
+  }
+
+  .language-css .token.property {
+    color: #e50000;
+  }
+
+  pre[class*="language-javascript"],
+  code[class*="language-javascript"],
+  pre[class*="language-jsx"],
+  code[class*="language-jsx"],
+  pre[class*="language-typescript"],
+  code[class*="language-typescript"],
+  pre[class*="language-tsx"],
+  code[class*="language-tsx"] {
+    color: #001080;
+  }
+
+  pre[class*="language-css"],
+  code[class*="language-css"] {
+    color: #a31515;
+  }
 }
