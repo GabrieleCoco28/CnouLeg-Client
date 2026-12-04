@@ -1135,7 +1135,52 @@ markdown::ng-deep {
             fill: #f43f5e !important;
         }
 
-        /* --- Pie & XY Chart --- */
+        /* --- Gantt Chart: larghezza minima, scorre orizzontalmente su schermi stretti --- */
+        svg[aria-roledescription="gantt"] {
+            min-width: 640px;
+        }
+
+        /* --- Pie Chart --- */
+        svg[aria-roledescription="pie"] {
+            overflow: visible;
+
+            .pieCircle {
+                opacity: 1 !important;
+                stroke: #1c1c1f !important;
+                stroke-width: 2px !important;
+                stroke-linejoin: round;
+                vector-effect: non-scaling-stroke;
+            }
+
+            .pieOuterCircle {
+                display: none;
+            }
+
+            .slice {
+                font-weight: 600 !important;
+                paint-order: stroke;
+                stroke: rgba(0, 0, 0, 0.35);
+                stroke-width: 3px;
+                stroke-linejoin: round;
+            }
+
+            .pieTitleText {
+                fill: #f4f4f5 !important;
+                font-weight: 600 !important;
+            }
+
+            .legend rect {
+                rx: 4px;
+                ry: 4px;
+                stroke: none !important;
+            }
+
+            .legend text {
+                fill: #e4e4e7 !important;
+            }
+        }
+
+        /* --- XY Chart --- */
         .legend rect {
             rx: 4px;
             ry: 4px;

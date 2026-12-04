@@ -2,11 +2,13 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  OnDestroy,
   OnInit,
   ViewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
+import { observeMermaidPies } from '../mermaid-pie-layout';
 import { MermaidAPI } from 'ngx-markdown';
 import {
   CnouLegAPIService,
@@ -33,7 +35,7 @@ declare const renderMathInElement: any;
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class NoteComponent implements OnInit {
+export class NoteComponent implements OnInit, OnDestroy {
   @ViewChild('markdownContainer', { read: ElementRef })
   markdownContainer?: ElementRef;
 
@@ -98,19 +100,28 @@ export class NoteComponent implements OnInit {
       tagLabelBackground: '#2e2618',
       tagLabelBorder: '#b45309',
 
-      /* Pie Chart */
-      pie1: '#7f6df2',
-      pie2: '#38bdf8',
-      pie3: '#10b981',
-      pie4: '#f59e0b',
-      pie5: '#f43f5e',
-      pie6: '#a78bfa',
-      pie7: '#2dd4bf',
-      pie8: '#fb923c',
+      /* Pie Chart (palette categoriale validata per daltonismo su sfondo scuro) */
+      pie1: '#338ced',
+      pie2: '#e76624',
+      pie3: '#00a888',
+      pie4: '#d28e05',
+      pie5: '#e24d8b',
+      pie6: '#0aac23',
+      pie7: '#9887ef',
+      pie8: '#eb6263',
+      pie9: '#a1a1aa',
+      pie10: '#71717a',
+      pie11: '#d4d4d8',
+      pie12: '#52525b',
+      pieOpacity: '1',
       pieStrokeColor: '#1c1c1f',
       pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '0px',
+      pieTitleTextSize: '18px',
       pieTitleTextColor: '#f4f4f5',
+      pieSectionTextSize: '13px',
       pieSectionTextColor: '#ffffff',
+      pieLegendTextSize: '14px',
       pieLegendTextColor: '#e4e4e7',
 
       /* Mindmap & Timeline */
@@ -146,6 +157,17 @@ export class NoteComponent implements OnInit {
       mirrorActors: true,
       useMaxWidth: false,
     },
+    gantt: {
+      // Larghezza logica fissa: su schermi stretti il diagramma scorre
+      // orizzontalmente invece di essere schiacciato
+      useWidth: 860,
+      useMaxWidth: true,
+      barHeight: 24,
+      barGap: 6,
+      fontSize: 12,
+      sectionFontSize: 12,
+      leftPadding: 90,
+    },
   };
 
   public readyCalls = 0;
@@ -161,6 +183,8 @@ export class NoteComponent implements OnInit {
   public rating = 0;
 
   public parameters: any;
+
+  private stopPieObserver?: () => void;
 
   constructor(
     public cnoulegAPIService: CnouLegAPIService,
@@ -302,8 +326,13 @@ export class NoteComponent implements OnInit {
   }
 
   ngAfterViewInit() {
+    this.stopPieObserver = observeMermaidPies(this.elementRef.nativeElement);
     this.spinner.show();
     this.auth();
+  }
+
+  ngOnDestroy(): void {
+    this.stopPieObserver?.();
   }
 
   load() {
