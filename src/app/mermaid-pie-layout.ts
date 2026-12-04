@@ -43,8 +43,16 @@ export function observeMermaidDiagrams(host: HTMLElement): () => void {
     });
   };
 
-  const observer = new MutationObserver(schedule);
+  // La direzione dei flowchart va letta dal sorgente, che Mermaid rimuove dal
+  // contenitore in modo sincrono appena inizia il rendering: lo si recupera dai
+  // nodi rimossi registrati nelle mutation
+  const observer = new MutationObserver((records) => {
+    tagFlowchartDirectionsFromRecords(records);
+    tagFlowchartDirections(host);
+    schedule();
+  });
   observer.observe(host, { childList: true, subtree: true });
+  tagFlowchartDirections(host);
   schedule();
 
   return () => observer.disconnect();
@@ -59,23 +67,68 @@ const FLUID_DIAGRAMS: Record<string, number> = {
   timeline: 0.6,
   gitGraph: 0.65,
 };
+/** Flowchart orizzontali (LR / RL): stessa logica, con questa frazione minima */
+const HORIZONTAL_FLOWCHART_MIN_SCALE = 0.6;
+const FLOW_DIR_ATTR = 'data-flow-direction';
 const FLUID_ATTR = 'data-fluid-layout';
-const FLUID_SELECTOR = Object.keys(FLUID_DIAGRAMS)
-  .map((type) => `svg[aria-roledescription="${type}"]:not([${FLUID_ATTR}])`)
-  .join(', ');
+const FLUID_SELECTOR = [
+  ...Object.keys(FLUID_DIAGRAMS).map(
+    (type) => `svg[aria-roledescription="${type}"]:not([${FLUID_ATTR}])`
+  ),
+  // "flowchart-v2" con il renderer predefinito, "flowchart" con quello legacy
+  `.mermaid[${FLOW_DIR_ATTR}="horizontal"] svg[aria-roledescription^="flowchart"]:not([${FLUID_ATTR}])`,
+].join(', ');
 
 /**
- * Rende fluidi i diagrammi a larghezza fissa (sequenza, timeline, git graph):
- * occupano al massimo la loro larghezza naturale, si restringono con lo schermo
- * fino alla frazione indicata in FLUID_DIAGRAMS e solo oltre il contenitore
- * inizia a scorrere orizzontalmente.
+ * L'SVG di un flowchart non indica la direzione: la si legge dal sorgente
+ * (`flowchart LR`, `graph RL`, ...) e la si salva come attributo sul
+ * contenitore .mermaid.
+ */
+function setFlowchartDirection(el: Element, source: string): void {
+  if (el.hasAttribute(FLOW_DIR_ATTR) || !source.trim()) return;
+  const horizontal = /^\s*(?:flowchart|graph)\s+(?:LR|RL)\b/im.test(source);
+  el.setAttribute(FLOW_DIR_ATTR, horizontal ? 'horizontal' : 'other');
+}
+
+/** Contenitori che hanno ancora il sorgente (Mermaid non ha ancora iniziato) */
+function tagFlowchartDirections(host: HTMLElement): void {
+  host.querySelectorAll<HTMLElement>(`.mermaid:not([${FLOW_DIR_ATTR}])`).forEach((el) => {
+    if (el.querySelector('svg')) return;
+    setFlowchartDirection(el, el.textContent ?? '');
+  });
+}
+
+/**
+ * Mermaid svuota il contenitore (innerHTML = '') in modo sincrono all'avvio del
+ * rendering, prima che l'observer venga notificato: il sorgente si trova solo
+ * nei nodi di testo rimossi registrati nelle mutation.
+ */
+function tagFlowchartDirectionsFromRecords(records: MutationRecord[]): void {
+  for (const record of records) {
+    const target = record.target;
+    if (!(target instanceof Element) || !target.matches('.mermaid')) continue;
+    const removedText = Array.from(record.removedNodes)
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent ?? '')
+      .join('');
+    setFlowchartDirection(target, removedText);
+  }
+}
+
+/**
+ * Rende fluidi i diagrammi a larghezza fissa (sequenza, timeline, git graph) e i
+ * flowchart orizzontali: occupano al massimo la loro larghezza naturale, si
+ * restringono con lo schermo fino alla frazione minima indicata e solo oltre il
+ * contenitore inizia a scorrere orizzontalmente.
  */
 export function layoutMermaidFluidDiagrams(host: HTMLElement): void {
   host.querySelectorAll<SVGSVGElement>(FLUID_SELECTOR).forEach((svg) => {
     const type = svg.getAttribute('aria-roledescription') ?? '';
     // La timeline va resa fluida solo dopo essere stata compattata
     if (type === 'timeline' && !svg.hasAttribute(TIMELINE_ATTR)) return;
-    const minScale = FLUID_DIAGRAMS[type];
+    const minScale = type.startsWith('flowchart')
+      ? HORIZONTAL_FLOWCHART_MIN_SCALE
+      : FLUID_DIAGRAMS[type];
     const widthAttr = svg.getAttribute('width') ?? '';
     // Con useMaxWidth Mermaid mette width="100%" e la larghezza vera nel viewBox
     const natural = widthAttr.endsWith('%')

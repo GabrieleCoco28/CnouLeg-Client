@@ -521,6 +521,10 @@ export class TranslatorService {
       it: 'Diagramma di flusso',
       en: 'Flowchart'
     },
+    flowchart_horizontal: {
+      it: 'Diagramma di flusso orizzontale',
+      en: 'Horizontal flowchart'
+    },
     mindmap: {
       it: 'Mappa mentale',
       en: 'Mindmap'

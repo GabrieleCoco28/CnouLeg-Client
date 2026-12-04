@@ -34,6 +34,8 @@ export class UserComponent {
   public userInfo?: User;
   public isCurrentUser = false;
   public isEditMode = false;
+  // Contatori caratteri del form di modifica: letti dal template, aggiornati su (input)
+  public charCounts = { username: 0, bio: 0, subject: 0, school: 0 };
   public currentAvatarUrl = '../../assets/default.svg';
   public lastSavedAvatarUrl = '../../assets/default.svg';
   public defaultAvatarUrl = '../../assets/default.svg';
@@ -121,7 +123,19 @@ export class UserComponent {
   toggleEdit() {
     if (this.isCurrentUser) {
       this.isEditMode = !this.isEditMode;
+      if (this.isEditMode) {
+        this.charCounts = {
+          username: this.userInfo?.username?.trim().length ?? 0,
+          bio: this.userInfo?.bio?.trim().length ?? 0,
+          subject: this.userInfo?.subject?.trim().length ?? 0,
+          school: this.userInfo?.school?.trim().length ?? 0,
+        };
+      }
     }
+  }
+
+  updateCharCount(field: keyof typeof this.charCounts, value: string) {
+    this.charCounts[field] = value.trim().length;
   }
 
   setRole(role: string) {

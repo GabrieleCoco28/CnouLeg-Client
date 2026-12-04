@@ -346,6 +346,10 @@
               <mat-icon class="material-symbols-rounded">account_tree</mat-icon>
               <span>{{translator.t('flowchart')}}</span>
             </button>
+            <button mat-menu-item (click)="insertMermaid('flowchart_lr')">
+              <mat-icon class="material-symbols-rounded">linear_scale</mat-icon>
+              <span>{{translator.t('flowchart_horizontal')}}</span>
+            </button>
             <button mat-menu-item (click)="insertMermaid('sequence')">
               <mat-icon class="material-symbols-rounded">swap_horiz</mat-icon>
               <span>{{translator.t('sequence_diagram')}}</span>
