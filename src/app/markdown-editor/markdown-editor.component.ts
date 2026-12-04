@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  OnDestroy,
   ViewChild,
   inject,
 } from '@angular/core';
@@ -12,6 +13,7 @@ import { COMMA, ENTER, TAB } from '@angular/cdk/keycodes';
 import { MatChipEditedEvent, MatChipInputEvent } from '@angular/material/chips';
 import { MermaidAPI } from 'ngx-markdown';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
+import { observeMermaidPies } from '../mermaid-pie-layout';
 import { MarkdownLinkDialogComponent } from '../markdown-link-dialog/markdown-link-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
 import { validateImage } from 'image-validator';
@@ -44,7 +46,7 @@ export interface ScannedDocumentResult {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class MarkdownEditorComponent implements AfterViewInit {
+export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   @ViewChild('titleRef') titleRef!: ElementRef<HTMLInputElement>;
   @ViewChild('descriptionRef') descriptionRef!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('markdownRef') markdownRef!: ElementRef<HTMLTextAreaElement>;
@@ -160,19 +162,28 @@ export class MarkdownEditorComponent implements AfterViewInit {
       tagLabelBackground: '#2e2618',
       tagLabelBorder: '#b45309',
 
-      /* Pie Chart */
-      pie1: '#7f6df2',
-      pie2: '#38bdf8',
-      pie3: '#10b981',
-      pie4: '#f59e0b',
-      pie5: '#f43f5e',
-      pie6: '#a78bfa',
-      pie7: '#2dd4bf',
-      pie8: '#fb923c',
+      /* Pie Chart (palette categoriale validata per daltonismo su sfondo scuro) */
+      pie1: '#338ced',
+      pie2: '#e76624',
+      pie3: '#00a888',
+      pie4: '#d28e05',
+      pie5: '#e24d8b',
+      pie6: '#0aac23',
+      pie7: '#9887ef',
+      pie8: '#eb6263',
+      pie9: '#a1a1aa',
+      pie10: '#71717a',
+      pie11: '#d4d4d8',
+      pie12: '#52525b',
+      pieOpacity: '1',
       pieStrokeColor: '#1c1c1f',
       pieStrokeWidth: '2px',
+      pieOuterStrokeWidth: '0px',
+      pieTitleTextSize: '18px',
       pieTitleTextColor: '#f4f4f5',
+      pieSectionTextSize: '13px',
       pieSectionTextColor: '#ffffff',
+      pieLegendTextSize: '14px',
       pieLegendTextColor: '#e4e4e7',
 
       /* Mindmap & Timeline */
@@ -208,6 +219,17 @@ export class MarkdownEditorComponent implements AfterViewInit {
       mirrorActors: true,
       useMaxWidth: false,
     },
+    gantt: {
+      // Larghezza logica fissa: su schermi stretti il diagramma scorre
+      // orizzontalmente invece di essere schiacciato
+      useWidth: 860,
+      useMaxWidth: true,
+      barHeight: 24,
+      barGap: 6,
+      fontSize: 12,
+      sectionFontSize: 12,
+      leftPadding: 90,
+    },
   };
 
   public loadedImages: any[] = [];
@@ -215,6 +237,8 @@ export class MarkdownEditorComponent implements AfterViewInit {
   public loadedDocuments: File[] = [];
 
   public parameters: any;
+
+  private stopPieObserver?: () => void;
 
   constructor(
     public translator: TranslatorService,
@@ -314,11 +338,16 @@ export class MarkdownEditorComponent implements AfterViewInit {
   }
 
   ngAfterViewInit(): void {
+    this.stopPieObserver = observeMermaidPies(this.elementRef.nativeElement);
     this.autoResizeDescription();
     const textarea = this.markdownRef?.nativeElement;
     if (textarea) {
       this.autoResizeTextarea(textarea, false);
     }
+  }
+
+  ngOnDestroy(): void {
+    this.stopPieObserver?.();
   }
 
   get canUndo(): boolean {
