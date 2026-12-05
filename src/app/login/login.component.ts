@@ -1,4 +1,6 @@
-import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { NavigationHistoryService } from '../navigation-history.service';
+
 import { TranslatorService } from '../translator.service';
 import { CnouLegAPIService } from '../cnou-leg-api.service';
 import { Router } from '@angular/router';
@@ -14,6 +16,8 @@ import { merge } from 'rxjs';
     standalone: false
 })
 export class LoginComponent {
+  private nav = inject(NavigationHistoryService);
+
   @ViewChild('emailRef') emailRef!: ElementRef<HTMLInputElement>;
   @ViewChild('passwordRef') passwordRef!: ElementRef<HTMLInputElement>;
 
@@ -54,7 +58,7 @@ export class LoginComponent {
       .subscribe({
         next: (v) => {
           localStorage.setItem('access_token', v.token);
-          this.router.navigateByUrl('/');
+          this.nav.leaveAuthFlow('/');
         },
         error: (err) => {
           if (

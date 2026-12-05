@@ -1,4 +1,6 @@
-import { Component, ElementRef, Input, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, Input, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { NavigationHistoryService } from '../navigation-history.service';
+
 import { CnouLegAPIService, Note } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
 import { Router } from '@angular/router';
@@ -13,6 +15,7 @@ import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipb
     standalone: false
 })
 export class NotesHeaderComponent {
+  private nav = inject(NavigationHistoryService);
   @Input() data!: Note;
   public isCurrentUser = false;
 
@@ -105,6 +108,6 @@ export class NotesHeaderComponent {
   }
 
   back() {
-    history.back();
+    this.nav.back('/');
   }
 }

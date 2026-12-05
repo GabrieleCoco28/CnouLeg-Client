@@ -6,7 +6,9 @@ import {
   OnInit,
   ViewChild,
   ChangeDetectionStrategy,
+  inject,
 } from '@angular/core';
+import { NavigationHistoryService } from '../navigation-history.service';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
 import { observeMermaidDiagrams } from '../mermaid-pie-layout';
 import {
@@ -41,6 +43,7 @@ import { MediaItem, MediaViewerComponent } from '../media-viewer/media-viewer.co
   standalone: false,
 })
 export class NoteComponent implements OnInit, OnDestroy {
+  private nav = inject(NavigationHistoryService);
   @ViewChild('markdownContainer', { read: ElementRef })
   markdownContainer?: ElementRef;
 
@@ -119,7 +122,7 @@ export class NoteComponent implements OnInit, OnDestroy {
               });
             el.nativeElement.addEventListener('keydown', (e: KeyboardEvent) => {
               if (e.key === 'Escape') {
-                history.back();
+                this.nav.back('/');
               }
             });
 
@@ -143,7 +146,7 @@ export class NoteComponent implements OnInit, OnDestroy {
             }
           },
           error: (e) => {
-            this.router.navigateByUrl('/noteNotFound');
+            this.router.navigateByUrl('/noteNotFound', { replaceUrl: true });
           },
         });
 
