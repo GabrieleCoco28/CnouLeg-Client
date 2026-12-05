@@ -110,7 +110,9 @@ body.light-theme {
   margin: 0;
   padding: 0;
   font-family: "Varela Round";
-  background-color: #fdfbff;
+  /* Sfondo della pagina, usato anche per ottenere colori pieni (es. linee delle risposte) */
+  --app-bg: #fdfbff;
+  background-color: var(--app-bg);
   color: #1a1b1f;
 
   mat-card {
@@ -223,7 +225,8 @@ body.dark-theme {
   margin: 0;
   padding: 0;
   font-family: "Varela Round";
-  background-color: #1a1b1f;
+  --app-bg: #1a1b1f;
+  background-color: var(--app-bg);
   color: gainsboro;
 
   mat-card {

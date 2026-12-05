@@ -21,6 +21,7 @@ import { NotesHeaderComponent } from './notes-header/notes-header.component';
 import { CommentCardComponent } from './comment-card/comment-card.component';
 import { MediaViewerComponent } from './media-viewer/media-viewer.component';
 import { NoteCardComponent } from './note-card/note-card.component';
+import { ScanNotesDialogComponent } from './scan-notes-dialog/scan-notes-dialog.component';
 import { NoteNotFoundComponent } from './note-not-found/note-not-found.component';
 import { SearchHeaderComponent } from './search-header/search-header.component';
 import { RegisterComponent } from './register/register.component';
@@ -92,6 +93,7 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         SearchComponent,
         MediaViewerComponent,
         NoteCardComponent,
+        ScanNotesDialogComponent,
         NoteNotFoundComponent,
         SearchHeaderComponent,
         RegisterComponent,

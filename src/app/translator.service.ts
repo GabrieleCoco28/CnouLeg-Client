@@ -666,8 +666,76 @@ export class TranslatorService {
       en: 'Scan notes',
     },
     scanNotesHint: {
-      it: 'Foto di appunti scritti a mano, convertiti in Markdown',
-      en: 'Photos of handwritten notes, converted to Markdown',
+      it: 'Fino a 4 foto di appunti scritti a mano, convertite in Markdown',
+      en: 'Up to 4 photos of handwritten notes, converted to Markdown',
+    },
+    scanDialogHint: {
+      it: "Fino a {n} foto di appunti scritti a mano: verranno convertite in Markdown nell'ordine mostrato.",
+      en: 'Up to {n} photos of handwritten notes: they will be converted to Markdown in the order shown.',
+    },
+    scanAddPhoto: {
+      it: 'Aggiungi foto',
+      en: 'Add photo',
+    },
+    scanFromGallery: {
+      it: 'Dalla galleria',
+      en: 'From gallery',
+    },
+    scanChooseImages: {
+      it: 'Scegli immagini',
+      en: 'Choose images',
+    },
+    scanConvert: {
+      it: 'Converti',
+      en: 'Convert',
+    },
+    scanCropTitle: {
+      it: 'Ritaglia foto',
+      en: 'Crop photo',
+    },
+    scanCropHint: {
+      it: 'Trascina i bordi per tenere solo gli appunti',
+      en: 'Drag the edges to keep only the notes',
+    },
+    scanUsePhoto: {
+      it: 'Usa foto',
+      en: 'Use photo',
+    },
+    scanApplyCrop: {
+      it: 'Applica',
+      en: 'Apply',
+    },
+    scanMoveBack: {
+      it: 'Sposta prima',
+      en: 'Move earlier',
+    },
+    scanMoveForward: {
+      it: 'Sposta dopo',
+      en: 'Move later',
+    },
+    scanNotAnImage: {
+      it: "Il file scelto non è un'immagine valida.",
+      en: 'The selected file is not a valid image.',
+    },
+    scanImageTooLarge: {
+      it: '"{name}" supera i 10 MB e non è stata aggiunta.',
+      en: '"{name}" is larger than 10 MB and was not added.',
+    },
+    scanLimitReached: {
+      it: 'Puoi aggiungere al massimo {n} foto per volta.',
+      en: 'You can add up to {n} photos at a time.',
+    },
+    scanFailed: {
+      it: 'Conversione non riuscita, riprova.',
+      en: 'Conversion failed, please try again.',
+    },
+    rotateLeft: {
+      it: 'Ruota a sinistra',
+      en: 'Rotate left',
+    },
+    rotateRight: {
+      it: 'Ruota a destra',
+      en: 'Rotate right',
     },
     noteDetails: {
       it: 'Dettagli',
@@ -768,10 +836,6 @@ export class TranslatorService {
     takePhoto: {
       it: 'Scatta foto',
       en: 'Take photo',
-    },
-    uploadImage: {
-      it: 'Carica immagine',
-      en: 'Upload image',
     },
     showHidePassword: {
       it: 'Mostra o nascondi la password',

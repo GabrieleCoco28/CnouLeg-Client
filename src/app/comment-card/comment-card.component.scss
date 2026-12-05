@@ -289,6 +289,9 @@
 
 /* Lista sotto-commenti con linee di collegamento ad albero stile YouTube */
 .subcomments-list {
+    /* Colore pieno (non trasparente): dove tronco e rami si sovrappongono
+       la linea resta uniforme invece di diventare più scura */
+    --thread-line: color-mix(in srgb, currentColor 24%, var(--app-bg, Canvas));
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
@@ -310,8 +313,8 @@
         top: 0;
         width: 12px;
         height: 16px;
-        border-left: 2px solid color-mix(in srgb, currentColor 24%, transparent);
-        border-bottom: 2px solid color-mix(in srgb, currentColor 24%, transparent);
+        border-left: 2px solid var(--thread-line);
+        border-bottom: 2px solid var(--thread-line);
         border-bottom-left-radius: 10px;
         pointer-events: none;
     }
@@ -328,7 +331,7 @@
         left: -15px;
         top: 5px;
         bottom: -0.85rem;
-        border-left: 2px solid color-mix(in srgb, currentColor 24%, transparent);
+        border-left: 2px solid var(--thread-line);
         pointer-events: none;
     }
 }

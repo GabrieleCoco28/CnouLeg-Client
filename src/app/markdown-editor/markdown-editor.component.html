@@ -17,31 +17,16 @@
           <span>{{translator.t('uploadMarkdown')}}</span>
         </button>
 
-        <!-- Scansione / caricamento di un documento da convertire in Markdown -->
-        <button mat-stroked-button type="button" class="header-btn" [matMenuTriggerFor]="scanDocumentMenu">
+        <!-- Scansione di appunti (fino a 4 foto) da convertire in Markdown -->
+        <button mat-stroked-button type="button" class="header-btn" (click)="openScanDialog()">
           <mat-icon class="material-symbols-rounded">document_scanner</mat-icon>
           <span>{{translator.t('scanNotes')}}</span>
         </button>
       </div>
 
-      <mat-menu #scanDocumentMenu>
-        <button mat-menu-item type="button" (click)="scanCameraInput.click()">
-          <mat-icon class="material-symbols-rounded">photo_camera</mat-icon>
-          <span>{{translator.t('takePhoto')}}</span>
-        </button>
-        <button mat-menu-item type="button" (click)="scanUploadInput.click()">
-          <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
-          <span>{{translator.t('uploadImage')}}</span>
-        </button>
-      </mat-menu>
-
-      <!-- Input nascosti: file Markdown, fotocamera e file picker -->
+      <!-- Input nascosto: file Markdown -->
       <input type="file" hidden accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain"
         (click)="markdownFileInput.value = ''" (change)="onMarkdownFileSelected($event)" #markdownFileInput>
-      <input type="file" hidden accept="image/*" capture="environment"
-        (click)="scanCameraInput.value = ''" (change)="onDocumentScanned($event, 'camera')" #scanCameraInput>
-      <input type="file" hidden accept="image/*" (click)="scanUploadInput.value = ''"
-        (change)="onDocumentScanned($event, 'upload')" #scanUploadInput>
     </header>
 
     <!-- 1. Contenuto: editor Markdown + anteprima -->
@@ -583,7 +568,7 @@
       <div class="start-options">
         <span class="start-title">{{translator.t('startWritingOr')}}</span>
         <div class="start-actions">
-          <button type="button" class="start-option" [matMenuTriggerFor]="scanDocumentMenu">
+          <button type="button" class="start-option" (click)="openScanDialog()">
             <mat-icon class="material-symbols-rounded start-option-icon">document_scanner</mat-icon>
             <span class="start-option-text">
               <span class="start-option-label">{{translator.t('scanNotes')}}</span>

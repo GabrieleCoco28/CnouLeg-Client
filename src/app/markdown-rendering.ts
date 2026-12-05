@@ -61,7 +61,7 @@ export function formatObsidianMarkdown(
 ): string {
   if (!content) return '';
 
-  const normalized = content.replace(/\r\n?/g, '\n');
+  const normalized = prepareMermaidBlocks(content.replace(/\r\n?/g, '\n'));
 
   // Supporta anche i callout pieghevoli di Obsidian: [!NOTE]- e [!NOTE]+
   const calloutHeaderRegex =
@@ -240,6 +240,49 @@ export function formatObsidianMarkdown(
     .join('\n');
 }
 
+/** Elementi per riga nei diagrammi C4, se l'autore non li indica (come Obsidian) */
+const C4_SHAPES_PER_ROW = 2;
+const C4_HEADER = /^C4(?:Context|Container|Component|Dynamic|Deployment)$/;
+
+/**
+ * Ritocchi al sorgente dei diagrammi Mermaid prima del rendering:
+ * - gitGraph senza orientamento diventa esplicitamente LR: Mermaid 10 non azzera
+ *   l'orientamento tra un diagramma e l'altro, quindi dopo un gitGraph TB anche
+ *   quelli successivi verrebbero disegnati in verticale;
+ * - i C4 dispongono gli elementi su righe da C4_SHAPES_PER_ROW, salvo un
+ *   UpdateLayoutConfig dell'autore (Mermaid ne affianca 4: troppo larghi per una nota).
+ */
+export function prepareMermaidBlocks(markdown: string): string {
+  return markdown.replace(
+    /^([ \t>]*)(```|~~~)[ \t]*mermaid[^\n]*\n([\s\S]*?)^\1\2[ \t]*$/gm,
+    (block: string, prefix: string, fence: string, body: string) => {
+      const lines = body.split('\n');
+      const strip = (line: string) => line.slice(prefix.length).trim();
+
+      // Intestazione: prima riga utile, dopo frontmatter e direttive %%
+      let i = 0;
+      if (strip(lines[0] ?? '') === '---') {
+        i = lines.findIndex((line, idx) => idx > 0 && strip(line) === '---') + 1;
+        if (i === 0) return block;
+      }
+      while (i < lines.length && (strip(lines[i]) === '' || strip(lines[i]).startsWith('%%'))) i++;
+      const header = strip(lines[i] ?? '');
+
+      if (/^gitGraph\s*:?$/.test(header)) {
+        lines[i] = `${prefix}gitGraph LR:`;
+      } else if (C4_HEADER.test(header) && !/\bUpdateLayoutConfig\s*\(/.test(body)) {
+        lines.splice(
+          i + 1,
+          0,
+          `${prefix}UpdateLayoutConfig($c4ShapeInRow="${C4_SHAPES_PER_ROW}", $c4BoundaryInRow="${C4_SHAPES_PER_ROW}")`
+        );
+      } else {
+        return block;
+      }
+      return `${prefix}${fence}mermaid\n${lines.join('\n')}${prefix}${fence}`;
+    }
+  );
+}
 
 /** Aggiunge i pallini sui vertici delle linee dei grafici XY di Mermaid. */
 export function renderXyLineDots(host: HTMLElement): void {

@@ -1,0 +1,135 @@
+<div class="scan-dialog-shell">
+  @if (crop) {
+  <!-- Ritaglio della foto (appena scattata o già aggiunta) -->
+  <mat-dialog-content class="scan-content cropping">
+    <header class="scan-header">
+      <span class="header-icon-wrap">
+        <mat-icon class="material-symbols-rounded header-icon">crop</mat-icon>
+      </span>
+      <div class="header-text">
+        <h2 class="dialog-title">{{translator.t('scanCropTitle')}}</h2>
+        <p class="dialog-subtitle">{{translator.t('scanCropHint')}}</p>
+      </div>
+    </header>
+
+    <div class="cropper-stage">
+      @if (!cropperReady) {
+      <mat-spinner diameter="32" strokeWidth="3" class="cropper-spinner"></mat-spinner>
+      }
+      <image-cropper [imageFile]="crop.file" [maintainAspectRatio]="false" [autoCrop]="true" output="blob"
+        format="jpeg" [imageQuality]="90" [resizeToWidth]="2560" [resizeToHeight]="2560" [onlyScaleDown]="true"
+        [canvasRotation]="canvasRotation" [(transform)]="transform" alignImage="center"
+        [imageAltText]="translator.t('scanCropTitle')" (imageCropped)="onImageCropped($event)"
+        (cropperReady)="onCropperReady()" (loadImageFailed)="onCropLoadFailed()" class="scan-cropper">
+      </image-cropper>
+    </div>
+
+    <div class="rotate-row">
+      <button mat-icon-button type="button" (click)="rotate(-1)" [attr.aria-label]="translator.t('rotateLeft')"
+        [matTooltip]="translator.t('rotateLeft')">
+        <mat-icon class="material-symbols-rounded">rotate_left</mat-icon>
+      </button>
+      <button mat-icon-button type="button" (click)="rotate(1)" [attr.aria-label]="translator.t('rotateRight')"
+        [matTooltip]="translator.t('rotateRight')">
+        <mat-icon class="material-symbols-rounded">rotate_right</mat-icon>
+      </button>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="scan-actions">
+    <button mat-button type="button" class="pill-btn" (click)="cancelCrop()">{{translator.t('cancel')}}</button>
+    <button mat-flat-button color="primary" type="button" class="pill-btn" [disabled]="!cropperReady"
+      (click)="confirmCrop()">
+      {{translator.t(crop.index === null ? 'scanUsePhoto' : 'scanApplyCrop')}}
+    </button>
+  </mat-dialog-actions>
+  } @else {
+  <!-- Raccolta delle immagini -->
+  <mat-dialog-content class="scan-content">
+    <header class="scan-header">
+      <span class="header-icon-wrap">
+        <mat-icon class="material-symbols-rounded header-icon">document_scanner</mat-icon>
+      </span>
+      <div class="header-text">
+        <h2 class="dialog-title">{{translator.t('scanNotes')}}</h2>
+        <p class="dialog-subtitle">{{translator.t('scanDialogHint').replace('{n}', '' + maxImages)}}</p>
+      </div>
+    </header>
+
+    <div class="scan-grid">
+      @for (image of images; track image.url; let i = $index) {
+      <figure class="scan-slot filled">
+        <img [src]="image.url" [alt]="(i + 1) + ' / ' + images.length">
+        <span class="slot-index">{{i + 1}}</span>
+        <div class="slot-actions">
+          @if (images.length > 1) {
+          <button type="button" class="slot-btn" (click)="move(i, -1)" [disabled]="i === 0"
+            [attr.aria-label]="translator.t('scanMoveBack')" [matTooltip]="translator.t('scanMoveBack')">
+            <mat-icon class="material-symbols-rounded">chevron_left</mat-icon>
+          </button>
+          <button type="button" class="slot-btn" (click)="move(i, 1)" [disabled]="i === images.length - 1"
+            [attr.aria-label]="translator.t('scanMoveForward')" [matTooltip]="translator.t('scanMoveForward')">
+            <mat-icon class="material-symbols-rounded">chevron_right</mat-icon>
+          </button>
+          }
+          <button type="button" class="slot-btn" (click)="editImage(i)" [attr.aria-label]="translator.t('scanCropTitle')"
+            [matTooltip]="translator.t('scanCropTitle')">
+            <mat-icon class="material-symbols-rounded">crop</mat-icon>
+          </button>
+          <button type="button" class="slot-btn" (click)="remove(i)" [attr.aria-label]="translator.t('delete')"
+            [matTooltip]="translator.t('delete')">
+            <mat-icon class="material-symbols-rounded">delete</mat-icon>
+          </button>
+        </div>
+      </figure>
+      }
+      @for (slot of emptySlots; track slot) {
+      @if (slot === 0) {
+      <button type="button" class="scan-slot empty add" (click)="showCamera ? cameraInput.click() : galleryInput.click()">
+        <mat-icon class="material-symbols-rounded">{{showCamera ? 'photo_camera' : 'add_photo_alternate'}}</mat-icon>
+        <span>{{translator.t('scanAddPhoto')}}</span>
+      </button>
+      } @else {
+      <div class="scan-slot empty placeholder" aria-hidden="true">{{images.length + slot + 1}}</div>
+      }
+      }
+    </div>
+
+    <div class="add-row">
+      @if (showCamera) {
+      <button mat-stroked-button type="button" class="pill-btn" [disabled]="isFull" (click)="cameraInput.click()">
+        <mat-icon class="material-symbols-rounded">photo_camera</mat-icon>
+        {{translator.t('takePhoto')}}
+      </button>
+      }
+      <button mat-stroked-button type="button" class="pill-btn" [disabled]="isFull" (click)="galleryInput.click()">
+        <mat-icon class="material-symbols-rounded">add_photo_alternate</mat-icon>
+        {{translator.t(showCamera ? 'scanFromGallery' : 'scanChooseImages')}}
+      </button>
+      <span class="count">{{images.length}}/{{maxImages}}</span>
+    </div>
+
+    @if (message) {
+    <p class="scan-message" role="alert">
+      <mat-icon class="material-symbols-rounded">info</mat-icon>
+      <span>{{message}}</span>
+    </p>
+    }
+
+    <!-- Input nascosti: fotocamera (una foto, poi ritaglio) e galleria (più immagini) -->
+    <input type="file" hidden accept="image/*" capture="environment" (click)="cameraInput.value = ''"
+      (change)="onCameraCapture($event)" #cameraInput>
+    <input type="file" hidden accept="image/*" multiple (click)="galleryInput.value = ''"
+      (change)="onGalleryPick($event)" #galleryInput>
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="scan-actions">
+    <button mat-button type="button" class="pill-btn" (click)="close()">{{translator.t('cancel')}}</button>
+    <button mat-flat-button color="primary" type="button" class="pill-btn" [disabled]="!images.length"
+      (click)="convert()">
+      <mat-icon class="material-symbols-rounded">auto_awesome</mat-icon>
+      {{translator.t('scanConvert')}}
+    </button>
+  </mat-dialog-actions>
+  }
+</div>
