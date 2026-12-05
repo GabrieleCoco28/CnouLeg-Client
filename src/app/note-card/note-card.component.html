@@ -1,0 +1,61 @@
+<article class="note-card" [routerLink]="'/note/' + note._id" role="link" tabindex="0"
+  (keydown.enter)="openFromKeyboard($event)" [attr.aria-label]="note.title">
+
+  <!-- Autore e data -->
+  <header class="note-card-header">
+    @if (linkAuthor) {
+    <a class="author-info is-link" [routerLink]="'/user/' + note.author_id" (click)="$event.stopPropagation()">
+      <span [class]="'comment-avatar _' + note.author_id"
+        [style.background-image]="avatarUrl ? 'url(' + avatarUrl + ')' : null"></span>
+      <span class="author-name">{{authorName ?? note.author_name}}</span>
+      <span class="note-date">{{note.data_last_modified | date:"dd/MM/yyyy"}}</span>
+    </a>
+    } @else {
+    <span class="author-info">
+      <span [class]="'comment-avatar _' + note.author_id"
+        [style.background-image]="avatarUrl ? 'url(' + avatarUrl + ')' : null"></span>
+      <span class="author-name">{{authorName ?? note.author_name}}</span>
+      <span class="note-date">{{note.data_last_modified | date:"dd/MM/yyyy"}}</span>
+    </span>
+    }
+    <ng-content select="[cardActions]"></ng-content>
+  </header>
+
+  <!-- Titolo e descrizione (la classe _id<id> serve al ripristino dello scroll nella home) -->
+  <div [class]="'note-card-body _id' + note._id">
+    <h2 class="note-title">{{note.title}}</h2>
+    @if (note.description) {
+    <p class="note-description">{{note.description}}</p>
+    }
+  </div>
+
+  <!-- Materia (con icona), scuola e voto -->
+  <footer class="note-card-footer">
+    <mat-chip-set class="tags" [class.clickable]="chipsClickable">
+      <mat-chip class="tag" (click)="onChipClick($event, 'subject', note.subject)"
+        (keydown.enter)="onChipClick($event, 'subject', note.subject)"
+        [attr.tabindex]="chipsClickable ? 0 : null" [attr.role]="chipsClickable ? 'button' : null"
+        [matTooltip]="chipsClickable ? translator.t('filterBy').replace('{x}', translator.translateSubject(note.subject)) : ''">
+        <mat-icon matChipAvatar class="material-symbols-rounded tag-icon">{{translator.getSubjectIcon(note.subject) ??
+          'description'}}</mat-icon>
+        {{translator.translateSubject(note.subject)}}
+      </mat-chip>
+      <mat-chip class="tag" (click)="onChipClick($event, 'school', note.class)"
+        (keydown.enter)="onChipClick($event, 'school', note.class)"
+        [attr.tabindex]="chipsClickable ? 0 : null" [attr.role]="chipsClickable ? 'button' : null"
+        [matTooltip]="chipsClickable ? translator.t('filterBy').replace('{x}', translator.translateClass(note.class)) : ''">
+        {{translator.translateClass(note.class)}}</mat-chip>
+      @for (tag of noteTags; track tag) {
+      <mat-chip class="tag user-tag" (click)="onChipClick($event, 'tag', tag)"
+        (keydown.enter)="onChipClick($event, 'tag', tag)"
+        [attr.tabindex]="chipsClickable ? 0 : null" [attr.role]="chipsClickable ? 'button' : null"
+        [matTooltip]="chipsClickable ? translator.t('filterBy').replace('{x}', tag) : ''">{{tag}}</mat-chip>
+      }
+    </mat-chip-set>
+
+    <span class="note-rating" [class.empty]="!hasRatings" [matTooltip]="ratingLabel" [attr.aria-label]="ratingLabel">
+      <mat-icon class="material-symbols-rounded star-icon" [class.filled]="hasRatings">star</mat-icon>
+      <span>{{hasRatings ? (note.avg_rating | number: '1.1-1') : '–'}}</span>
+    </span>
+  </footer>
+</article>
