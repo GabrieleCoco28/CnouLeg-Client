@@ -1,0 +1,313 @@
+:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Il viewer è sempre scuro, indipendentemente dal tema dell'app */
+.viewer {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    color: #fff;
+    background: transparent;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &.is-fullscreen {
+        background: #000;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+ * Barra superiore
+ * ------------------------------------------------------------------------- */
+.viewer-bar {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: max(10px, env(safe-area-inset-top)) 12px 28px 20px;
+    background: linear-gradient(rgba(0, 0, 0, 0.55), transparent);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+
+    > * {
+        pointer-events: auto;
+    }
+}
+
+.viewer-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.viewer-counter {
+    flex-shrink: 0;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.viewer-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.88rem;
+    opacity: 0.8;
+}
+
+.viewer-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+/* Pulsanti senza sfondo, con icone a tratto sottile */
+.viewer-btn {
+    width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px !important;
+    color: #fff !important;
+    transition: transform 0.15s ease;
+    --mat-icon-button-state-layer-color: #fff;
+    --mat-icon-button-ripple-color: rgba(255, 255, 255, 0.16);
+
+    &:active {
+        transform: scale(0.94);
+    }
+
+    mat-icon {
+        font-size: 21px;
+        width: 21px;
+        height: 21px;
+        line-height: 21px;
+    }
+}
+
+.viewer-btn mat-icon,
+.viewer-nav mat-icon {
+    font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' -25, 'opsz' 24;
+}
+
+/* ---------------------------------------------------------------------------
+ * Elementi: scroll orizzontale con aggancio
+ * ------------------------------------------------------------------------- */
+.viewer-track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.viewer-slide {
+    position: relative;
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 64px 72px 56px;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+}
+
+.viewer-media {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 6px;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    box-shadow: 0 20px 60px -20px rgba(0, 0, 0, 0.8);
+
+    &.ready {
+        opacity: 1;
+    }
+}
+
+img.viewer-media {
+    -webkit-user-drag: none;
+}
+
+video.viewer-media {
+    background: #000;
+    /* Prima dei metadati il video non ha dimensioni: gli si dà un box ragionevole */
+    min-width: min(480px, 100%);
+}
+
+.viewer-spinner {
+    position: absolute;
+    --mat-progress-spinner-active-indicator-color: rgba(255, 255, 255, 0.7);
+}
+
+.viewer-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.9rem;
+    opacity: 0.65;
+
+    mat-icon {
+        font-size: 40px;
+        width: 40px;
+        height: 40px;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+ * Frecce
+ * ------------------------------------------------------------------------- */
+.viewer-nav {
+    position: absolute !important;
+    top: 50%;
+    z-index: 2;
+    transform: translateY(-50%);
+    width: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    transition: background-color 0.15s ease, opacity 0.2s ease;
+    --mat-icon-button-state-layer-color: #fff;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.2) !important;
+    }
+
+    mat-icon {
+        font-size: 28px;
+        width: 28px;
+        height: 28px;
+        line-height: 28px;
+    }
+
+    &.prev {
+        left: 16px;
+    }
+
+    &.next {
+        right: 16px;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+ * Indicatore a pallini
+ * ------------------------------------------------------------------------- */
+.viewer-dots {
+    position: absolute;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    z-index: 2;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 9999px;
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(8px);
+    transition: opacity 0.2s ease;
+}
+
+.viewer-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: none;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+    transition: width 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.7);
+    }
+
+    &.active {
+        width: 20px;
+        background: #fff;
+    }
+
+    &:focus-visible {
+        outline: 2px solid rgba(255, 255, 255, 0.8);
+        outline-offset: 2px;
+    }
+}
+
+/* Tap sull'immagine: interfaccia nascosta */
+.viewer.chrome-hidden {
+    .viewer-bar {
+        opacity: 0;
+        transform: translateY(-8px);
+        pointer-events: none;
+
+        > * {
+            pointer-events: none;
+        }
+    }
+
+    .viewer-nav,
+    .viewer-dots {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+/* Touch: si scorre con lo swipe, le frecce sarebbero solo d'intralcio */
+@media (hover: none) {
+    .viewer-nav {
+        display: none !important;
+    }
+}
+
+@media (max-width: 600px) {
+    .viewer-bar {
+        padding-left: 14px;
+        padding-right: 6px;
+    }
+
+    .viewer-slide {
+        padding: 56px 0 48px;
+    }
+
+    .viewer-media {
+        border-radius: 0;
+    }
+
+    video.viewer-media {
+        min-width: 100%;
+    }
+}

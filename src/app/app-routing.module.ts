@@ -2,8 +2,6 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { SearchComponent } from './search/search.component';
 import { NoteComponent } from './note/note.component';
-import { ImageSliderComponent } from './image-slider/image-slider.component';
-import { VideoSliderComponent } from './video-slider/video-slider.component';
 import { NoteNotFoundComponent } from './note-not-found/note-not-found.component';
 import { RegisterComponent } from './register/register.component';
 import { SuccessfulRegistrationComponent } from './successful-registration/successful-registration.component';
@@ -26,22 +24,11 @@ const routes: Routes = [
         redirectTo: '/noteNotFound',
         pathMatch: 'full',
       },
-      {
-        path: ':id/images',
-        component: ImageSliderComponent,
-      },
-      {
-        path: ':id/videos',
-        component: VideoSliderComponent,
-      },
-      {
-        path: ':id/images/:index',
-        component: ImageSliderComponent,
-      },
-      {
-        path: ':id/videos/:index',
-        component: VideoSliderComponent,
-      },
+      // Vecchi indirizzi degli slider: ora il viewer si apre sopra la nota
+      { path: ':id/images', redirectTo: ':id', pathMatch: 'full' },
+      { path: ':id/videos', redirectTo: ':id', pathMatch: 'full' },
+      { path: ':id/images/:index', redirectTo: ':id', pathMatch: 'full' },
+      { path: ':id/videos/:index', redirectTo: ':id', pathMatch: 'full' },
     ],
   },
   {

@@ -31,14 +31,12 @@ import { StaticVariables } from '../static-variables';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
+import { MediaItem, MediaViewerComponent } from '../media-viewer/media-viewer.component';
 
 @Component({
   selector: 'app-note',
   templateUrl: './note.component.html',
-  styleUrls: [
-    './note.component.scss',
-    '../../../node_modules/keen-slider/keen-slider.min.css',
-  ],
+  styleUrls: ['./note.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
@@ -173,12 +171,15 @@ export class NoteComponent implements OnInit, OnDestroy {
     // })
   }
 
-  openImageSlider(i: number) {
-    StaticVariables.lastContent = 'imagesList';
-  }
-
-  openVideoSlider(i: number) {
-    StaticVariables.lastContent = 'videosList';
+  /** Apre il visualizzatore sopra la nota, partendo dall'elemento cliccato */
+  openMediaViewer(type: MediaItem['type'], index: number) {
+    const paths = type === 'image' ? this.imagesPath : this.videosPath;
+    const items: MediaItem[] = paths.map((path) => ({
+      type,
+      name: path,
+      url: `${this.cnoulegAPIService.apiUrl}/content/${this.noteInfo._id}/${path}`,
+    }));
+    MediaViewerComponent.open(this.dialog, { items, index });
   }
 
   ngAfterViewInit() {
@@ -208,17 +209,7 @@ export class NoteComponent implements OnInit, OnDestroy {
       this.el.nativeElement.querySelector('.noteElementRoot').style.display =
         'block';
       this.spinner.hide();
-      if (
-        StaticVariables.lastContent != '' &&
-        this.el.nativeElement.querySelector('.' + StaticVariables.lastContent)
-      ) {
-        this.el.nativeElement
-          .querySelector('.' + StaticVariables.lastContent)
-          .scrollIntoView({ block: 'center' });
-        StaticVariables.lastContent = '';
-      } else {
-        window.scrollTo(0, 0);
-      }
+      window.scrollTo(0, 0);
     }
   }
 

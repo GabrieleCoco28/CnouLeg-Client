@@ -35,6 +35,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
 import { NgxSpinnerService } from 'ngx-spinner';
 
+export type EditorViewMode = 'write' | 'split' | 'preview';
+const VIEW_MODE_KEY = 'cnouleg-editor-view';
+
 interface EditorSnapshot {
   value: string;
   start: number;
@@ -236,6 +239,10 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     this.translator.calloutTitle(type)
   );
 
+  /** Vista dell'editor: solo testo, affiancata all'anteprima o solo anteprima */
+  public viewMode: EditorViewMode = MarkdownEditorComponent.loadViewMode();
+  readonly minMarkdownChars = 100;
+
   public loadedImages: any[] = [];
   public loadedVideos: File[] = [];
   public loadedDocuments: File[] = [];
@@ -325,6 +332,50 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.stopDiagramObserver?.();
     this.stopThemeObserver?.();
+  }
+
+  private static loadViewMode(): EditorViewMode {
+    const saved = localStorage.getItem(VIEW_MODE_KEY);
+    if (saved === 'write' || saved === 'preview') return saved;
+    // Sugli schermi stretti la vista affiancata impilerebbe editor e anteprima
+    const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
+    return wide ? 'split' : 'write';
+  }
+
+  setViewMode(mode: EditorViewMode) {
+    if (mode === this.viewMode) return;
+    this.viewMode = mode;
+    localStorage.setItem(VIEW_MODE_KEY, mode);
+
+    if (mode !== 'preview') {
+      // La textarea era nascosta: l'altezza va ricalcolata quando torna visibile
+      setTimeout(() => this.autoResizeTextarea(this.markdownRef?.nativeElement, false));
+    }
+    if (mode !== 'write') {
+      // I diagrammi disegnati ad anteprima nascosta non sono stati misurati:
+      // un nuovo oggetto di opzioni fa ridisegnare l'anteprima a ngx-markdown
+      this.mermaidOptions = { ...this.mermaidOptions };
+    }
+  }
+
+  get markdownLength(): number {
+    return (this.markdownControl.value ?? '').trim().length;
+  }
+
+  /** Cosa manca per poter pubblicare (mostrato nella barra in fondo) */
+  get missingFields(): string[] {
+    const missing: string[] = [];
+    if (!(this.titleControl.value ?? '').trim()) {
+      missing.push(this.translator.t('title'));
+    }
+    if (!(this.descriptionControl.value ?? '').trim()) {
+      missing.push(this.translator.t('description'));
+    }
+    const left = this.minMarkdownChars - this.markdownLength;
+    if (left > 0) {
+      missing.push(this.translator.t('charactersLeft').replace('{n}', String(left)));
+    }
+    return missing;
   }
 
   get canUndo(): boolean {

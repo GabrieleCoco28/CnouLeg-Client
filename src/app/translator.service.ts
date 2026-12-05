@@ -653,6 +653,94 @@ export class TranslatorService {
       it: 'Carica Markdown',
       en: 'Upload Markdown',
     },
+    noteDetails: {
+      it: 'Dettagli',
+      en: 'Details',
+    },
+    noteDetailsHint: {
+      it: 'Come apparirà la nota nella ricerca',
+      en: 'How the note will appear in search',
+    },
+    noteContent: {
+      it: 'Contenuto',
+      en: 'Content',
+    },
+    noteContentHint: {
+      it: 'Scritto in Markdown, almeno 100 caratteri',
+      en: 'Written in Markdown, at least 100 characters',
+    },
+    attachments: {
+      it: 'Allegati',
+      en: 'Attachments',
+    },
+    optional: {
+      it: 'Facoltativi',
+      en: 'Optional',
+    },
+    viewWrite: {
+      it: 'Scrivi',
+      en: 'Write',
+    },
+    viewSplit: {
+      it: 'Affiancato',
+      en: 'Split',
+    },
+    viewMode: {
+      it: 'Modalità di visualizzazione',
+      en: 'View mode',
+    },
+    previewEmpty: {
+      it: "L'anteprima apparirà qui mentre scrivi",
+      en: 'The preview will appear here as you write',
+    },
+    missingFields: {
+      it: 'Mancano',
+      en: 'Missing',
+    },
+    readyToPublish: {
+      it: 'Pronta per la pubblicazione',
+      en: 'Ready to publish',
+    },
+    viewerClose: {
+      it: 'Chiudi',
+      en: 'Close',
+    },
+    viewerPrevious: {
+      it: 'Precedente',
+      en: 'Previous',
+    },
+    viewerNext: {
+      it: 'Successivo',
+      en: 'Next',
+    },
+    viewerFullscreen: {
+      it: 'Schermo intero (F)',
+      en: 'Fullscreen (F)',
+    },
+    viewerExitFullscreen: {
+      it: 'Esci da schermo intero',
+      en: 'Exit fullscreen',
+    },
+    viewerOpenOriginal: {
+      it: 'Apri originale',
+      en: 'Open original',
+    },
+    viewerLoadError: {
+      it: 'Impossibile caricare il file',
+      en: 'Unable to load the file',
+    },
+    readyShort: {
+      it: 'Pronta',
+      en: 'Ready',
+    },
+    toComplete: {
+      it: '{n} da completare',
+      en: '{n} to complete',
+    },
+    charactersLeft: {
+      it: '{n} caratteri di contenuto',
+      en: '{n} content characters',
+    },
     takePhoto: {
       it: 'Scatta foto',
       en: 'Take photo',
