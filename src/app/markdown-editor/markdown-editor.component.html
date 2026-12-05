@@ -220,47 +220,21 @@
               [matMenuTriggerFor]="mermaidMenu">
               <mat-icon class="material-symbols-rounded">schema</mat-icon>
             </button>
-            <mat-menu #mermaidMenu class="scroll-menu">
-              <button mat-menu-item (click)="insertMermaid('flowchart')">
-                <mat-icon class="material-symbols-rounded">account_tree</mat-icon>
-                <span>{{translator.t('flowchart')}}</span>
+            <mat-menu #mermaidMenu>
+              @for (group of mermaidTemplateGroups; track group.label) {
+              <button mat-menu-item [matMenuTriggerFor]="mermaidGroupMenu">
+                <mat-icon class="material-symbols-rounded">{{group.icon}}</mat-icon>
+                <span>{{translator.t(group.label)}}</span>
               </button>
-              <button mat-menu-item (click)="insertMermaid('flowchart_lr')">
-                <mat-icon class="material-symbols-rounded">linear_scale</mat-icon>
-                <span>{{translator.t('flowchart_horizontal')}}</span>
-              </button>
-              <button mat-menu-item (click)="insertMermaid('sequence')">
-                <mat-icon class="material-symbols-rounded">swap_horiz</mat-icon>
-                <span>{{translator.t('sequence_diagram')}}</span>
-              </button>
-              <button mat-menu-item (click)="insertMermaid('class')">
-                <mat-icon class="material-symbols-rounded">dataset</mat-icon>
-                <span>{{translator.t('class_diagram')}}</span>
-              </button>
-              <button mat-menu-item (click)="insertMermaid('state')">
-                <mat-icon class="material-symbols-rounded">conversion_path</mat-icon>
-                <span>{{translator.t('state_diagram')}}</span>
-              </button>
-              <button mat-menu-item (click)="insertMermaid('er')">
-                <mat-icon class="material-symbols-rounded">database</mat-icon>
-                <span>{{translator.t('er_diagram')}}</span>
-              </button>
-              <button mat-menu-item (click)="insertMermaid('mindmap')">
-                <mat-icon class="material-symbols-rounded">hub</mat-icon>
-                <span>{{translator.t('mindmap')}}</span>
-              </button>
-              <button mat-menu-item (click)="insertMermaid('gantt')">
-                <mat-icon class="material-symbols-rounded">view_timeline</mat-icon>
-                <span>{{translator.t('gantt_chart')}}</span>
-              </button>
-              <button mat-menu-item (click)="insertMermaid('pie')">
-                <mat-icon class="material-symbols-rounded">pie_chart</mat-icon>
-                <span>{{translator.t('pie_chart')}}</span>
-              </button>
-              <button mat-menu-item (click)="insertMermaid('xychart')">
-                <mat-icon class="material-symbols-rounded">bar_chart</mat-icon>
-                <span>{{translator.t('xy_chart')}}</span>
-              </button>
+              <mat-menu #mermaidGroupMenu class="scroll-menu">
+                @for (template of group.templates; track template.id) {
+                <button mat-menu-item (click)="insertMermaid(template.id)">
+                  <mat-icon class="material-symbols-rounded">{{template.icon}}</mat-icon>
+                  <span>{{translator.t(template.label)}}</span>
+                </button>
+                }
+              </mat-menu>
+              }
             </mat-menu>
 
             <span class="toolbar-divider" aria-hidden="true"></span>

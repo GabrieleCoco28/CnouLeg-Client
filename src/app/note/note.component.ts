@@ -14,7 +14,6 @@ import { observeMermaidDiagrams } from '../mermaid-pie-layout';
 import {
   createMarkdownFormatter,
   renderMath,
-  renderXyLineDots,
 } from '../markdown-rendering';
 import {
   getObsidianMermaidOptions,
@@ -218,7 +217,6 @@ export class NoteComponent implements OnInit, OnDestroy {
 
   renderKatex(): void {
     this.load();
-    renderXyLineDots(this.elementRef.nativeElement);
     renderMath(this.markdownContainer?.nativeElement);
   }
 

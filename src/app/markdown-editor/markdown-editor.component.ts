@@ -17,11 +17,11 @@ import { MatChipEditedEvent, MatChipInputEvent } from '@angular/material/chips';
 import { MermaidAPI } from 'ngx-markdown';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
 import { observeMermaidDiagrams } from '../mermaid-pie-layout';
+import { MERMAID_TEMPLATE_GROUPS, MERMAID_TEMPLATES } from './mermaid-templates';
 import {
   CALLOUT_ICONS,
   createMarkdownFormatter,
   renderMath,
-  renderXyLineDots,
 } from '../markdown-rendering';
 import {
   getObsidianMermaidOptions,
@@ -226,6 +226,8 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     { color: 'gray', types: ['QUOTE', 'CITE'] },
   ];
   readonly calloutIcons = CALLOUT_ICONS;
+  /** Modelli di diagrammi Mermaid, un sottomenu per gruppo */
+  readonly mermaidTemplateGroups = MERMAID_TEMPLATE_GROUPS;
 
   public announcer = inject(LiveAnnouncer);
 
@@ -526,7 +528,6 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   onMarkdownKeydown(event: KeyboardEvent) {
-    renderXyLineDots(this.elementRef.nativeElement);
     const mod = event.ctrlKey || event.metaKey;
 
     if (mod && !event.altKey) {
@@ -989,29 +990,6 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   insertMermaid(type: string) {
-    const templates: Record<string, string> = {
-      flowchart:
-        'flowchart TD\n    A[Start] --> B{Condition}\n    B -->|Yes| C[Action 1]\n    B -->|No| D[Action 2]',
-      flowchart_lr:
-        'flowchart LR\n    A[Start] --> B{Condition}\n    B -->|Yes| C[Action 1]\n    B -->|No| D[Action 2]\n    C --> E[End]\n    D --> E',
-      sequence:
-        'sequenceDiagram\n    Alice->>Bob: Request\n    Bob-->>Alice: Response',
-      class:
-        'classDiagram\n    class Entity {\n        +String id\n        +execute()\n    }',
-      state:
-        'stateDiagram-v2\n    [*] --> Idle\n    Idle --> Running : start\n    Running --> Paused : pause\n    Paused --> Running : resume\n    Running --> [*] : stop',
-      er:
-        'erDiagram\n    STUDENT ||--o{ ENROLLMENT : has\n    COURSE ||--o{ ENROLLMENT : includes\n    STUDENT {\n        string id PK\n        string name\n    }\n    COURSE {\n        string id PK\n        string title\n    }\n    ENROLLMENT {\n        string student_id FK\n        string course_id FK\n        date enrolled_on\n    }',
-      mindmap:
-        'mindmap\n  root((Argomento))\n    Concetto 1\n      Dettaglio A\n    Concetto 2',
-      gantt:
-        'gantt\n    title Pianificazione Progetto\n    dateFormat YYYY-MM-DD\n    section Fase 1\n    Attività 1 :a1, 2026-01-01, 7d\n    Attività 2 :after a1, 5d',
-      pie:
-        'pie title Distribuzione\n    "Categoria A" : 45\n    "Categoria B" : 30\n    "Categoria C" : 25',
-      xychart:
-        'xychart-beta\n    title "Andamento"\n    x-axis [Gen, Feb, Mar, Apr, Mag]\n    y-axis "Valore" 0 --> 100\n    bar [30, 55, 45, 75, 90]\n    line [25, 50, 48, 70, 88]',
-    };
-
     const textarea = this.markdownRef.nativeElement;
     const { start, end } = this.getSelectionRange();
     const value = textarea.value;
@@ -1034,8 +1012,8 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
     const diagram =
       value.substring(start, end).trim() ||
-      templates[type] ||
-      templates['flowchart'];
+      MERMAID_TEMPLATES[type] ||
+      MERMAID_TEMPLATES['flowchart'];
     const block = `${prefix}\`\`\`mermaid\n${diagram}\n\`\`\`${suffix}`;
     const newValue = before + block + after;
     const codeStart = before.length + prefix.length + 11;
@@ -1530,7 +1508,6 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   renderKatex(): void {
-    renderXyLineDots(this.elementRef.nativeElement);
     renderMath(this.markdownContainer?.nativeElement);
   }
 
