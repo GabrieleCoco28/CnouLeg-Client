@@ -1,0 +1,84 @@
+<div class="viewer" #viewer [class.chrome-hidden]="chromeHidden" [class.is-fullscreen]="isFullscreen"
+  role="region" [attr.aria-roledescription]="'carousel'" [attr.aria-label]="current?.name">
+
+  <!-- Barra superiore: posizione, nome, azioni -->
+  <header class="viewer-bar">
+    <div class="viewer-info">
+      @if (items.length > 1) {
+      <span class="viewer-counter">{{index + 1}} / {{items.length}}</span>
+      }
+      <span class="viewer-name" [title]="current?.name ?? ''">{{current?.name}}</span>
+    </div>
+
+    <div class="viewer-actions">
+      <a mat-icon-button class="viewer-btn" [href]="current?.url" target="_blank" rel="noopener"
+        [matTooltip]="translator.t('viewerOpenOriginal')" [attr.aria-label]="translator.t('viewerOpenOriginal')">
+        <mat-icon class="material-symbols-rounded">open_in_new</mat-icon>
+      </a>
+      @if (fullscreenSupported) {
+      <button mat-icon-button class="viewer-btn" type="button" (click)="toggleFullscreen()"
+        [matTooltip]="translator.t(isFullscreen ? 'viewerExitFullscreen' : 'viewerFullscreen')"
+        [attr.aria-label]="translator.t(isFullscreen ? 'viewerExitFullscreen' : 'viewerFullscreen')">
+        <mat-icon class="material-symbols-rounded">{{isFullscreen ? 'fullscreen_exit' : 'fullscreen'}}</mat-icon>
+      </button>
+      }
+      <button mat-icon-button class="viewer-btn" type="button" (click)="close()"
+        [matTooltip]="translator.t('viewerClose')" [attr.aria-label]="translator.t('viewerClose')">
+        <mat-icon class="material-symbols-rounded">close</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <!-- Elementi: scorrimento orizzontale nativo con aggancio -->
+  <div class="viewer-track" #track (scroll)="onScroll()" (wheel)="onWheel($event)">
+    @for (item of items; track $index; let i = $index) {
+    <div class="viewer-slide" (click)="onSlideClick($event)" [attr.aria-hidden]="i !== index"
+      [attr.aria-label]="(i + 1) + ' / ' + items.length">
+      @if (failed.has(i)) {
+      <div class="viewer-state">
+        <mat-icon class="material-symbols-rounded">broken_image</mat-icon>
+        <span>{{translator.t('viewerLoadError')}}</span>
+      </div>
+      } @else {
+      @if (!loaded.has(i)) {
+      <mat-spinner class="viewer-spinner" diameter="36" strokeWidth="3"></mat-spinner>
+      }
+      @if (item.type === 'image') {
+      <img class="viewer-media" [class.ready]="loaded.has(i)" [src]="item.url" [alt]="item.name" draggable="false"
+        [attr.loading]="i === index ? 'eager' : 'lazy'" (load)="onLoaded(i)" (error)="onFailed(i)"
+        (click)="toggleChrome($event)">
+      } @else {
+      <video #video class="viewer-media" [class.ready]="loaded.has(i)" [src]="item.url" [attr.data-index]="i"
+        controls playsinline preload="metadata" (loadedmetadata)="onLoaded(i)" (error)="onFailed(i)"
+        (click)="$event.stopPropagation()"></video>
+      }
+      }
+    </div>
+    }
+  </div>
+
+  <!-- Frecce: solo se c'è davvero un elemento da quella parte -->
+  @if (hasPrev) {
+  <button mat-icon-button type="button" class="viewer-nav prev" (click)="prev()"
+    [attr.aria-label]="translator.t('viewerPrevious')">
+    <mat-icon class="material-symbols-rounded">chevron_left</mat-icon>
+  </button>
+  }
+  @if (hasNext) {
+  <button mat-icon-button type="button" class="viewer-nav next" (click)="next()"
+    [attr.aria-label]="translator.t('viewerNext')">
+    <mat-icon class="material-symbols-rounded">chevron_right</mat-icon>
+  </button>
+  }
+
+  <!-- Indicatore di posizione -->
+  @if (items.length > 1) {
+  <div class="viewer-dots" role="tablist">
+    @for (item of items; track $index; let i = $index) {
+    <button type="button" class="viewer-dot" role="tab" [class.active]="i === index"
+      [attr.aria-selected]="i === index" [attr.aria-label]="(i + 1) + ' / ' + items.length"
+      (click)="goTo(i)"></button>
+    }
+  </div>
+  }
+</div>

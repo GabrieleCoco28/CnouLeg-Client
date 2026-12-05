@@ -18,8 +18,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { CopyButtonComponent } from './copy-button/copy-button.component';
 import { NotesHeaderComponent } from './notes-header/notes-header.component';
 import { CommentCardComponent } from './comment-card/comment-card.component';
-import { ImageSliderComponent } from './image-slider/image-slider.component';
-import { VideoSliderComponent } from './video-slider/video-slider.component';
+import { MediaViewerComponent } from './media-viewer/media-viewer.component';
 import { NoteNotFoundComponent } from './note-not-found/note-not-found.component';
 import { SearchHeaderComponent } from './search-header/search-header.component';
 import { RegisterComponent } from './register/register.component';
@@ -89,8 +88,7 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         CommentCardComponent,
         NoteComponent,
         SearchComponent,
-        ImageSliderComponent,
-        VideoSliderComponent,
+        MediaViewerComponent,
         NoteNotFoundComponent,
         SearchHeaderComponent,
         RegisterComponent,

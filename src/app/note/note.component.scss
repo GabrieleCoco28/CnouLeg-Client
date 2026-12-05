@@ -167,6 +167,20 @@ markdown::ng-deep {
     text-decoration: none;
     color: inherit;
     cursor: pointer;
+    /* Reset per gli elementi <button> (immagini e video) */
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    text-align: center;
+
+    &:focus-visible {
+        outline: none;
+
+        .attachment-thumb {
+            border-color: currentColor;
+        }
+    }
 
     &:hover .attachment-thumb {
         border-color: color-mix(in srgb, currentColor 32%, transparent);

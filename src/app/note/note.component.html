@@ -48,13 +48,13 @@
 
       <div class="scroll-container imagesList">
         @for (item of imagesPath; track $index; let i = $index) {
-        <div class="attachment-item" (click)="openImageSlider(i)" routerLink="images/{{i}}">
-          <div class="attachment-thumb">
+        <button type="button" class="attachment-item" (click)="openMediaViewer('image', i)">
+          <span class="attachment-thumb">
             <img [src]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item" [alt]="translator.t('imageAlt')"
               class="content-icon is-photo">
-          </div>
+          </span>
           <span class="attachment-name">{{item | truncate}}</span>
-        </div>
+        </button>
         }
       </div>
     </section>
@@ -71,12 +71,12 @@
 
       <div class="scroll-container videosList">
         @for (item of videosPath; track $index; let i = $index) {
-        <div class="attachment-item" (click)="openVideoSlider(i)" routerLink="videos/{{i}}">
-          <div class="attachment-thumb">
+        <button type="button" class="attachment-item" (click)="openMediaViewer('video', i)">
+          <span class="attachment-thumb">
             <img src="assets/notes-placeholder/video.svg" [alt]="translator.t('videoAlt')" class="content-icon">
-          </div>
+          </span>
           <span class="attachment-name">{{item | truncate}}</span>
-        </div>
+        </button>
         }
       </div>
     </section>
