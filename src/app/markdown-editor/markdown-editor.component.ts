@@ -329,6 +329,14 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     if (textarea) {
       this.autoResizeTextarea(textarea, false);
     }
+
+    // Nuova nota al computer: si può iniziare a scrivere subito. Su touch no,
+    // per non aprire la tastiera prima che l'utente abbia scelto cosa fare
+    const isNewNote = !this.route.snapshot.paramMap.has('id');
+    const finePointer = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
+    if (textarea && isNewNote && finePointer && this.viewMode !== 'preview') {
+      setTimeout(() => textarea.focus({ preventScroll: true }));
+    }
   }
 
   ngOnDestroy(): void {

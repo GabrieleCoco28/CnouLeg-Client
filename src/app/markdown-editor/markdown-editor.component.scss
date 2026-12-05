@@ -646,23 +646,107 @@ mat-error {
 
 .preview-empty {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
     min-height: 220px;
+    padding: 1.25rem;
     border-radius: 12px;
     border: 1.5px dashed color-mix(in srgb, currentColor 14%, transparent);
-    font-size: 0.88rem;
-    text-align: center;
-    opacity: 0.55;
+}
 
-    mat-icon {
-        font-size: 30px;
-        width: 30px;
-        height: 30px;
-        line-height: 30px;
+/* Solo scrittura: alternative sotto la textarea vuota */
+.write-empty {
+    margin-top: 0.75rem;
+    padding-top: 0.9rem;
+    border-top: 1px dashed color-mix(in srgb, currentColor 12%, transparent);
+
+    .start-options {
+        align-items: flex-start;
     }
+
+    .start-title {
+        padding-left: 0.15rem;
+    }
+}
+
+/* Alternative alla scrittura da zero (scansione, file Markdown) */
+.start-options {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.start-title {
+    font-size: 0.85rem;
+    opacity: 0.6;
+}
+
+.start-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    width: 100%;
+}
+
+.start-option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1 1 220px;
+    max-width: 300px;
+    padding: 0.75rem 0.9rem;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    background-color: color-mix(in srgb, currentColor 3%, transparent);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+        border-color: color-mix(in srgb, currentColor 28%, transparent);
+        background-color: color-mix(in srgb, currentColor 6%, transparent);
+    }
+
+    &:focus-visible {
+        outline: none;
+        border-color: currentColor;
+    }
+}
+
+.start-option-icon {
+    flex-shrink: 0;
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    opacity: 0.8;
+}
+
+.start-option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.start-option-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.start-option-hint {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    opacity: 0.6;
+}
+
+.write-empty .start-actions {
+    justify-content: flex-start;
 }
 
 /* Vista affiancata: su schermi larghi la card esce dai 940px del form per dare
@@ -965,13 +1049,6 @@ markdown::ng-deep {
 /* ---------------------------------------------------------------------------
  * Mobile
  * ------------------------------------------------------------------------- */
-/* Vista affiancata solo dove c'è spazio per due colonne */
-@media (max-width: 899.98px) {
-    .view-option-split:not(.active) {
-        display: none;
-    }
-}
-
 @media (max-width: 600px) {
     .editor-root {
         padding: 0 1rem 1rem;
@@ -1047,4 +1124,15 @@ markdown::ng-deep {
     .publish-bar {
         bottom: 12px;
     }
+
+    .start-option {
+        flex-basis: 100%;
+        max-width: none;
+    }
+}
+
+/* Segnaposto della textarea: attenuato, non deve sembrare testo già scritto */
+:host ::ng-deep .editor-textarea-field textarea.mat-mdc-input-element::placeholder {
+    color: inherit !important;
+    opacity: 0.4 !important;
 }
