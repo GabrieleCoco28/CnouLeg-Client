@@ -645,13 +645,29 @@ export class TranslatorService {
       it: 'URL immagine',
       en: 'Image URL',
     },
-    scanDocument: {
-      it: 'Scansiona documento',
-      en: 'Scan document',
-    },
     uploadMarkdown: {
       it: 'Carica Markdown',
       en: 'Upload Markdown',
+    },
+    uploadMarkdownHint: {
+      it: 'Importa un file .md o .txt',
+      en: 'Import a .md or .txt file',
+    },
+    writeHerePlaceholder: {
+      it: 'Scrivi qui la tua nota in Markdown…',
+      en: 'Write your note here in Markdown…',
+    },
+    startWritingOr: {
+      it: 'Inizia a scrivere oppure:',
+      en: 'Start writing or:',
+    },
+    scanNotes: {
+      it: 'Scansiona appunti',
+      en: 'Scan notes',
+    },
+    scanNotesHint: {
+      it: 'Foto di appunti scritti a mano, convertiti in Markdown',
+      en: 'Photos of handwritten notes, converted to Markdown',
     },
     noteDetails: {
       it: 'Dettagli',
@@ -688,10 +704,6 @@ export class TranslatorService {
     viewMode: {
       it: 'Modalità di visualizzazione',
       en: 'View mode',
-    },
-    previewEmpty: {
-      it: "L'anteprima apparirà qui mentre scrivi",
-      en: 'The preview will appear here as you write',
     },
     missingFields: {
       it: 'Mancano',

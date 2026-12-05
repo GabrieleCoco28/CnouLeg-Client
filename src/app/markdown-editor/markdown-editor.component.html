@@ -20,7 +20,7 @@
         <!-- Scansione / caricamento di un documento da convertire in Markdown -->
         <button mat-stroked-button type="button" class="header-btn" [matMenuTriggerFor]="scanDocumentMenu">
           <mat-icon class="material-symbols-rounded">document_scanner</mat-icon>
-          <span>{{translator.t('scanDocument')}}</span>
+          <span>{{translator.t('scanNotes')}}</span>
         </button>
       </div>
 
@@ -44,135 +44,7 @@
         (change)="onDocumentScanned($event, 'upload')" #scanUploadInput>
     </header>
 
-    <!-- 1. Dettagli della nota -->
-    <section class="editor-section">
-      <div class="section-heading">
-        <h2 class="section-title">{{translator.t('noteDetails')}}</h2>
-        <span class="section-hint">{{translator.t('noteDetailsHint')}}</span>
-      </div>
-
-      <div class="metadata-card">
-        <div class="details-main">
-          <!-- Titolo -->
-          <div class="field-group">
-            <div class="field-header">
-              <span class="field-label">{{translator.t('title')}}</span>
-              <span class="char-counter">{{titleRef.value.trim().length}}/{{titleRef.maxLength}}</span>
-            </div>
-
-            <mat-form-field appearance="fill" class="modern-field">
-              <input matInput #titleRef maxlength="60" required [formControl]="titleControl"
-                [placeholder]="translator.t('title')" (blur)="updateTitleErrorMessage()">
-              @if (titleControl.invalid) {
-              <mat-error>
-                <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
-                <span>{{titleErrorMessage}}</span>
-              </mat-error>
-              }
-            </mat-form-field>
-          </div>
-
-          <!-- Materia e Classe/Scuola -->
-          <div class="selects-grid">
-            <div class="field-group">
-              <div class="field-header">
-                <span class="field-label">{{translator.t('subject')}}</span>
-              </div>
-
-              <mat-form-field appearance="fill" class="modern-field no-subscript">
-                <mat-select #subjectRef [value]="subjectValue" (valueChange)="setSubject($event)">
-                  <mat-select-trigger>
-                    <span class="select-trigger-content">
-                      <mat-icon
-                        class="material-symbols-rounded trigger-icon">{{translator.getSubjectIcon(subjectValue)}}</mat-icon>
-                      <span class="trigger-text">{{translator.translateSubject(subjectValue)}}</span>
-                    </span>
-                  </mat-select-trigger>
-
-                  @for (sub of keys(translator.subjects); track sub) {
-                  <mat-option [value]="sub">
-                    <mat-icon class="material-symbols-rounded">{{translator.getSubjectIcon(sub)}}</mat-icon>
-                    {{translator.translateSubject(sub)}}
-                  </mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-            </div>
-
-            <div class="field-group">
-              <div class="field-header">
-                <span class="field-label">{{translator.t('school')}}</span>
-              </div>
-
-              <mat-form-field appearance="fill" class="modern-field no-subscript">
-                <mat-select #schooltRef [value]="schoolValue" (valueChange)="setSchool($event)">
-                  @for (sub of keys(translator.schools); track sub) {
-                  <mat-option [value]="sub">{{translator.translateClass(sub)}}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-            </div>
-          </div>
-
-          <!-- Tags -->
-          <div class="field-group">
-            <div class="field-header">
-              <span class="field-label">{{translator.t('tags')}}</span>
-              <span class="char-counter">{{tags.length}}/5</span>
-            </div>
-
-            <mat-form-field appearance="fill" class="modern-field no-subscript">
-              <mat-chip-grid #chipGrid>
-                <mat-chip-row class="modern-chip category-chip">
-                  <mat-icon class="material-symbols-rounded chip-lead-icon"
-                    matChipAvatar>{{translator.getSubjectIcon(subjectRef.value)}}</mat-icon>
-                  {{translator.translateSubject(subjectRef.value)}}
-                </mat-chip-row>
-                <mat-chip-row class="modern-chip category-chip">
-                  {{translator.translateClass(schooltRef.value)}}
-                </mat-chip-row>
-                @for (tag of tags; track $index) {
-                <mat-chip-row class="modern-chip" (removed)="remove(tag)" (edited)="edit(tag, $event)"
-                  [aria-description]="'press enter to edit ' + tag">
-                  {{tag}}
-                  <button matChipRemove [attr.aria-label]="'remove ' + tag">
-                    <mat-icon class="material-symbols-rounded">cancel</mat-icon>
-                  </button>
-                </mat-chip-row>
-                }
-                <input class="modern-chip-input" [placeholder]="translator.t('addTag')"
-                  [matChipInputFor]="chipGrid" maxlength="25" [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-                  [matChipInputAddOnBlur]="addOnBlur" (matChipInputTokenEnd)="add($event)" />
-              </mat-chip-grid>
-            </mat-form-field>
-          </div>
-        </div>
-
-        <!-- Descrizione: in vista affiancata diventa la colonna di destra -->
-        <div class="details-side">
-          <div class="field-group description-group">
-            <div class="field-header">
-              <span class="field-label">{{translator.t('description')}}</span>
-              <span class="char-counter">{{descriptionRef.value.trim().length}}/{{descriptionRef.maxLength}}</span>
-            </div>
-
-            <mat-form-field appearance="fill" class="modern-field">
-              <textarea matInput rows="3" maxlength="500" style="resize: none;" required
-                [formControl]="descriptionControl" [placeholder]="translator.t('description')"
-                (blur)="updateDescriptionErrorMessage()" (input)="autoResizeDescription()" #descriptionRef></textarea>
-              @if (descriptionControl.invalid) {
-              <mat-error>
-                <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
-                <span>{{descriptionErrorMessage}}</span>
-              </mat-error>
-              }
-            </mat-form-field>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. Contenuto: editor Markdown + anteprima -->
+    <!-- 1. Contenuto: editor Markdown + anteprima -->
     <section class="editor-section">
       <div class="section-heading">
         <h2 class="section-title">{{translator.t('noteContent')}}</h2>
@@ -189,7 +61,7 @@
                 <mat-icon class="material-symbols-rounded">edit_note</mat-icon>
                 <span class="view-label">{{translator.t('viewWrite')}}</span>
               </button>
-              <button type="button" class="view-option view-option-split" role="radio" [class.active]="viewMode === 'split'"
+              <button type="button" class="view-option" role="radio" [class.active]="viewMode === 'split'"
                 [attr.aria-checked]="viewMode === 'split'" (click)="setViewMode('split')">
                 <mat-icon class="material-symbols-rounded">vertical_split</mat-icon>
                 <span class="view-label">{{translator.t('viewSplit')}}</span>
@@ -426,7 +298,8 @@
                 (click)="selectionChange($event); setCursorPosition($event)"
                 (keyup)="setCursorPosition($event); selectionChange($event)" (touchend)="setCursorPosition($event)"
                 (blur)="checkMinMarkdownChars(); updateMarkdownErrorMessage(); selectionChange($event)"
-                [formControl]="markdownControl" required #markdownRef></textarea>
+                [formControl]="markdownControl" [placeholder]="translator.t('writeHerePlaceholder')" required
+                #markdownRef></textarea>
               @if (markdownControl.invalid) {
               <mat-error>
                 <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
@@ -434,6 +307,13 @@
               </mat-error>
               }
             </mat-form-field>
+
+            <!-- Solo scrittura: le alternative compaiono sotto l'area vuota -->
+            @if (markdownLength === 0 && viewMode === 'write') {
+            <div class="write-empty">
+              <ng-container [ngTemplateOutlet]="startOptions"></ng-container>
+            </div>
+            }
           </div>
 
           <!-- Anteprima live -->
@@ -445,8 +325,7 @@
 
             @if (markdownLength === 0) {
             <div class="preview-empty">
-              <mat-icon class="material-symbols-rounded">article</mat-icon>
-              <span>{{translator.t('previewEmpty')}}</span>
+              <ng-container [ngTemplateOutlet]="startOptions"></ng-container>
             </div>
             }
 
@@ -454,6 +333,134 @@
               [disableSanitizer]="true" [clipboardButtonComponent]="copyComponent" (ready)="renderKatex()"
               [data]="formatMarkdown(markdownRef.value ? markdownRef.value : '')" class="md">
             </markdown>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Dettagli della nota: dopo il contenuto, perché di solito si scrive prima e si titola poi -->
+    <section class="editor-section">
+      <div class="section-heading">
+        <h2 class="section-title">{{translator.t('noteDetails')}}</h2>
+        <span class="section-hint">{{translator.t('noteDetailsHint')}}</span>
+      </div>
+
+      <div class="metadata-card">
+        <div class="details-main">
+          <!-- Titolo -->
+          <div class="field-group">
+            <div class="field-header">
+              <span class="field-label">{{translator.t('title')}}</span>
+              <span class="char-counter">{{titleRef.value.trim().length}}/{{titleRef.maxLength}}</span>
+            </div>
+
+            <mat-form-field appearance="fill" class="modern-field">
+              <input matInput #titleRef maxlength="60" required [formControl]="titleControl"
+                [placeholder]="translator.t('title')" (blur)="updateTitleErrorMessage()">
+              @if (titleControl.invalid) {
+              <mat-error>
+                <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+                <span>{{titleErrorMessage}}</span>
+              </mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <!-- Materia e Classe/Scuola -->
+          <div class="selects-grid">
+            <div class="field-group">
+              <div class="field-header">
+                <span class="field-label">{{translator.t('subject')}}</span>
+              </div>
+
+              <mat-form-field appearance="fill" class="modern-field no-subscript">
+                <mat-select #subjectRef [value]="subjectValue" (valueChange)="setSubject($event)">
+                  <mat-select-trigger>
+                    <span class="select-trigger-content">
+                      <mat-icon
+                        class="material-symbols-rounded trigger-icon">{{translator.getSubjectIcon(subjectValue)}}</mat-icon>
+                      <span class="trigger-text">{{translator.translateSubject(subjectValue)}}</span>
+                    </span>
+                  </mat-select-trigger>
+
+                  @for (sub of keys(translator.subjects); track sub) {
+                  <mat-option [value]="sub">
+                    <mat-icon class="material-symbols-rounded">{{translator.getSubjectIcon(sub)}}</mat-icon>
+                    {{translator.translateSubject(sub)}}
+                  </mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <div class="field-group">
+              <div class="field-header">
+                <span class="field-label">{{translator.t('school')}}</span>
+              </div>
+
+              <mat-form-field appearance="fill" class="modern-field no-subscript">
+                <mat-select #schooltRef [value]="schoolValue" (valueChange)="setSchool($event)">
+                  @for (sub of keys(translator.schools); track sub) {
+                  <mat-option [value]="sub">{{translator.translateClass(sub)}}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Tags -->
+          <div class="field-group">
+            <div class="field-header">
+              <span class="field-label">{{translator.t('tags')}}</span>
+              <span class="char-counter">{{tags.length}}/5</span>
+            </div>
+
+            <mat-form-field appearance="fill" class="modern-field no-subscript">
+              <mat-chip-grid #chipGrid>
+                <mat-chip-row class="modern-chip category-chip">
+                  <mat-icon class="material-symbols-rounded chip-lead-icon"
+                    matChipAvatar>{{translator.getSubjectIcon(subjectRef.value)}}</mat-icon>
+                  {{translator.translateSubject(subjectRef.value)}}
+                </mat-chip-row>
+                <mat-chip-row class="modern-chip category-chip">
+                  {{translator.translateClass(schooltRef.value)}}
+                </mat-chip-row>
+                @for (tag of tags; track $index) {
+                <mat-chip-row class="modern-chip" (removed)="remove(tag)" (edited)="edit(tag, $event)"
+                  [aria-description]="'press enter to edit ' + tag">
+                  {{tag}}
+                  <button matChipRemove [attr.aria-label]="'remove ' + tag">
+                    <mat-icon class="material-symbols-rounded">cancel</mat-icon>
+                  </button>
+                </mat-chip-row>
+                }
+                <input class="modern-chip-input" [placeholder]="translator.t('addTag')"
+                  [matChipInputFor]="chipGrid" maxlength="25" [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                  [matChipInputAddOnBlur]="addOnBlur" (matChipInputTokenEnd)="add($event)" />
+              </mat-chip-grid>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- Descrizione: in vista affiancata diventa la colonna di destra -->
+        <div class="details-side">
+          <div class="field-group description-group">
+            <div class="field-header">
+              <span class="field-label">{{translator.t('description')}}</span>
+              <span class="char-counter">{{descriptionRef.value.trim().length}}/{{descriptionRef.maxLength}}</span>
+            </div>
+
+            <mat-form-field appearance="fill" class="modern-field">
+              <textarea matInput rows="3" maxlength="500" style="resize: none;" required
+                [formControl]="descriptionControl" [placeholder]="translator.t('description')"
+                (blur)="updateDescriptionErrorMessage()" (input)="autoResizeDescription()" #descriptionRef></textarea>
+              @if (descriptionControl.invalid) {
+              <mat-error>
+                <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+                <span>{{descriptionErrorMessage}}</span>
+              </mat-error>
+              }
+            </mat-form-field>
           </div>
         </div>
       </div>
@@ -570,6 +577,29 @@
       </div>
     </section>
     }
+
+    <!-- Alternative alla scrittura da zero, mostrate finché il contenuto è vuoto -->
+    <ng-template #startOptions>
+      <div class="start-options">
+        <span class="start-title">{{translator.t('startWritingOr')}}</span>
+        <div class="start-actions">
+          <button type="button" class="start-option" [matMenuTriggerFor]="scanDocumentMenu">
+            <mat-icon class="material-symbols-rounded start-option-icon">document_scanner</mat-icon>
+            <span class="start-option-text">
+              <span class="start-option-label">{{translator.t('scanNotes')}}</span>
+              <span class="start-option-hint">{{translator.t('scanNotesHint')}}</span>
+            </span>
+          </button>
+          <button type="button" class="start-option" (click)="markdownFileInput.click()">
+            <mat-icon class="material-symbols-rounded start-option-icon">upload_file</mat-icon>
+            <span class="start-option-text">
+              <span class="start-option-label">{{translator.t('uploadMarkdown')}}</span>
+              <span class="start-option-hint">{{translator.t('uploadMarkdownHint')}}</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </ng-template>
 
     <!-- Barra di pubblicazione: stato dei campi obbligatori + pulsante -->
     <div class="publish-bar" [class.ready]="missingFields.length === 0">
