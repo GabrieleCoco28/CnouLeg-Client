@@ -237,54 +237,28 @@
 
   <div class="results-list">
     @for (note of noteInfo; track note._id || $index) {
-    <mat-card class="note-card" [routerLink]="'/note/' + note._id">
-      <div class="note-card-header">
-        <div class="author-info">
-          <div [class]="'comment-avatar _' + note.author_id"
-            [style.background-image]="'url(' + ((croppedImage && croppedSaved) ? croppedImage : currentAvatarUrl) + ')'">
-          </div>
-          <span class="author-name">{{userInfo?.username}}</span>
-          <span class="note-date">{{note.data_last_modified | date:"dd/MM/yyyy"}}</span>
-        </div>
-
-        @if (isCurrentUser) {
-        <button mat-icon-button type="button" class="note-menu-btn" [matMenuTriggerFor]="noteMenu"
-          (click)="$event.stopPropagation(); $event.preventDefault()">
-          <mat-icon class="material-symbols-rounded">more_vert</mat-icon>
+    <app-note-card [note]="note" [authorName]="userInfo?.username" [linkAuthor]="false"
+      [avatarUrl]="(croppedImage && croppedSaved) ? croppedImage : currentAvatarUrl">
+      @if (isCurrentUser) {
+      <ng-container ngProjectAs="[cardActions]">
+      <button mat-icon-button type="button" class="note-menu-btn" [matMenuTriggerFor]="noteMenu"
+        [attr.aria-label]="translator.t('edit')" (click)="$event.stopPropagation(); $event.preventDefault()"
+        (keydown.enter)="$event.stopPropagation()">
+        <mat-icon class="material-symbols-rounded">more_vert</mat-icon>
+      </button>
+      <mat-menu #noteMenu>
+        <button mat-menu-item routerLink="/editor/{{note._id}}">
+          <mat-icon class="material-symbols-rounded">edit</mat-icon>
+          <span>{{translator.t('edit')}}</span>
         </button>
-        }
-
-        <mat-menu #noteMenu>
-          <button mat-menu-item routerLink="/editor/{{note._id}}">
-            <mat-icon class="material-symbols-rounded">edit</mat-icon>
-            <span>{{translator.t('edit')}}</span>
-          </button>
-          <button mat-menu-item (click)="deleteNote(note._id)">
-            <mat-icon class="material-symbols-rounded">delete</mat-icon>
-            <span>{{translator.t('delete')}}</span>
-          </button>
-        </mat-menu>
-      </div>
-
-      <div [class]="'note-card-body _id' + note._id">
-        <h2 class="note-title">{{note.title}}</h2>
-        @if (note.description) {
-        <p class="note-description">{{ note.description }}</p>
-        }
-      </div>
-
-      <div class="note-card-footer">
-        <mat-chip-set class="tags">
-          <mat-chip class="tag">{{translator.translateSubject(note.subject)}}</mat-chip>
-          <mat-chip class="tag">{{translator.translateClass(note.class)}}</mat-chip>
-        </mat-chip-set>
-
-        <div class="note-rating" [attr.aria-label]="note.avg_rating">
-          <mat-icon class="material-symbols-rounded filled star-icon">star</mat-icon>
-          <span>{{note.avg_rating | number: '1.1-1'}}</span>
-        </div>
-      </div>
-    </mat-card>
+        <button mat-menu-item (click)="deleteNote(note._id)">
+          <mat-icon class="material-symbols-rounded">delete</mat-icon>
+          <span>{{translator.t('delete')}}</span>
+        </button>
+      </mat-menu>
+      </ng-container>
+      }
+    </app-note-card>
     }
   </div>
 </div>

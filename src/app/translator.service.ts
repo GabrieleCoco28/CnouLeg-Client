@@ -729,6 +729,18 @@ export class TranslatorService {
       it: 'Impossibile caricare il file',
       en: 'Unable to load the file',
     },
+    filterBy: {
+      it: 'Filtra per {x}',
+      en: 'Filter by {x}',
+    },
+    noRatings: {
+      it: 'Nessun voto',
+      en: 'No ratings',
+    },
+    ratingsCount: {
+      it: '{n} voti',
+      en: '{n} ratings',
+    },
     readyShort: {
       it: 'Pronta',
       en: 'Ready',

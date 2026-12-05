@@ -14,6 +14,7 @@ import { StaticVariables } from '../static-variables';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { MatDialog } from '@angular/material/dialog';
 import { FilterDialogComponent, FilterDialogData } from '../filter-dialog/filter-dialog.component';
+import { NoteCardChipFilter } from '../note-card/note-card.component';
 import { Subject, of, EMPTY, defer } from 'rxjs';
 import {
   debounceTime,
@@ -295,6 +296,26 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
         school: this.filters.school
       }
     });
+  }
+
+  /**
+   * Click su materia/scuola/tag di una card: diventa l'unico filtro attivo
+   * (sostituisce gli altri, il testo cercato resta) e si torna in cima.
+   */
+  filterByChip(filter: NoteCardChipFilter): void {
+    // Dopo la nuova ricerca non va ripristinato lo scroll sull'ultima nota aperta
+    StaticVariables.elementID = '';
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        rating: null,
+        tags: filter.type === 'tag' ? filter.value : null,
+        subject: filter.type === 'subject' ? filter.value : null,
+        school: filter.type === 'school' ? filter.value : null,
+      },
+      queryParamsHandling: 'merge',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   onSearchInput(value: string): void {
