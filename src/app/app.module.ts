@@ -1,4 +1,5 @@
-import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NgModule, inject, provideAppInitializer } from '@angular/core';
+import { NavigationHistoryService } from './navigation-history.service';
 import { RouterModule } from '@angular/router';
 import { BrowserModule } from '@angular/platform-browser';
 import {
@@ -154,6 +155,10 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
                 },
             }),
             provideAnimationsAsync(),
+            // Avviato prima della navigazione iniziale, per registrarla nella cronologia
+            provideAppInitializer(() => {
+                inject(NavigationHistoryService);
+            }),
             provideAnimations(),
             provideNativeDateAdapter(),
             {

@@ -2,7 +2,7 @@
     <h1 style="font-size: 3em;">{{translator.t('userNotFound')}}</h1>
     <p>{{translator.t('userNotFoundSubtext')}}</p>
     <br>
-    <a mat-fab extended routerLink="/">
+    <a mat-fab extended href="/" (click)="$event.preventDefault(); goBack()">
         <mat-icon class="material-symbols-rounded">arrow_back</mat-icon>
         {{translator.t('back')}}
     </a>

@@ -1,4 +1,6 @@
-import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { NavigationHistoryService } from '../navigation-history.service';
+
 
 @Component({
     selector: 'app-login-register-header',
@@ -8,6 +10,8 @@ import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angu
     standalone: false
 })
 export class LoginRegisterHeaderComponent {
+  private nav = inject(NavigationHistoryService);
+
   @ViewChild('themeIcon', {read: ElementRef}) themeIcon!: ElementRef<HTMLElement>;
   toggleTheme() {
     if (document.body.className.includes('light-theme')) {
@@ -26,6 +30,6 @@ export class LoginRegisterHeaderComponent {
   }
 
   back() {
-    history.back();
+    this.nav.back('/');
   }
 }

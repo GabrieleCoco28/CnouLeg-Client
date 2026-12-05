@@ -8,6 +8,7 @@ import {
   inject,
 } from '@angular/core';
 import { TranslatorService } from '../translator.service';
+import { NavigationHistoryService } from '../navigation-history.service';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { COMMA, ENTER, TAB } from '@angular/cdk/keycodes';
 import { MatChipEditedEvent, MatChipInputEvent } from '@angular/material/chips';
@@ -58,6 +59,7 @@ export interface ScannedDocumentResult {
   standalone: false,
 })
 export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
+  private nav = inject(NavigationHistoryService);
   @ViewChild('titleRef') titleRef!: ElementRef<HTMLInputElement>;
   @ViewChild('descriptionRef') descriptionRef!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('markdownRef') markdownRef!: ElementRef<HTMLTextAreaElement>;
@@ -306,7 +308,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
                     );
                   });
                 } else {
-                  router.navigateByUrl('/editor');
+                  router.navigateByUrl('/editor', { replaceUrl: true });
                 }
               });
             },
@@ -1440,7 +1442,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
             )
             .subscribe(() => {
               this.spinner.hide();
-              this.router.navigateByUrl('/note/' + this.parameters['id']);
+              this.nav.leaveTo('/note/' + this.parameters['id']);
             });
         },
         error: () => {
@@ -1469,7 +1471,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
             .subscribe({
               next: (res: any) => {
                 this.spinner.hide();
-                this.router.navigateByUrl('/note/' + res.id);
+                this.nav.leaveTo('/note/' + res.id);
               },
               error: (e) => {
                 console.error(e);

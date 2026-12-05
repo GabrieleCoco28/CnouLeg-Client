@@ -170,7 +170,7 @@ export class RegisterComponent {
       subject: this.subjectRef.nativeElement.value.trim(),
     };
     this.cnoulegAPIService.sendRegistrationData(data).subscribe(() => {
-      this.router.navigateByUrl('/registrationDone');
+      this.router.navigateByUrl('/registrationDone', { replaceUrl: true });
       this.login();
     });
   }

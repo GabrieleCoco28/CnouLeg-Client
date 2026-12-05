@@ -1,4 +1,6 @@
-import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { NavigationHistoryService } from '../navigation-history.service';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { CnouLegAPIService, Note, User } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
@@ -21,6 +23,7 @@ import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipb
     standalone: false
 })
 export class UserComponent {
+  private nav = inject(NavigationHistoryService);
   @ViewChild('usernameRef') usernameRef!: ElementRef<HTMLInputElement>;
   @ViewChild('birthRef') birthRef!: ElementRef<HTMLInputElement>;
   @ViewChild('schoolRef') schoolRef!: ElementRef<HTMLInputElement>;
@@ -77,7 +80,7 @@ export class UserComponent {
             this.isCurrentUser =
               cnoulegAPIService.getUserIdFromJWT() === params['id'];
             if (response.users.length <= 0) {
-              router.navigateByUrl('/userNotFound');
+              router.navigateByUrl('/userNotFound', { replaceUrl: true });
               return;
             }
             if (this.userInfo.profile_pic_url.trim().length > 0)
@@ -95,7 +98,7 @@ export class UserComponent {
 
           },
           error: () => {
-            router.navigateByUrl('/userNotFound');
+            router.navigateByUrl('/userNotFound', { replaceUrl: true });
           },
         });
       });
@@ -242,7 +245,7 @@ export class UserComponent {
   }
 
   back() {
-    history.back();
+    this.nav.back('/');
   }
 
   copyUrlToClipboard() {

@@ -181,7 +181,7 @@ export class CnouLegAPIService {
 
   public logout(router: Router) {
     localStorage.removeItem('access_token');
-    router.navigateByUrl('/login');
+    router.navigateByUrl('/login', { replaceUrl: true });
   }
 
   public getUserIdFromJWT() {
