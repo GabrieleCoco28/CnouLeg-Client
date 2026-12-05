@@ -288,6 +288,23 @@ $mermaid-grid: var(--mm-grid);
         max-width: 100%;
         overflow-x: auto;
         box-sizing: border-box;
+
+        /* Stessa scrollbar sottile e arrotondata dei diagrammi Mermaid e delle formule */
+        &::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        /* Colore del testo della nota, non quello del codice: uguale a quella dei diagrammi */
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, var(--obs-text-normal) 22%, transparent);
+        }
+
+        &::-webkit-scrollbar-track,
+        &::-webkit-scrollbar-corner {
+            background: transparent;
+        }
     }
 
     /* Pulsante copia: compare al passaggio del mouse (dissolvenza, sempre visibile su touch) */
@@ -563,6 +580,18 @@ $mermaid-grid: var(--mm-grid);
             stroke-width: 1.5px !important;
         }
 
+        /* Mermaid 12: il div .labelBkg è largo quanto il limite di a capo (200px) ed è
+           semitrasparente, quindi si vedeva un rettangolo più largo del testo.
+           Lo sfondo resta solo dietro al testo, con il colore della pagina. */
+        .labelBkg {
+            background-color: transparent !important;
+        }
+
+        foreignObject span.edgeLabel,
+        foreignObject span.edgeLabel p {
+            background-color: var(--mermaid-page-bg, #{$mermaid-bg}) !important;
+        }
+
         .edgeLabel rect,
         .labelBkg {
             rx: 3px;
@@ -738,53 +767,71 @@ $mermaid-grid: var(--mm-grid);
             }
         }
 
+        /* --- Albero dei file: Mermaid disegna testo e linee in nero anche nel tema scuro --- */
+        svg[aria-roledescription="treeView"] {
+            .treeView-node-label {
+                fill: $mermaid-text !important;
+            }
+
+            .treeView-node-dir {
+                fill: $mermaid-text-strong !important;
+                font-weight: 600;
+            }
+
+            .treeView-node-description {
+                fill: $mermaid-muted !important;
+                font-style: italic;
+            }
+
+            .treeView-node-line {
+                stroke: $mermaid-line !important;
+                stroke-width: 1px !important;
+            }
+        }
+
+        /* --- Agent flow: il flusso più esterno non ha cornice, il diagramma fa parte della
+           nota (classe aggiunta da layoutMermaidAgentFlows in mermaid-pie-layout.ts) --- */
+        svg[aria-roledescription="agentflow"] .af-outer-flow > rect {
+            stroke: none !important;
+            fill: none !important;
+        }
+
         /* --- C4 (classi aggiunte da layoutMermaidC4 in mermaid-pie-layout.ts) --- */
         svg[aria-roledescription="c4"] {
             .c4-shape {
-                > rect,
-                > path:first-of-type,
-                > .c4-head {
+                .label-container,
+                .label-container > rect,
+                .label-container > circle {
                     fill: $mermaid-surface !important;
                     stroke: $mermaid-border !important;
                     stroke-width: 1px !important;
                 }
 
-                /* Bordo superiore del cilindro dei database */
-                > path + path {
+                .label rect {
                     fill: none !important;
-                    stroke: $mermaid-border !important;
-                    stroke-width: 1px !important;
                 }
 
                 text {
                     fill: $mermaid-text !important;
-                    font-size: 12.5px;
+                }
+
+                .c4-name text {
+                    fill: $mermaid-text-strong !important;
+                    font-weight: 600;
+                }
+
+                .c4-type text {
+                    fill: $mermaid-muted !important;
                 }
             }
 
             .c4-external {
-                > rect,
-                > path,
-                > .c4-head {
+                .label-container,
+                .label-container > rect,
+                .label-container > circle {
                     fill: transparent !important;
                     stroke-dasharray: 5 4;
                 }
-            }
-
-            .c4-stereo {
-                fill: $mermaid-muted !important;
-                font-size: 11px !important;
-            }
-
-            .c4-name {
-                fill: $mermaid-text-strong !important;
-                font-size: 14.5px !important;
-                font-weight: 600;
-            }
-
-            .c4-tech {
-                fill: $mermaid-muted !important;
-                font-size: 12px !important;
             }
 
             .c4-boundary {
@@ -813,7 +860,7 @@ $mermaid-grid: var(--mm-grid);
                 }
 
                 .c4-rel-bg {
-                    fill: $mermaid-bg;
+                    fill: var(--mermaid-page-bg, #{$mermaid-bg});
                 }
 
                 .c4-rel-label {
@@ -885,11 +932,10 @@ $mermaid-grid: var(--mm-grid);
                         stroke-width: 1.5px !important;
                     }
 
-                    /* Foglie: riquadro arrotondato (creato in mermaid-pie-layout.ts) con
-                       tinta leggera e bordo nel colore del ramo. È opaco, così copre la
-                       parte di ramo che arriva al centro del nodo */
-                    rect.leaf-box,
-                    path.node-no-border {
+                    /* Nodi senza forma: riquadro arrotondato con tinta leggera e bordo nel
+                       colore del ramo. È opaco, così copre la parte di ramo che arriva al
+                       centro del nodo (Mermaid lo disegna come path.node-bkg) */
+                    path.node-bkg {
                         fill: color-mix(in srgb, #{$c} 12%, #{$mermaid-bg}) !important;
                         stroke: color-mix(in srgb, #{$c} 70%, #{$mermaid-bg}) !important;
                         stroke-width: 1px !important;
@@ -1177,6 +1223,334 @@ $mermaid-grid: var(--mm-grid);
             }
         }
 
+        /* --- Radar (impaginato come la torta, vedi mermaid-pie-layout.ts) --- */
+        svg[aria-roledescription="radar"] {
+            overflow: visible;
+
+            .radarGraticule {
+                fill: none !important;
+                fill-opacity: 0 !important;
+                stroke: $mermaid-grid !important;
+                stroke-width: 1px !important;
+            }
+
+            .radarAxisLine {
+                stroke: $mermaid-grid !important;
+                stroke-width: 1px !important;
+            }
+
+            .radarAxisLabel {
+                fill: $mermaid-text !important;
+            }
+
+            .radarTitle {
+                fill: $mermaid-text !important;
+                font-weight: 600 !important;
+            }
+
+            .radarLegendText {
+                fill: $mermaid-text !important;
+                dominant-baseline: auto !important;
+            }
+
+            @for $i from 0 through 11 {
+                $c: list.nth($mermaid-colors, ($i % 8) + 1);
+
+                .radarCurve-#{$i} {
+                    fill: $c !important;
+                    fill-opacity: 0.15 !important;
+                    stroke: $c !important;
+                    stroke-width: 2px !important;
+                    stroke-linejoin: round;
+                }
+
+                .radarLegendBox-#{$i} {
+                    fill: $c !important;
+                    fill-opacity: 1 !important;
+                    stroke: none !important;
+                    rx: 2px;
+                    ry: 2px;
+                }
+            }
+        }
+
+        /* --- Sankey (colori di nodi e collegamenti in mermaid-pie-layout.ts) --- */
+        svg[aria-roledescription="sankey"] {
+            .node rect {
+                rx: 2px;
+                ry: 2px;
+                stroke: none !important;
+            }
+
+            /* Mermaid usa "multiply", che sul tema scuro rende i collegamenti invisibili */
+            .link {
+                mix-blend-mode: normal !important;
+            }
+
+            .link path {
+                stroke-opacity: 0.4 !important;
+            }
+
+            .node-labels text {
+                fill: $mermaid-text !important;
+                font-size: 13px;
+            }
+
+            .sankey-value {
+                fill: $mermaid-muted !important;
+            }
+        }
+
+        /* --- Kanban (titoli, conteggi e spaziature in mermaid-pie-layout.ts) --- */
+        svg[aria-roledescription="kanban"] {
+            .sections .cluster > rect {
+                fill: $mermaid-surface !important;
+                stroke: none !important;
+                rx: 6px;
+                ry: 6px;
+            }
+
+            .sections .cluster-label {
+                .nodeLabel,
+                p {
+                    color: $mermaid-text-strong !important;
+                    font-weight: 600;
+                    text-align: left;
+                }
+            }
+
+            .kanban-count {
+                fill: $mermaid-muted !important;
+                font-size: 14px;
+            }
+
+            .items .node > rect.label-container {
+                fill: $mermaid-bg !important;
+                stroke: $mermaid-border !important;
+                stroke-width: 1px !important;
+                rx: 4px;
+                ry: 4px;
+            }
+
+            /* Riquadri vuoti di Mermaid dietro a ogni etichetta */
+            .items .node > g.label > rect {
+                fill: none !important;
+                stroke: none !important;
+            }
+
+            .items .node .nodeLabel {
+                color: $mermaid-text !important;
+            }
+
+            /* Codice del ticket e persona assegnata */
+            .items .node > g.label:nth-of-type(n + 2) .nodeLabel {
+                color: $mermaid-muted !important;
+            }
+
+            /* Priorità: barra a sinistra della scheda (rossa se alta, grigia se bassa) */
+            .items .node > line {
+                stroke-width: 3px !important;
+                stroke-linecap: round;
+            }
+
+            .items .node > line[stroke="red"] {
+                stroke: $mermaid-red !important;
+            }
+
+            .items .node > line[stroke="orange"] {
+                stroke: $mermaid-red !important;
+                stroke-opacity: 0.65;
+            }
+
+            .items .node > line[stroke="blue"] {
+                stroke: $mermaid-muted !important;
+            }
+
+            .items .node > line[stroke="lightblue"] {
+                stroke: $mermaid-muted !important;
+                stroke-opacity: 0.5;
+            }
+        }
+
+        /* --- Venn --- */
+        svg[aria-roledescription="venn"] {
+            @for $i from 0 through 7 {
+                .venn-set-#{$i} path {
+                    fill: list.nth($mermaid-colors, $i + 1) !important;
+                    fill-opacity: var(--mm-venn-fill-opacity, 0.22) !important;
+                    stroke: list.nth($mermaid-colors, $i + 1) !important;
+                    stroke-width: 1px !important;
+                }
+            }
+
+            .venn-circle text {
+                fill: $mermaid-text !important;
+                font-size: 16px !important;
+            }
+
+            .venn-intersection text {
+                fill: $mermaid-text !important;
+                font-size: 13px !important;
+            }
+
+            /* Come il titolo della torta (posizione in mermaid-pie-layout.ts) */
+            .venn-title {
+                fill: $mermaid-text !important;
+                font-size: 17px !important;
+                font-weight: 600;
+            }
+        }
+
+        /* --- Mappa di Wardley ---
+           Mermaid usa colori fissi pensati per lo sfondo bianco (etichetta
+           dell'ancora nera, cerchi bianchi, divisori neri): qui tutto segue il tema */
+        svg[aria-roledescription="wardley"] {
+            $wardley-fill: color-mix(in srgb, #{$mermaid-text} 14%, #{$mermaid-bg});
+
+            .wardley-background {
+                fill: transparent !important;
+            }
+
+            .wardley-title {
+                fill: $mermaid-text !important;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            .wardley-axes line {
+                stroke: $mermaid-line !important;
+            }
+
+            .wardley-axis-label {
+                fill: $mermaid-text !important;
+                font-weight: 600;
+            }
+
+            .wardley-stages line {
+                stroke: $mermaid-grid !important;
+                opacity: 1 !important;
+            }
+
+            .wardley-stage-label {
+                fill: $mermaid-muted !important;
+                font-size: 12px;
+            }
+
+            .wardley-grid line {
+                stroke: $mermaid-grid !important;
+            }
+
+            .wardley-link,
+            .wardley-pipeline-evolution-link {
+                stroke: $mermaid-line !important;
+            }
+
+            .wardley-link-label,
+            .wardley-notes text {
+                fill: $mermaid-text !important;
+            }
+
+            /* Componenti: cerchio pieno col colore della pagina e bordo del testo;
+               l'anello attorno indica come si ottiene (build, buy, outsource, market) */
+            .wardley-node circle {
+                fill: $mermaid-bg !important;
+                stroke: $mermaid-text !important;
+                stroke-width: 1.5px !important;
+            }
+
+            .wardley-node circle.wardley-build-overlay {
+                fill: $wardley-fill !important;
+                stroke: $mermaid-border !important;
+                stroke-width: 1px !important;
+            }
+
+            .wardley-node circle.wardley-buy-overlay {
+                fill: color-mix(in srgb, #{$mermaid-text} 35%, #{$mermaid-bg}) !important;
+                stroke: $mermaid-border !important;
+                stroke-width: 1px !important;
+            }
+
+            .wardley-node circle.wardley-outsource-overlay {
+                fill: color-mix(in srgb, #{$mermaid-text} 60%, #{$mermaid-bg}) !important;
+                stroke: $mermaid-border !important;
+                stroke-width: 1px !important;
+            }
+
+            .wardley-node circle.wardley-market-overlay {
+                fill: $mermaid-bg !important;
+                stroke: $mermaid-border !important;
+                stroke-width: 1px !important;
+            }
+
+            .wardley-market-line,
+            .wardley-inertia {
+                stroke: $mermaid-text !important;
+            }
+
+            .wardley-node rect {
+                fill: $mermaid-bg !important;
+                stroke: $mermaid-text !important;
+            }
+
+            .wardley-node-label {
+                fill: $mermaid-text !important;
+                font-size: 12px;
+            }
+
+            .wardley-node--anchor .wardley-node-label {
+                fill: $mermaid-text-strong !important;
+                font-size: 13px;
+            }
+
+            /* Evoluzione prevista: tratteggio e componente evoluto in rosso */
+            .wardley-trend {
+                stroke: $mermaid-red !important;
+            }
+
+            .wardley-node--evolved circle {
+                stroke: $mermaid-red !important;
+            }
+
+            .wardley-node--evolved .wardley-node-label {
+                fill: $mermaid-red !important;
+            }
+
+            marker[id^="arrow-"] path {
+                fill: $mermaid-red !important;
+            }
+
+            marker[id^="link-arrow-"] path {
+                fill: $mermaid-line !important;
+            }
+
+            .wardley-pipeline-box {
+                stroke: $mermaid-border !important;
+            }
+
+            .wardley-annotation-line {
+                stroke: $mermaid-muted !important;
+            }
+
+            .wardley-annotation circle,
+            .wardley-accelerators path,
+            .wardley-deaccelerators path {
+                fill: $mermaid-bg !important;
+                stroke: $mermaid-text !important;
+            }
+
+            .wardley-annotations-box rect {
+                fill: $mermaid-surface !important;
+                stroke: $mermaid-border !important;
+            }
+
+            .wardley-annotation text,
+            .wardley-annotations-box text,
+            .wardley-accelerators text,
+            .wardley-deaccelerators text {
+                fill: $mermaid-text !important;
+            }
+        }
+
         /* --- XY Chart --- */
         svg[aria-roledescription="xychart"] {
             /* Nessun riquadro di sfondo: il grafico si fonde con la pagina */
@@ -1195,7 +1569,7 @@ $mermaid-grid: var(--mm-grid);
             }
 
             /* Pallini pieni, riempimento e bordo nel colore della linea
-               (impostati in markdown-rendering.ts) */
+               (aggiunti in mermaid-pie-layout.ts) */
             .xy-line-dot {
                 stroke-width: 1.5px !important;
             }

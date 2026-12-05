@@ -16,31 +16,18 @@ export type MermaidTheme = 'light' | 'dark';
 export const DIAGRAM_LABEL_MAX_WIDTH = 200;
 
 /*
- * Flowchart, diagrammi di stato e di classe: Mermaid crea ogni etichetta come un
- * <div style="display: inline-block; white-space: nowrap"> e ne misura la
- * larghezza per dimensionare il blocco, quindi il testo resta su una riga sola.
- * Questo CSS viene inserito nell'SVG prima del disegno: il limite vale già al
- * momento della misura e il blocco viene calcolato sul testo andato a capo.
- * Il selettore sullo stile esclude le etichette delle mindmap (display: table-cell),
- * che Mermaid manda a capo da sé. Si va a capo solo tra le parole.
- * Restano su una riga i blocchi dei diagrammi di classe (gli unici nodi con le
- * linee divisorie <line>): nomi di classi e firme dei metodi non vanno spezzati.
- * Il tipo di diagramma non si può usare: Mermaid lo scrive sull'SVG solo dopo il disegno.
+ * CSS inserito nell'SVG prima del disegno, quindi vale già quando Mermaid misura
+ * le etichette (il testo a capo lo gestisce Mermaid stesso con wrappingWidth).
  */
 const LABEL_WRAP_CSS = `
-  foreignObject > div[style*="inline-block"] {
-    white-space: normal !important;
-    /* Il foreignObject in cui viene misurata non ha ancora una larghezza: senza
-       max-content il div si restringerebbe fino ad andare a capo a ogni parola */
-    width: max-content;
-    max-width: ${DIAGRAM_LABEL_MAX_WIDTH}px;
-    text-align: center;
+  /* Mindmap: il peso del testo deve valere già quando Mermaid misura le etichette,
+     altrimenti il testo in pagina è più largo del blocco e l'ultima lettera viene tagliata */
+  .mindmap-node foreignObject span {
+    font-weight: 500;
   }
-  .node:has(> line) foreignObject > div[style*="inline-block"] {
-    white-space: nowrap !important;
-    width: auto;
-    max-width: none;
-    text-align: left;
+  .section-root foreignObject span,
+  .section--1 foreignObject span {
+    font-weight: 600;
   }
 `;
 
@@ -171,9 +158,15 @@ export function getObsidianMermaidOptions(
 
   return {
     theme: dark ? 'dark' : 'default',
+    // Mermaid 12 usa per default il layout ELK e l'aspetto "neo": si mantengono
+    // dagre e l'aspetto classico, gli stessi di Obsidian e dei ritocchi di questo progetto
+    layout: 'dagre',
+    look: 'classic',
+    // Etichette HTML (testo a capo, formattazione): in Mermaid 12 l'opzione è globale
+    htmlLabels: true,
     themeCSS: LABEL_WRAP_CSS,
-    // Testo a capo in sequenza e C4. Va messo qui e non in c4.wrap: Mermaid 10
-    // legge c4.wrap solo dopo aver analizzato il sorgente, quindi non avrebbe effetto
+    // Testo a capo in sequenza e C4. Va messo qui e non in c4.wrap: Mermaid legge
+    // c4.wrap solo dopo aver analizzato il sorgente, quindi non avrebbe effetto
     wrap: true,
     securityLevel: 'strict',
     fontFamily: FONT,
@@ -296,12 +289,16 @@ export function getObsidianMermaidOptions(
     },
     flowchart: {
       curve: 'basis',
-      padding: 15,
-      htmlLabels: true,
+      // Mermaid 12 usa padding * 2 come margine orizzontale e padding come verticale
+      // (la 10 usava padding in totale): con 8 i blocchi restano compatti come prima
+      padding: 8,
+      // Mermaid 12 impone 120px di larghezza minima: blocchi larghi quanto il testo
+      minNodeWidth: 0,
       useMaxWidth: true,
       // Testo delle "markdown strings" (`"`testo`"`): stesso limite delle altre etichette
       wrappingWidth: DIAGRAM_LABEL_MAX_WIDTH,
-    },
+      // minNodeWidth è nuovo in Mermaid 12: i tipi di ngx-markdown non lo conoscono ancora
+    } as MermaidAPI.MermaidConfig['flowchart'],
     mindmap: {
       maxNodeWidth: DIAGRAM_LABEL_MAX_WIDTH,
     },
@@ -331,5 +328,48 @@ export function getObsidianMermaidOptions(
       rotateCommitLabel: true,
     },
     c4: C4_CONFIG as MermaidAPI.MermaidConfig['c4'],
+    // Di serie radar e Venn sono larghi 600 e 800px: più piccoli, come la torta (la
+    // legenda del radar va accanto o sotto, vedi mermaid-pie-layout.ts). Le
+    // tipizzazioni di ngx-markdown non conoscono ancora queste opzioni
+    ...({
+      radar: { width: 380, height: 380 },
+      venn: { width: 600, height: 480 },
+    } as object),
+  };
+}
+
+declare const mermaid: { run: (options?: unknown) => Promise<void> } | undefined;
+
+/** Larghezza di schermo usata per disporre i C4, uguale su ogni dispositivo */
+const C4_LAYOUT_SCREEN_WIDTH = 1920;
+let mermaidRunsInProgress = 0;
+
+/**
+ * Mermaid dispone gli elementi dei C4 entro screen.availWidth: su un telefono
+ * (circa 400px) finiva un blocco per riga, con linee sovrapposte e testo schiacciato.
+ * Durante mermaid.run lo schermo risulta largo C4_LAYOUT_SCREEN_WIDTH, così il C4
+ * ha la stessa disposizione del desktop e su telefono si rimpicciolisce fino al
+ * minimo e poi scorre, come gli altri diagrammi.
+ */
+export function patchMermaidC4Layout(): void {
+  if (typeof mermaid === 'undefined' || typeof screen === 'undefined') return;
+  const m = mermaid as { run: (options?: unknown) => Promise<void>; __c4LayoutPatched?: boolean };
+  if (m.__c4LayoutPatched) return;
+  m.__c4LayoutPatched = true;
+
+  const run = m.run.bind(m);
+  m.run = async (options?: unknown) => {
+    if (mermaidRunsInProgress++ === 0) {
+      Object.defineProperty(screen, 'availWidth', {
+        configurable: true,
+        get: () => C4_LAYOUT_SCREEN_WIDTH,
+      });
+    }
+    try {
+      return await run(options);
+    } finally {
+      // Torna il valore reale (la proprietà di Screen.prototype)
+      if (--mermaidRunsInProgress === 0) delete (screen as unknown as Record<string, unknown>)['availWidth'];
+    }
   };
 }

@@ -2,6 +2,7 @@ import { provideZoneChangeDetection } from "@angular/core";
 import { platformBrowser } from '@angular/platform-browser';
 
 import { AppModule } from './app/app.module';
+import { patchMermaidC4Layout } from './app/mermaid-obsidian-config';
 
 declare const Prism: any;
 
@@ -15,6 +16,7 @@ if (typeof Prism !== 'undefined' && Prism.plugins?.autoloader) {
   ).href;
 }
 
+patchMermaidC4Layout();
 
 platformBrowser()
   .bootstrapModule(AppModule, {

@@ -557,6 +557,114 @@ export class TranslatorService {
       it: 'Diagramma ER',
       en: 'ER diagram'
     },
+    diagram_group_flows: {
+      it: 'Flussi e processi',
+      en: 'Flows and processes'
+    },
+    diagram_group_charts: {
+      it: 'Grafici',
+      en: 'Charts'
+    },
+    diagram_group_structures: {
+      it: 'Strutture e sistemi',
+      en: 'Structures and systems'
+    },
+    diagram_group_planning: {
+      it: 'Pianificazione e strategia',
+      en: 'Planning and strategy'
+    },
+    user_journey: {
+      it: 'Percorso utente',
+      en: 'User journey'
+    },
+    swimlane_diagram: {
+      it: 'Diagramma a corsie',
+      en: 'Swimlane diagram'
+    },
+    agent_flow: {
+      it: 'Flusso di agenti',
+      en: 'Agent flow'
+    },
+    event_modeling: {
+      it: 'Event modeling',
+      en: 'Event modeling'
+    },
+    radar_chart: {
+      it: 'Grafico radar',
+      en: 'Radar chart'
+    },
+    sankey_diagram: {
+      it: 'Diagramma di Sankey',
+      en: 'Sankey diagram'
+    },
+    quadrant_chart: {
+      it: 'Grafico a quadranti',
+      en: 'Quadrant chart'
+    },
+    treemap_chart: {
+      it: 'Treemap',
+      en: 'Treemap'
+    },
+    venn_diagram: {
+      it: 'Diagramma di Venn',
+      en: 'Venn diagram'
+    },
+    c4_diagram: {
+      it: 'Diagramma C4',
+      en: 'C4 diagram'
+    },
+    architecture_diagram: {
+      it: 'Diagramma di architettura',
+      en: 'Architecture diagram'
+    },
+    block_diagram: {
+      it: 'Diagramma a blocchi',
+      en: 'Block diagram'
+    },
+    packet_diagram: {
+      it: 'Diagramma di pacchetto',
+      en: 'Packet diagram'
+    },
+    requirement_diagram: {
+      it: 'Diagramma dei requisiti',
+      en: 'Requirement diagram'
+    },
+    usecase_diagram: {
+      it: "Casi d'uso",
+      en: 'Use case diagram'
+    },
+    git_graph: {
+      it: 'Grafo Git',
+      en: 'Git graph'
+    },
+    file_tree: {
+      it: 'Albero dei file',
+      en: 'File tree'
+    },
+    railroad_diagram: {
+      it: 'Diagramma sintattico (railroad)',
+      en: 'Railroad diagram'
+    },
+    timeline_diagram: {
+      it: 'Linea del tempo',
+      en: 'Timeline'
+    },
+    kanban_board: {
+      it: 'Bacheca Kanban',
+      en: 'Kanban board'
+    },
+    ishikawa_diagram: {
+      it: 'Diagramma di Ishikawa',
+      en: 'Ishikawa diagram'
+    },
+    wardley_map: {
+      it: 'Mappa di Wardley',
+      en: 'Wardley map'
+    },
+    cynefin_framework: {
+      it: 'Modello Cynefin',
+      en: 'Cynefin framework'
+    },
     remove_formatting: {
       it: 'Rimuovi formattazione',
       en: 'Remove formatting'

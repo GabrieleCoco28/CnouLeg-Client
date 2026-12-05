@@ -246,9 +246,8 @@ const C4_HEADER = /^C4(?:Context|Container|Component|Dynamic|Deployment)$/;
 
 /**
  * Ritocchi al sorgente dei diagrammi Mermaid prima del rendering:
- * - gitGraph senza orientamento diventa esplicitamente LR: Mermaid 10 non azzera
- *   l'orientamento tra un diagramma e l'altro, quindi dopo un gitGraph TB anche
- *   quelli successivi verrebbero disegnati in verticale;
+ * - le mindmap usano il loro layout radiale: la configurazione globale impone dagre
+ *   (per flowchart e simili), che le disegnerebbe come un albero dall'alto in basso;
  * - i C4 dispongono gli elementi su righe da C4_SHAPES_PER_ROW, salvo un
  *   UpdateLayoutConfig dell'autore (Mermaid ne affianca 4: troppo larghi per una nota).
  */
@@ -268,8 +267,8 @@ export function prepareMermaidBlocks(markdown: string): string {
       while (i < lines.length && (strip(lines[i]) === '' || strip(lines[i]).startsWith('%%'))) i++;
       const header = strip(lines[i] ?? '');
 
-      if (/^gitGraph\s*:?$/.test(header)) {
-        lines[i] = `${prefix}gitGraph LR:`;
+      if (/^mindmap\b/.test(header) && !/\blayout\b/.test(body)) {
+        lines.splice(i, 0, `${prefix}%%{init: {"layout": "cose-bilkent"}}%%`);
       } else if (C4_HEADER.test(header) && !/\bUpdateLayoutConfig\s*\(/.test(body)) {
         lines.splice(
           i + 1,
@@ -284,37 +283,6 @@ export function prepareMermaidBlocks(markdown: string): string {
   );
 }
 
-/** Aggiunge i pallini sui vertici delle linee dei grafici XY di Mermaid. */
-export function renderXyLineDots(host: HTMLElement): void {
-  requestAnimationFrame(() => {
-    const lineGroups = host.querySelectorAll(
-      'svg[aria-roledescription="xychart"] g[class^="line-plot-"]'
-    );
-
-    lineGroups.forEach((group) => {
-      if (group.querySelector('.xy-line-dot')) return;
-
-      const path = group.querySelector('path');
-      const d = path?.getAttribute('d');
-      if (!d) return;
-
-      const stroke = path?.getAttribute('stroke') || '#10b981';
-      const coords = [...d.matchAll(/[ML]\s*([\d.+-]+)[,\s]+([\d.+-]+)/g)];
-
-      coords.forEach(([, cx, cy]) => {
-        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        circle.setAttribute('cx', cx);
-        circle.setAttribute('cy', cy);
-        circle.setAttribute('r', '4.5');
-        circle.setAttribute('class', 'xy-line-dot');
-        circle.style.fill = stroke;
-        circle.style.stroke = stroke;
-        group.appendChild(circle);
-      });
-    });
-  });
-}
-
 /** Rende le formule LaTeX con KaTeX (auto-render) dentro il contenitore. */
 export function renderMath(container: HTMLElement | undefined): void {
   setTimeout(() => {
@@ -326,6 +294,10 @@ export function renderMath(container: HTMLElement | undefined): void {
         { left: '\\(', right: '\\)', display: false },
         { left: '\\[', right: '\\]', display: true },
       ],
+      // I blocchi Mermaid vengono letti da mermaid.run uno alla volta, anche dopo
+      // questo timeout: un "$" nel sorgente (es. UpdateLayoutConfig($c4ShapeInRow...)
+      // dei C4) diventerebbe una formula e il diagramma non sarebbe più valido
+      ignoredClasses: ['mermaid'],
       throwOnError: false,
     });
   });
