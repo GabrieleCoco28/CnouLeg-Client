@@ -125,21 +125,24 @@ export class NoteComponent implements OnInit, OnDestroy {
               }
             });
 
-            cnoulegAPIService.getRating(this.noteInfo._id).subscribe({
-              next: (v) => {
-                if (v) {
-                  this.rating = v.rating;
+            // Il voto dell'utente esiste solo se loggato: senza token il server
+            // risponderebbe 401, quindi la richiesta non viene proprio fatta
+            if (localStorage.getItem('access_token')) {
+              cnoulegAPIService.getRating(this.noteInfo._id).subscribe({
+                next: (v) => {
+                  this.rating = v?.rating ?? 0;
                   this.setFilledStars();
-                } else {
+                },
+                // 404 = l'utente non ha ancora votato questa nota: nessun log
+                error: () => {
                   this.rating = 0;
                   this.setFilledStars();
-                }
-              },
-              error: () => {
-                this.rating = 0;
-                this.setFilledStars();
-              },
-            });
+                },
+              });
+            } else {
+              this.rating = 0;
+              this.setFilledStars();
+            }
           },
           error: (e) => {
             this.router.navigateByUrl('/noteNotFound');
@@ -154,9 +157,8 @@ export class NoteComponent implements OnInit, OnDestroy {
                 this.comments.push(e);
               });
             },
-            error: (e) => {
-              console.log(e);
-            },
+            // Nessun commento (o errore di rete): la sezione resta vuota, senza log
+            error: () => {},
           });
       });
     });

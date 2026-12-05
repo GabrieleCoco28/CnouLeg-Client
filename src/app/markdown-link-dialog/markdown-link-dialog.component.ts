@@ -6,6 +6,8 @@ import { TranslatorService } from '../translator.service';
 export interface LinkDialogData {
   text: string;
   link: string;
+  /** Adatta titolo ed etichette: link (predefinito) o immagine */
+  mode?: 'link' | 'image';
 }
 
 @Component({
@@ -20,7 +22,20 @@ export class MarkdownLinkDialogComponent {
     public dialogRef: MatDialogRef<MarkdownEditorComponent>,
     @Inject(MAT_DIALOG_DATA) public data: LinkDialogData,
     public translator: TranslatorService
-  ) {}
+  ) {
+    this.data.text ??= '';
+    this.data.link ??= '';
+  }
+
+  get isImage(): boolean {
+    return this.data.mode === 'image';
+  }
+
+  /** Invio (anche con Enter da tastiera): chiude solo se c'è un URL */
+  submit(): void {
+    if (!this.data.link.trim()) return;
+    this.dialogRef.close(this.data);
+  }
 
   onNoClick(): void {
     this.dialogRef.close();

@@ -7,7 +7,7 @@
 declare const renderMathInElement: any;
 
 /** Icone Material Symbols dei callout di Obsidian (i titoli sono nel TranslatorService) */
-const CALLOUT_ICONS: Record<string, string> = {
+export const CALLOUT_ICONS: Record<string, string> = {
   NOTE: 'edit',
   ABSTRACT: 'assignment',
   SUMMARY: 'assignment',

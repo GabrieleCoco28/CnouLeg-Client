@@ -11,11 +11,22 @@
         translator.t('createNote')}}
       </h1>
 
-      <!-- Pulsante esterno per scansionare/caricare il documento da convertire -->
-      <button mat-stroked-button type="button" class="scan-doc-btn" [matMenuTriggerFor]="scanDocumentMenu">
-        <mat-icon class="material-symbols-rounded">document_scanner</mat-icon>
-        <span>{{translator.t('scanDocument')}}</span>
-      </button>
+      <div class="header-actions">
+        <!-- Carica un file Markdown e ne aggiunge il contenuto all'editor -->
+        <button mat-stroked-button type="button" class="scan-doc-btn" (click)="markdownFileInput.click()">
+          <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
+          <span>{{translator.t('uploadMarkdown')}}</span>
+        </button>
+
+        <!-- Pulsante esterno per scansionare/caricare il documento da convertire -->
+        <button mat-stroked-button type="button" class="scan-doc-btn" [matMenuTriggerFor]="scanDocumentMenu">
+          <mat-icon class="material-symbols-rounded">document_scanner</mat-icon>
+          <span>{{translator.t('scanDocument')}}</span>
+        </button>
+      </div>
+
+      <input type="file" style="display: none;" accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain"
+        (click)="markdownFileInput.value = ''" (change)="onMarkdownFileSelected($event)" #markdownFileInput>
 
       <mat-menu #scanDocumentMenu>
         <button mat-menu-item type="button" (click)="scanCameraInput.click()">
@@ -260,27 +271,19 @@
             [matTooltip]="translator.t('callout')" [matMenuTriggerFor]="calloutMenu">
             <mat-icon class="material-symbols-rounded">campaign</mat-icon>
           </button>
-          <mat-menu #calloutMenu>
-            <button mat-menu-item (click)="insertCallout('NOTE')">
-              <mat-icon class="material-symbols-rounded">info</mat-icon>
-              <span>{{translator.calloutTitle('NOTE')}}</span>
+          <mat-menu #calloutMenu class="scroll-menu">
+            @for (group of calloutGroups; track group.color; let last = $last) {
+            @for (type of group.types; track type) {
+            <button mat-menu-item (click)="insertCallout(type)">
+              <mat-icon class="material-symbols-rounded"
+                [style.color]="'var(--obs-' + group.color + ')'">{{calloutIcons[type] || 'info'}}</mat-icon>
+              <span>{{translator.calloutTitle(type)}}</span>
             </button>
-            <button mat-menu-item (click)="insertCallout('TIP')">
-              <mat-icon class="material-symbols-rounded">lightbulb</mat-icon>
-              <span>{{translator.calloutTitle('TIP')}}</span>
-            </button>
-            <button mat-menu-item (click)="insertCallout('EXAMPLE')">
-              <mat-icon class="material-symbols-rounded">school</mat-icon>
-              <span>{{translator.calloutTitle('EXAMPLE')}}</span>
-            </button>
-            <button mat-menu-item (click)="insertCallout('IMPORTANT')">
-              <mat-icon class="material-symbols-rounded">priority_high</mat-icon>
-              <span>{{translator.calloutTitle('IMPORTANT')}}</span>
-            </button>
-            <button mat-menu-item (click)="insertCallout('WARNING')">
-              <mat-icon class="material-symbols-rounded">warning</mat-icon>
-              <span>{{translator.calloutTitle('WARNING')}}</span>
-            </button>
+            }
+            @if (!last) {
+            <mat-divider></mat-divider>
+            }
+            }
           </mat-menu>
 
           <span class="toolbar-divider" aria-hidden="true"></span>
@@ -317,9 +320,16 @@
             [matTooltip]="translator.t('code_block')" [matMenuTriggerFor]="languagesMenu">
             <mat-icon class="material-symbols-rounded">code_blocks</mat-icon>
           </button>
-          <mat-menu #languagesMenu>
+          <mat-menu #languagesMenu class="scroll-menu">
             @for (lang of languages; track $index) {
             <button mat-menu-item (click)="insertCodeBlock(lang)">
+              @if (languageLogo(lang); as logo) {
+              <span class="lang-logo" matMenuItemIcon aria-hidden="true" [style.--lang-logo]="logo"
+                [style.--lang-color]="languageColor(lang, 'light')"
+                [style.--lang-color-dark]="languageColor(lang, 'dark')"></span>
+              } @else {
+              <mat-icon class="material-symbols-rounded">{{languageFallbackIcon(lang)}}</mat-icon>
+              }
               <span>{{lang}}</span>
             </button>
             }
@@ -341,7 +351,7 @@
             <mat-icon class="material-symbols-rounded">schema</mat-icon>
           </button>
 
-          <mat-menu #mermaidMenu>
+          <mat-menu #mermaidMenu class="scroll-menu">
             <button mat-menu-item (click)="insertMermaid('flowchart')">
               <mat-icon class="material-symbols-rounded">account_tree</mat-icon>
               <span>{{translator.t('flowchart')}}</span>
@@ -357,6 +367,14 @@
             <button mat-menu-item (click)="insertMermaid('class')">
               <mat-icon class="material-symbols-rounded">dataset</mat-icon>
               <span>{{translator.t('class_diagram')}}</span>
+            </button>
+            <button mat-menu-item (click)="insertMermaid('state')">
+              <mat-icon class="material-symbols-rounded">conversion_path</mat-icon>
+              <span>{{translator.t('state_diagram')}}</span>
+            </button>
+            <button mat-menu-item (click)="insertMermaid('er')">
+              <mat-icon class="material-symbols-rounded">database</mat-icon>
+              <span>{{translator.t('er_diagram')}}</span>
             </button>
             <button mat-menu-item (click)="insertMermaid('mindmap')">
               <mat-icon class="material-symbols-rounded">hub</mat-icon>
