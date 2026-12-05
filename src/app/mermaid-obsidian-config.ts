@@ -9,6 +9,41 @@ import { MermaidAPI } from 'ngx-markdown';
 
 export type MermaidTheme = 'light' | 'dark';
 
+/**
+ * Larghezza massima del testo nei blocchi dei diagrammi, oltre la quale va a capo.
+ * È la stessa che Mermaid usa già per i nodi delle mindmap (maxNodeWidth).
+ */
+export const DIAGRAM_LABEL_MAX_WIDTH = 200;
+
+/*
+ * Flowchart, diagrammi di stato e di classe: Mermaid crea ogni etichetta come un
+ * <div style="display: inline-block; white-space: nowrap"> e ne misura la
+ * larghezza per dimensionare il blocco, quindi il testo resta su una riga sola.
+ * Questo CSS viene inserito nell'SVG prima del disegno: il limite vale già al
+ * momento della misura e il blocco viene calcolato sul testo andato a capo.
+ * Il selettore sullo stile esclude le etichette delle mindmap (display: table-cell),
+ * che Mermaid manda a capo da sé. Si va a capo solo tra le parole.
+ * Restano su una riga i blocchi dei diagrammi di classe (gli unici nodi con le
+ * linee divisorie <line>): nomi di classi e firme dei metodi non vanno spezzati.
+ * Il tipo di diagramma non si può usare: Mermaid lo scrive sull'SVG solo dopo il disegno.
+ */
+const LABEL_WRAP_CSS = `
+  foreignObject > div[style*="inline-block"] {
+    white-space: normal !important;
+    /* Il foreignObject in cui viene misurata non ha ancora una larghezza: senza
+       max-content il div si restringerebbe fino ad andare a capo a ogni parola */
+    width: max-content;
+    max-width: ${DIAGRAM_LABEL_MAX_WIDTH}px;
+    text-align: center;
+  }
+  .node:has(> line) foreignObject > div[style*="inline-block"] {
+    white-space: nowrap !important;
+    width: auto;
+    max-width: none;
+    text-align: left;
+  }
+`;
+
 interface Palette {
   /** Colori nell'ordine usato per serie, rami e sezioni */
   colors: string[];
@@ -84,6 +119,24 @@ const PALETTES: Record<MermaidTheme, Palette> = {
 const FONT =
   'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
 
+/** Tipi di elemento C4: ognuno ha le sue impostazioni di carattere in Mermaid */
+const C4_TYPES = ['person', 'system', 'container', 'component'].flatMap((base) =>
+  ['', 'external_'].flatMap((ext) =>
+    (base === 'person' ? [''] : ['', '_db', '_queue']).map((kind) => `${ext}${base}${kind}`)
+  )
+);
+
+/**
+ * C4: il carattere del tema anche per le misure, così il testo va a capo dove
+ * serve (il wrap è l'opzione globale, vedi sotto). Colori e forme sono in
+ * _markdown-obsidian.scss e mermaid-pie-layout.ts.
+ */
+const C4_CONFIG = {
+  ...Object.fromEntries(
+    [...C4_TYPES, 'boundary', 'message'].map((type) => [`${type}FontFamily`, FONT])
+  ),
+};
+
 /** git0..git7, pie1..pie8, cScale1..cScale8 ecc. a partire dalla palette */
 const indexed = (prefix: string, offset: number, values: string[]) =>
   Object.fromEntries(values.map((v, i) => [`${prefix}${i + offset}`, v]));
@@ -118,6 +171,10 @@ export function getObsidianMermaidOptions(
 
   return {
     theme: dark ? 'dark' : 'default',
+    themeCSS: LABEL_WRAP_CSS,
+    // Testo a capo in sequenza e C4. Va messo qui e non in c4.wrap: Mermaid 10
+    // legge c4.wrap solo dopo aver analizzato il sorgente, quindi non avrebbe effetto
+    wrap: true,
     securityLevel: 'strict',
     fontFamily: FONT,
     themeVariables: {
@@ -242,8 +299,15 @@ export function getObsidianMermaidOptions(
       padding: 15,
       htmlLabels: true,
       useMaxWidth: true,
+      // Testo delle "markdown strings" (`"`testo`"`): stesso limite delle altre etichette
+      wrappingWidth: DIAGRAM_LABEL_MAX_WIDTH,
+    },
+    mindmap: {
+      maxNodeWidth: DIAGRAM_LABEL_MAX_WIDTH,
     },
     sequence: {
+      // Messaggi, note e partecipanti lunghi vanno a capo invece di allargare il diagramma
+      wrap: true,
       diagramMarginX: 25,
       diagramMarginY: 20,
       bottomMarginAdj: 20,
@@ -266,5 +330,6 @@ export function getObsidianMermaidOptions(
     gitGraph: {
       rotateCommitLabel: true,
     },
+    c4: C4_CONFIG as MermaidAPI.MermaidConfig['c4'],
   };
 }

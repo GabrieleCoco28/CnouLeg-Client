@@ -494,13 +494,13 @@ $mermaid-grid: var(--mm-grid);
             height: auto !important;
         }
 
-        /* Sequenza, timeline, git graph e flowchart orizzontali (LR/RL) si restringono fino
+        /* Sequenza, timeline, git graph e flowchart si restringono fino
            a una larghezza minima (FLUID_DIAGRAMS in mermaid-pie-layout.ts), oltre la quale
            il contenitore scorre */
         svg[aria-roledescription="sequence"],
         svg[aria-roledescription="timeline"],
         svg[aria-roledescription="gitGraph"],
-        &[data-flow-direction="horizontal"] svg[aria-roledescription^="flowchart"] {
+        svg[aria-roledescription^="flowchart"] {
             height: auto !important;
         }
 
@@ -735,6 +735,108 @@ $mermaid-grid: var(--mm-grid);
 
             .tag-hole {
                 fill: $mermaid-text !important;
+            }
+        }
+
+        /* --- C4 (classi aggiunte da layoutMermaidC4 in mermaid-pie-layout.ts) --- */
+        svg[aria-roledescription="c4"] {
+            .c4-shape {
+                > rect,
+                > path:first-of-type,
+                > .c4-head {
+                    fill: $mermaid-surface !important;
+                    stroke: $mermaid-border !important;
+                    stroke-width: 1px !important;
+                }
+
+                /* Bordo superiore del cilindro dei database */
+                > path + path {
+                    fill: none !important;
+                    stroke: $mermaid-border !important;
+                    stroke-width: 1px !important;
+                }
+
+                text {
+                    fill: $mermaid-text !important;
+                    font-size: 12.5px;
+                }
+            }
+
+            .c4-external {
+                > rect,
+                > path,
+                > .c4-head {
+                    fill: transparent !important;
+                    stroke-dasharray: 5 4;
+                }
+            }
+
+            .c4-stereo {
+                fill: $mermaid-muted !important;
+                font-size: 11px !important;
+            }
+
+            .c4-name {
+                fill: $mermaid-text-strong !important;
+                font-size: 14.5px !important;
+                font-weight: 600;
+            }
+
+            .c4-tech {
+                fill: $mermaid-muted !important;
+                font-size: 12px !important;
+            }
+
+            .c4-boundary {
+                > rect {
+                    fill: none !important;
+                    stroke: $mermaid-border !important;
+                    stroke-width: 1px !important;
+                    stroke-dasharray: 6 5;
+                }
+
+                .c4-boundary-title {
+                    fill: $mermaid-text-strong !important;
+                    font-weight: 600;
+                }
+
+                .c4-boundary-type {
+                    fill: $mermaid-muted !important;
+                    font-size: 12px;
+                }
+            }
+
+            .c4-rels {
+                > line,
+                > path {
+                    stroke: $mermaid-line !important;
+                }
+
+                .c4-rel-bg {
+                    fill: $mermaid-bg;
+                }
+
+                .c4-rel-label {
+                    fill: $mermaid-text !important;
+                    font-size: 12px;
+                }
+
+                .c4-rel-tech {
+                    fill: $mermaid-muted !important;
+                    font-size: 11.5px;
+                    font-style: italic;
+                }
+            }
+
+            marker path {
+                fill: $mermaid-line !important;
+                stroke: $mermaid-line !important;
+            }
+
+            .c4-title {
+                fill: $mermaid-text-strong !important;
+                font-size: 16px;
+                font-weight: 600;
             }
         }
 

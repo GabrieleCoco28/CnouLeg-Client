@@ -36,23 +36,17 @@ export function observeMermaidDiagrams(host: HTMLElement): () => void {
     requestAnimationFrame(() => {
       scheduled = false;
       layoutMermaidPies(host);
-      // Prima della resa fluida, che legge le dimensioni finali della timeline
+      // Prima della resa fluida, che legge le dimensioni finali di questi diagrammi
       layoutMermaidTimelines(host);
+      layoutMermaidC4(host);
+      layoutMermaidVerticalGitGraphs(host);
       layoutMermaidFluidDiagrams(host);
       layoutMermaidMindmapLeaves(host);
     });
   };
 
-  // La direzione dei flowchart va letta dal sorgente, che Mermaid rimuove dal
-  // contenitore in modo sincrono appena inizia il rendering: lo si recupera dai
-  // nodi rimossi registrati nelle mutation
-  const observer = new MutationObserver((records) => {
-    tagFlowchartDirectionsFromRecords(records);
-    tagFlowchartDirections(host);
-    schedule();
-  });
+  const observer = new MutationObserver(schedule);
   observer.observe(host, { childList: true, subtree: true });
-  tagFlowchartDirections(host);
   schedule();
 
   return () => observer.disconnect();
@@ -66,58 +60,26 @@ const FLUID_DIAGRAMS: Record<string, number> = {
   sequence: 0.65,
   timeline: 0.6,
   gitGraph: 0.65,
+  c4: 0.7,
 };
-/** Flowchart orizzontali (LR / RL): stessa logica, con questa frazione minima */
-const HORIZONTAL_FLOWCHART_MIN_SCALE = 0.6;
-const FLOW_DIR_ATTR = 'data-flow-direction';
+/**
+ * Flowchart (tutte le direzioni): stessa logica. Mermaid li adatta al contenitore
+ * senza limiti e su telefono il testo dei nodi diventava illeggibile; sotto
+ * questa frazione (testo a circa 11-12px) il contenitore scorre.
+ */
+const FLOWCHART_MIN_SCALE = 0.8;
 const FLUID_ATTR = 'data-fluid-layout';
 const FLUID_SELECTOR = [
   ...Object.keys(FLUID_DIAGRAMS).map(
     (type) => `svg[aria-roledescription="${type}"]:not([${FLUID_ATTR}])`
   ),
   // "flowchart-v2" con il renderer predefinito, "flowchart" con quello legacy
-  `.mermaid[${FLOW_DIR_ATTR}="horizontal"] svg[aria-roledescription^="flowchart"]:not([${FLUID_ATTR}])`,
+  `svg[aria-roledescription^="flowchart"]:not([${FLUID_ATTR}])`,
 ].join(', ');
 
 /**
- * L'SVG di un flowchart non indica la direzione: la si legge dal sorgente
- * (`flowchart LR`, `graph RL`, ...) e la si salva come attributo sul
- * contenitore .mermaid.
- */
-function setFlowchartDirection(el: Element, source: string): void {
-  if (el.hasAttribute(FLOW_DIR_ATTR) || !source.trim()) return;
-  const horizontal = /^\s*(?:flowchart|graph)\s+(?:LR|RL)\b/im.test(source);
-  el.setAttribute(FLOW_DIR_ATTR, horizontal ? 'horizontal' : 'other');
-}
-
-/** Contenitori che hanno ancora il sorgente (Mermaid non ha ancora iniziato) */
-function tagFlowchartDirections(host: HTMLElement): void {
-  host.querySelectorAll<HTMLElement>(`.mermaid:not([${FLOW_DIR_ATTR}])`).forEach((el) => {
-    if (el.querySelector('svg')) return;
-    setFlowchartDirection(el, el.textContent ?? '');
-  });
-}
-
-/**
- * Mermaid svuota il contenitore (innerHTML = '') in modo sincrono all'avvio del
- * rendering, prima che l'observer venga notificato: il sorgente si trova solo
- * nei nodi di testo rimossi registrati nelle mutation.
- */
-function tagFlowchartDirectionsFromRecords(records: MutationRecord[]): void {
-  for (const record of records) {
-    const target = record.target;
-    if (!(target instanceof Element) || !target.matches('.mermaid')) continue;
-    const removedText = Array.from(record.removedNodes)
-      .filter((node) => node.nodeType === Node.TEXT_NODE)
-      .map((node) => node.textContent ?? '')
-      .join('');
-    setFlowchartDirection(target, removedText);
-  }
-}
-
-/**
  * Rende fluidi i diagrammi a larghezza fissa (sequenza, timeline, git graph) e i
- * flowchart orizzontali: occupano al massimo la loro larghezza naturale, si
+ * flowchart: occupano al massimo la loro larghezza naturale, si
  * restringono con lo schermo fino alla frazione minima indicata e solo oltre il
  * contenitore inizia a scorrere orizzontalmente.
  */
@@ -127,7 +89,7 @@ export function layoutMermaidFluidDiagrams(host: HTMLElement): void {
     // La timeline va resa fluida solo dopo essere stata compattata
     if (type === 'timeline' && !svg.hasAttribute(TIMELINE_ATTR)) return;
     const minScale = type.startsWith('flowchart')
-      ? HORIZONTAL_FLOWCHART_MIN_SCALE
+      ? FLOWCHART_MIN_SCALE
       : FLUID_DIAGRAMS[type];
     const widthAttr = svg.getAttribute('width') ?? '';
     // Con useMaxWidth Mermaid mette width="100%" e la larghezza vera nel viewBox
@@ -506,4 +468,248 @@ function wrapText(
   }
 
   return Math.max(lines.length, 1);
+}
+
+const C4_ATTR = 'data-c4-layout';
+const C4_SELECTOR = `svg[aria-roledescription="c4"]:not([${C4_ATTR}])`;
+/** Spazio liberato in cima al blocco della persona togliendo l'icona */
+const C4_PERSON_ICON_SPACE = 44;
+const C4_HEAD_RADIUS = 13;
+const C4_RADIUS = 10;
+const C4_LABEL_PAD_X = 5;
+const C4_LABEL_PAD_Y = 2;
+
+/**
+ * Diagrammi C4 in stile Obsidian (colori in _markdown-obsidian.scss):
+ * - ogni blocco riceve classi per tipo (persona, esterno, database) e per riga
+ *   di testo (stereotipo, nome, tecnologia, descrizione);
+ * - stereotipi come «container» invece di <<container>> compresso;
+ * - la persona ha una "testa" sopra il blocco al posto dell'icona;
+ * - le etichette delle relazioni hanno uno sfondo, così le linee non le attraversano;
+ * - titolo centrato, subito sopra il contenuto.
+ */
+export function layoutMermaidC4(host: HTMLElement): void {
+  host.querySelectorAll<SVGSVGElement>(C4_SELECTOR).forEach((svg) => {
+    try {
+      layoutC4(svg);
+    } catch (e) {
+      console.warn('C4 layout failed', e);
+    }
+  });
+}
+
+function layoutC4(svg: SVGSVGElement): void {
+  const shapes = Array.from(svg.querySelectorAll<SVGGElement>(':scope > g.person-man'));
+  // SVG non ancora misurabile (es. anteprima nascosta): si riprova al prossimo giro
+  if (!shapes.length || !shapes[0].getBBox().width) return;
+  svg.setAttribute(C4_ATTR, '');
+
+  shapes.forEach(styleC4Shape);
+
+  Array.from(svg.querySelectorAll<SVGGElement>(':scope > g')).forEach((g) => {
+    if (g.querySelector(':scope > rect[stroke-dasharray]')) {
+      styleC4Boundary(g);
+    } else if (g.querySelector(':scope > line[marker-end], :scope > path[marker-end], :scope > path[marker-start]')) {
+      styleC4Relations(g);
+    }
+  });
+
+  layoutC4Title(svg, shapes);
+}
+
+/** Testi raggruppati per riga logica: Mermaid crea un <text> per ogni riga andata a capo */
+function groupTextsByY(texts: SVGTextElement[]): SVGTextElement[][] {
+  const groups: SVGTextElement[][] = [];
+  texts.forEach((text) => {
+    const last = groups[groups.length - 1];
+    if (last && last[0].getAttribute('y') === text.getAttribute('y')) {
+      last.push(text);
+    } else {
+      groups.push([text]);
+    }
+  });
+  return groups;
+}
+
+function styleC4Shape(g: SVGGElement): void {
+  const texts = Array.from(g.querySelectorAll<SVGTextElement>(':scope > text'));
+  const stereo = texts.find((t) => t.hasAttribute('textLength'));
+  const type = stereo?.textContent?.replace(/[<>«»]/g, '').trim() ?? '';
+  const body = g.querySelector<SVGGraphicsElement>(':scope > rect, :scope > path');
+  if (!stereo || !body) return;
+
+  g.classList.add('c4-shape');
+  if (type.startsWith('external_')) g.classList.add('c4-external');
+  if (type.includes('person')) g.classList.add('c4-person');
+  if (/_db$/.test(type)) g.classList.add('c4-db');
+  if (/_queue$/.test(type)) g.classList.add('c4-queue');
+
+  const box = body.getBBox();
+  const centerX = box.x + box.width / 2;
+
+  // «tipo» centrato, senza la compressione di textLength
+  stereo.textContent = `«${type.replace(/_/g, ' ')}»`;
+  ['textLength', 'lengthAdjust', 'font-style', 'font-size', 'font-family'].forEach((a) =>
+    stereo.removeAttribute(a)
+  );
+  stereo.setAttribute('x', String(centerX));
+  stereo.setAttribute('text-anchor', 'middle');
+  stereo.classList.add('c4-stereo');
+
+  // Nome, tecnologia (in corsivo per Mermaid) e descrizione
+  const groups = groupTextsByY(texts.filter((t) => t !== stereo));
+  groups.forEach((group, i) => {
+    const italic = group[0].getAttribute('font-style') === 'italic';
+    const cls = i === 0 ? 'c4-name' : italic ? 'c4-tech' : 'c4-descr';
+    group.forEach((t) => {
+      t.classList.add(cls);
+      t.removeAttribute('font-style');
+    });
+  });
+
+  if (body instanceof SVGRectElement) {
+    body.setAttribute('rx', String(C4_RADIUS));
+    body.setAttribute('ry', String(C4_RADIUS));
+  }
+
+  // Persona: niente icona, il blocco parte più in basso e sopra c'è la "testa"
+  const icon = g.querySelector(':scope > image');
+  if (g.classList.contains('c4-person') && icon && body instanceof SVGRectElement) {
+    icon.remove();
+    const top = box.y + C4_PERSON_ICON_SPACE;
+    body.setAttribute('y', String(top));
+    body.setAttribute('height', String(box.height - C4_PERSON_ICON_SPACE));
+    stereo.setAttribute('y', String(parseFloat(stereo.getAttribute('y') ?? '0') + C4_PERSON_ICON_SPACE));
+
+    const head = document.createElementNS(SVG_NS, 'circle');
+    head.setAttribute('cx', String(centerX));
+    head.setAttribute('cy', String(top - C4_HEAD_RADIUS - 3));
+    head.setAttribute('r', String(C4_HEAD_RADIUS));
+    head.setAttribute('class', 'c4-head');
+    g.insertBefore(head, body);
+  }
+}
+
+function styleC4Boundary(g: SVGGElement): void {
+  g.classList.add('c4-boundary');
+  const rect = g.querySelector<SVGRectElement>(':scope > rect');
+  rect?.setAttribute('rx', String(C4_RADIUS + 2));
+  rect?.setAttribute('ry', String(C4_RADIUS + 2));
+  const groups = groupTextsByY(Array.from(g.querySelectorAll<SVGTextElement>(':scope > text')));
+  groups.forEach((group, i) =>
+    group.forEach((t) => t.classList.add(i === 0 ? 'c4-boundary-title' : 'c4-boundary-type'))
+  );
+}
+
+/** Linee delle relazioni e relative etichette, con uno sfondo dietro ogni etichetta */
+function styleC4Relations(g: SVGGElement): void {
+  g.classList.add('c4-rels');
+  let labels: SVGTextElement[] = [];
+  const flush = () => {
+    if (!labels.length) return;
+    labels.forEach((t) => {
+      t.classList.add(t.getAttribute('font-style') === 'italic' ? 'c4-rel-tech' : 'c4-rel-label');
+      t.removeAttribute('font-style');
+    });
+    const boxes = labels.map((t) => t.getBBox()).filter((b) => b.width && b.height);
+    if (boxes.length) {
+      const x = Math.min(...boxes.map((b) => b.x)) - C4_LABEL_PAD_X;
+      const y = Math.min(...boxes.map((b) => b.y)) - C4_LABEL_PAD_Y;
+      const bg = document.createElementNS(SVG_NS, 'rect');
+      bg.setAttribute('x', String(x));
+      bg.setAttribute('y', String(y));
+      bg.setAttribute('width', String(Math.max(...boxes.map((b) => b.x + b.width)) + C4_LABEL_PAD_X - x));
+      bg.setAttribute('height', String(Math.max(...boxes.map((b) => b.y + b.height)) + C4_LABEL_PAD_Y - y));
+      bg.setAttribute('rx', '4');
+      bg.setAttribute('class', 'c4-rel-bg');
+      g.insertBefore(bg, labels[0]);
+    }
+    labels = [];
+  };
+
+  Array.from(g.children).forEach((child) => {
+    if (child instanceof SVGTextElement) {
+      labels.push(child);
+    } else {
+      flush();
+    }
+  });
+  flush();
+
+  // Linee dietro ai blocchi (che le coprono dove li attraversano), etichette
+  // con il loro sfondo sopra a tutto
+  const svg = g.ownerSVGElement;
+  const firstShape = svg?.querySelector(':scope > g.person-man');
+  if (!svg || !firstShape) return;
+  const lineLayer = document.createElementNS(SVG_NS, 'g');
+  lineLayer.setAttribute('class', 'c4-rels c4-rel-lines');
+  Array.from(g.children)
+    .filter((c) => !(c instanceof SVGTextElement) && !c.classList.contains('c4-rel-bg'))
+    .forEach((line) => lineLayer.appendChild(line));
+  svg.insertBefore(lineLayer, firstShape);
+}
+
+/** Titolo centrato subito sopra il contenuto e viewBox ristretto in verticale */
+function layoutC4Title(svg: SVGSVGElement, shapes: SVGGElement[]): void {
+  const title = Array.from(svg.children).find(
+    (c): c is SVGTextElement => c instanceof SVGTextElement
+  );
+  const viewBox = svg.viewBox.baseVal;
+  if (!viewBox?.width) return;
+
+  const content = Array.from(svg.querySelectorAll<SVGGElement>(':scope > g'))
+    .map((g) => g.getBBox())
+    .filter((b) => b.width && b.height);
+  if (!content.length) return;
+  const contentTop = Math.min(...content.map((b) => b.y));
+  const contentBottom = Math.max(...content.map((b) => b.y + b.height));
+
+  let top = contentTop - 16;
+  if (title?.textContent?.trim()) {
+    title.classList.add('c4-title');
+    title.setAttribute('x', String(viewBox.x + viewBox.width / 2));
+    title.setAttribute('text-anchor', 'middle');
+    title.setAttribute('y', String(contentTop - 28));
+    top = title.getBBox().y - 16;
+  }
+  const height = contentBottom + 16 - top;
+  svg.setAttribute('viewBox', `${viewBox.x} ${top} ${viewBox.width} ${height}`);
+}
+
+const GIT_TB_ATTR = 'data-git-tb-layout';
+/** Tratto di linea tratteggiata tra le etichette dei rami e il primo commit */
+const GIT_TB_LEAD = 20;
+
+/**
+ * gitGraph verticali (TB): Mermaid fa partire le linee dei rami esattamente dal
+ * bordo del primo commit, quindi sotto l'etichetta del ramo principale non si vede
+ * il tratto iniziale (in orizzontale l'etichetta è affiancata alla linea e il
+ * problema non si nota). Qui commit, frecce ed etichette dei commit scendono di
+ * GIT_TB_LEAD e le linee dei rami si allungano dello stesso tratto.
+ */
+export function layoutMermaidVerticalGitGraphs(host: HTMLElement): void {
+  host
+    .querySelectorAll<SVGSVGElement>(`svg[aria-roledescription="gitGraph"]:not([${GIT_TB_ATTR}])`)
+    .forEach((svg) => {
+      const lines = Array.from(svg.querySelectorAll<SVGLineElement>('line.branch'));
+      if (!lines.length) return;
+      svg.setAttribute(GIT_TB_ATTR, '');
+      const vertical = lines.every((l) => l.getAttribute('x1') === l.getAttribute('x2'));
+      if (!vertical) return;
+
+      lines.forEach((l) =>
+        l.setAttribute('y2', String(parseFloat(l.getAttribute('y2') ?? '0') + GIT_TB_LEAD))
+      );
+      svg
+        .querySelectorAll<SVGGElement>(':scope > g.commit-arrows, :scope > g.commit-bullets, :scope > g.commit-labels')
+        .forEach((g) => {
+          const current = g.getAttribute('transform') ?? '';
+          g.setAttribute('transform', `translate(0, ${GIT_TB_LEAD}) ${current}`.trim());
+        });
+
+      const viewBox = svg.viewBox.baseVal;
+      if (viewBox?.height) {
+        svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height + GIT_TB_LEAD}`);
+      }
+    });
 }

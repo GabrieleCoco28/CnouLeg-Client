@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import { TranslatorService } from '../translator.service';
 import { NavigationHistoryService } from '../navigation-history.service';
+import { ScanNotesDialogComponent } from '../scan-notes-dialog/scan-notes-dialog.component';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { COMMA, ENTER, TAB } from '@angular/cdk/keycodes';
 import { MatChipEditedEvent, MatChipInputEvent } from '@angular/material/chips';
@@ -45,12 +47,6 @@ interface EditorSnapshot {
   end: number;
 }
 
-export interface ScannedDocumentResult {
-  file: File;
-  dataUrl: string;
-  source: 'camera' | 'upload';
-}
-
 @Component({
   selector: 'app-markdown-editor',
   templateUrl: './markdown-editor.component.html',
@@ -60,14 +56,12 @@ export interface ScannedDocumentResult {
 })
 export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   private nav = inject(NavigationHistoryService);
+  private snackBar = inject(MatSnackBar);
   @ViewChild('titleRef') titleRef!: ElementRef<HTMLInputElement>;
   @ViewChild('descriptionRef') descriptionRef!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('markdownRef') markdownRef!: ElementRef<HTMLTextAreaElement>;
   @ViewChild('markdownContainer', { read: ElementRef })
   markdownContainer?: ElementRef;
-
-  scannedDocumentFile: File | null = null;
-  scannedDocumentSource: 'camera' | 'upload' | null = null;
 
   public titleControl = new FormControl('', [Validators.required]);
   public titleErrorMessage = '';
@@ -1541,49 +1535,45 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
- * Recupera il file scattato o caricato e ne salva solo il riferimento
- * per la successiva chiamata API.
- */
-  onDocumentScanned(event: Event, source: 'camera' | 'upload'): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    // Validazione base del tipo file
-    if (!file.type.startsWith('image/')) {
-      console.warn('The file selected is not a valid image.');
-      return;
-    }
-
-    // Salvataggio esclusivo del riferimento
-    this.scannedDocumentFile = file;
-    this.scannedDocumentSource = source;
-
-    // Avvia la richiesta API
-    this.convertDocumentToMarkdown(file);
+   * Apre il dialog di scansione (fino a 4 foto, con ritaglio) e converte
+   * le immagini scelte in Markdown, aggiungendolo in fondo all'editor.
+   */
+  openScanDialog(): void {
+    ScanNotesDialogComponent.open(this.dialog)
+      .afterClosed()
+      .subscribe((files) => {
+        if (files?.length) this.convertImagesToMarkdown(files);
+      });
   }
 
-  /**
-   * Invia il file binario via multipart/form-data all'API.
-   */
-  private convertDocumentToMarkdown(file: File): void {
+  /** Invia le immagini (nell'ordine scelto) all'API in un'unica richiesta */
+  private convertImagesToMarkdown(images: File[]): void {
     this.spinner.show();
-    this.cnoulegAPIService.gemini(file).subscribe({
+    this.cnoulegAPIService.gemini(images).subscribe({
       next: (res: any) => {
-        const scannedMarkdown = (res?.responce ?? res?.response ?? '').trim();
-        this.appendMarkdown(scannedMarkdown);
-        this.clearScannedDocument();
         this.spinner.hide();
+        // Il server, dopo aver inviato gli header, segnala gli errori nel corpo
+        if (res?.status && res.status !== 200) {
+          this.showScanError();
+          return;
+        }
+        const scannedMarkdown = (res?.responce ?? res?.response ?? '').trim();
+        if (scannedMarkdown) this.appendMarkdown(scannedMarkdown);
       },
       error: (err) => {
-        console.error('Document conversion error:', err);
-        this.clearScannedDocument();
         this.spinner.hide();
+        if (err?.status === 401 || err?.status === 403) {
+          this.dialog.open(AccessDialogComponent);
+          return;
+        }
+        console.error('Document conversion error:', err);
+        this.showScanError();
       },
     });
+  }
+
+  private showScanError(): void {
+    this.snackBar.open(this.translator.t('scanFailed'), undefined, { duration: 4000 });
   }
 
   /**
@@ -1637,13 +1627,5 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     } catch (err) {
       console.error('Markdown file read error:', err);
     }
-  }
-
-  /**
-   * Resetta il riferimento al documento salvato.
-   */
-  clearScannedDocument(): void {
-    this.scannedDocumentFile = null;
-    this.scannedDocumentSource = null;
   }
 }

@@ -266,10 +266,11 @@ export class CnouLegAPIService {
     return this.http.post<any>(url, {comment_id, value});
   }
 
-  gemini(image: File) {
+  /** Converte in Markdown fino a 4 immagini (campo "images" ripetuto, nell'ordine dato) */
+  gemini(images: File[]) {
     const url = this.apiUrl + "/api/gemini";
-    let formData = new FormData();
-    formData.append('image', image);
+    const formData = new FormData();
+    images.forEach((image) => formData.append('images', image, image.name));
     return this.http.post<geminiResponse>(url, formData);
   }
 }
