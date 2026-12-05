@@ -1,0 +1,2 @@
+Brand icons from CoreUI Icons (https://coreui.io/icons/brand/), licensed under CC0 1.0 Universal.
+Copied from node_modules/@coreui/icons/svg/brand and renamed after the Prism language id.

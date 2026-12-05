@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 
 export interface Note {
   _id: string,
@@ -137,11 +137,13 @@ export class CnouLegAPIService {
   }
 
   public getUsersById(ids: string[]): Observable<Users> {
-    let url = this.apiUrl + "/api/users?";
-    ids.map((v) => {
-      url += "include_id[]=" + v + "&";
-    })
-    return this.http.get<Users>(url);
+    const validIds = Array.from(new Set(ids.filter(Boolean)));
+    // Senza id il server restituirebbe tutti gli utenti: risposta vuota senza chiamata
+    if (validIds.length === 0) {
+      return of({ users: [] });
+    }
+    const query = validIds.map((id) => "include_id[]=" + encodeURIComponent(id)).join("&");
+    return this.http.get<Users>(this.apiUrl + "/api/users?" + query);
   }
 
   public getComments(id: string, refersTo: RefersTo): Observable<Comments> {

@@ -549,6 +549,14 @@ export class TranslatorService {
       it: 'Diagramma delle classi',
       en: 'Class diagram'
     },
+    state_diagram: {
+      it: 'Diagramma di stato',
+      en: 'State diagram'
+    },
+    er_diagram: {
+      it: 'Diagramma ER',
+      en: 'ER diagram'
+    },
     remove_formatting: {
       it: 'Rimuovi formattazione',
       en: 'Remove formatting'
@@ -617,9 +625,33 @@ export class TranslatorService {
       it: 'Inserisci il link e il testo da mostrare',
       en: 'Enter the link and the text to display',
     },
+    insertLinkDialog: {
+      it: 'Inserisci link',
+      en: 'Insert link',
+    },
+    insertImageDialog: {
+      it: 'Inserisci immagine',
+      en: 'Insert image',
+    },
+    insertImageHint: {
+      it: "Inserisci l'URL dell'immagine e una breve descrizione",
+      en: 'Enter the image URL and a short description',
+    },
+    altText: {
+      it: 'Descrizione (testo alternativo)',
+      en: 'Description (alt text)',
+    },
+    imageUrl: {
+      it: 'URL immagine',
+      en: 'Image URL',
+    },
     scanDocument: {
       it: 'Scansiona documento',
       en: 'Scan document',
+    },
+    uploadMarkdown: {
+      it: 'Carica Markdown',
+      en: 'Upload Markdown',
     },
     takePhoto: {
       it: 'Scatta foto',

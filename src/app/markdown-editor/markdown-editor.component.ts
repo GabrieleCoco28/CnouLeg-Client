@@ -15,6 +15,7 @@ import { MermaidAPI } from 'ngx-markdown';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
 import { observeMermaidDiagrams } from '../mermaid-pie-layout';
 import {
+  CALLOUT_ICONS,
   createMarkdownFormatter,
   renderMath,
   renderXyLineDots,
@@ -141,6 +142,91 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     'vbnet',
     'yaml',
   ].sort();
+
+  /**
+   * Linguaggi con il logo in assets/lang-icons/<id>.svg (icone brand di CoreUI, CC0)
+   * e colore del brand per tema chiaro / scuro. Senza colore (marchi neri come
+   * Markdown e Apple) il logo usa il colore delle icone del menu.
+   */
+  private readonly languageLogos: Record<string, { light?: string; dark?: string }> = {
+    c: { light: '#3d6ea6', dark: '#7fa7d6' },
+    clojure: { light: '#5881d8', dark: '#7fa2ea' },
+    cpp: { light: '#00599c', dark: '#4c9be0' },
+    csharp: { light: '#512bd4', dark: '#9a7cf2' },
+    css: { light: '#1572b6', dark: '#3fa2e8' },
+    diff: { light: '#f05032', dark: '#f05032' },
+    docker: { light: '#2496ed', dark: '#2496ed' },
+    fsharp: { light: '#378bba', dark: '#5fb0db' },
+    go: { light: '#00add8', dark: '#00add8' },
+    graphql: { light: '#e10098', dark: '#f25cc1' },
+    groovy: { light: '#4298b8', dark: '#5fb3d3' },
+    haskell: { light: '#5d4f85', dark: '#9e8bd6' },
+    java: { light: '#e76f00', dark: '#f08a24' },
+    javascript: { light: '#d4b400', dark: '#f7df1e' },
+    json: { light: '#d49a00', dark: '#f2c94c' },
+    jsx: { light: '#087ea4', dark: '#61dafb' },
+    kotlin: { light: '#7f52ff', dark: '#9f7dff' },
+    latex: { light: '#008080', dark: '#3fb3b3' },
+    lua: { light: '#000080', dark: '#7b88ff' },
+    markdown: {},
+    markup: { light: '#e34f26', dark: '#f06529' },
+    matlab: { light: '#e16737', dark: '#f0855a' },
+    nginx: { light: '#009639', dark: '#2fbf63' },
+    objectivec: {},
+    php: { light: '#777bb4', dark: '#8f93d2' },
+    powershell: { light: '#2671be', dark: '#5391fe' },
+    python: { light: '#3776ab', dark: '#5a9fd4' },
+    r: { light: '#276dc3', dark: '#5a9be6' },
+    ruby: { light: '#cc342d', dark: '#e5534b' },
+    rust: { light: '#b7410e', dark: '#dea584' },
+    scala: { light: '#dc322f', dark: '#e8524f' },
+    scss: { light: '#cc6699', dark: '#d97aae' },
+    swift: { light: '#f05138', dark: '#f26b52' },
+    tsx: { light: '#087ea4', dark: '#61dafb' },
+    typescript: { light: '#3178c6', dark: '#4a93e0' },
+    vbnet: { light: '#512bd4', dark: '#9a7cf2' },
+  };
+
+  // Icona Material Symbols per i linguaggi senza logo
+  private readonly languageFallbackIcons: Record<string, string> = {
+    bash: 'terminal',
+    nasm: 'memory',
+    sql: 'database',
+    ini: 'settings',
+    toml: 'settings',
+    yaml: 'settings',
+    makefile: 'build',
+    regex: 'regular_expression',
+  };
+
+  /** URL CSS del logo del linguaggio, o null se non disponibile */
+  languageLogo(lang: string): string | null {
+    return lang in this.languageLogos ? `url(assets/lang-icons/${lang}.svg)` : null;
+  }
+
+  /** Colore del logo per tema; undefined = colore delle icone del menu */
+  languageColor(lang: string, theme: 'light' | 'dark'): string | undefined {
+    return this.languageLogos[lang]?.[theme];
+  }
+
+  languageFallbackIcon(lang: string): string {
+    return this.languageFallbackIcons[lang] ?? 'code';
+  }
+
+  /**
+   * Tipi di callout proposti nel menu, raggruppati per colore come in
+   * _markdown-obsidian.scss (le icone sono le stesse usate nel rendering).
+   */
+  readonly calloutGroups = [
+    { color: 'blue', types: ['NOTE', 'INFO', 'TODO'] },
+    { color: 'cyan', types: ['ABSTRACT', 'SUMMARY', 'TLDR', 'TIP', 'HINT', 'IMPORTANT'] },
+    { color: 'green', types: ['SUCCESS', 'CHECK', 'DONE'] },
+    { color: 'orange', types: ['QUESTION', 'HELP', 'FAQ', 'WARNING', 'CAUTION', 'ATTENTION'] },
+    { color: 'red', types: ['FAILURE', 'FAIL', 'MISSING', 'DANGER', 'ERROR', 'BUG'] },
+    { color: 'purple', types: ['EXAMPLE'] },
+    { color: 'gray', types: ['QUOTE', 'CITE'] },
+  ];
+  readonly calloutIcons = CALLOUT_ICONS;
 
   public announcer = inject(LiveAnnouncer);
 
@@ -857,6 +943,10 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
         'sequenceDiagram\n    Alice->>Bob: Request\n    Bob-->>Alice: Response',
       class:
         'classDiagram\n    class Entity {\n        +String id\n        +execute()\n    }',
+      state:
+        'stateDiagram-v2\n    [*] --> Idle\n    Idle --> Running : start\n    Running --> Paused : pause\n    Paused --> Running : resume\n    Running --> [*] : stop',
+      er:
+        'erDiagram\n    STUDENT ||--o{ ENROLLMENT : has\n    COURSE ||--o{ ENROLLMENT : includes\n    STUDENT {\n        string id PK\n        string name\n    }\n    COURSE {\n        string id PK\n        string title\n    }\n    ENROLLMENT {\n        string student_id FK\n        string course_id FK\n        date enrolled_on\n    }',
       mindmap:
         'mindmap\n  root((Argomento))\n    Concetto 1\n      Dettaglio A\n    Concetto 2',
       gantt:
@@ -1151,7 +1241,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     const selectedText = textarea.value.substring(start, end).trim();
 
     const dialogRef = this.linkDialog.open(MarkdownLinkDialogComponent, {
-      data: { text: selectedText || this.text, link: this.link },
+      data: { text: selectedText || this.text, link: this.link, mode: 'image' },
     });
 
     dialogRef.afterClosed().subscribe((data) => {
@@ -1423,19 +1513,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     this.cnoulegAPIService.gemini(file).subscribe({
       next: (res: any) => {
         const scannedMarkdown = (res?.responce ?? res?.response ?? '').trim();
-
-        if (scannedMarkdown) {
-          const textarea = this.markdownRef.nativeElement;
-          const cleanCurrent = (textarea.value || '').replace(/\s+$/, '');
-          const separator = cleanCurrent.length > 0 ? '\n\n' : '';
-          const newValue = `${cleanCurrent}${separator}${scannedMarkdown}`;
-          const newCursorPos = newValue.length;
-
-          // Appende il testo, aggiorna la history (undo/redo) e mette in focus la textarea
-          this.applyTextareaUpdate(newValue, newCursorPos, newCursorPos, true);
-          this.updateMarkdownErrorMessage();
-        }
-
+        this.appendMarkdown(scannedMarkdown);
         this.clearScannedDocument();
         this.spinner.hide();
       },
@@ -1445,6 +1523,59 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
         this.spinner.hide();
       },
     });
+  }
+
+  /**
+   * Appende del Markdown in fondo all'editor (separato da una riga vuota),
+   * registrandolo nella history così da poterlo annullare con Ctrl+Z.
+   */
+  private appendMarkdown(markdown: string): void {
+    if (!markdown) return;
+    const textarea = this.markdownRef.nativeElement;
+    const cleanCurrent = (textarea.value || '').replace(/\s+$/, '');
+    const separator = cleanCurrent.length > 0 ? '\n\n' : '';
+    const newValue = `${cleanCurrent}${separator}${markdown}`;
+    const newCursorPos = newValue.length;
+
+    this.applyTextareaUpdate(newValue, newCursorPos, newCursorPos, true);
+    this.updateMarkdownErrorMessage();
+  }
+
+  /**
+   * Legge il file Markdown scelto e ne aggiunge il contenuto all'editor.
+   * Se il titolo è ancora vuoto, lo ricava dal nome del file.
+   */
+  async onMarkdownFileSelected(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+
+    if (!/\.(md|markdown|mdown|txt)$/i.test(file.name)) {
+      console.warn('The file selected is not a Markdown file.');
+      return;
+    }
+
+    try {
+      // Normalizza i fine riga di Windows e rimuove l'eventuale BOM
+      const content = (await file.text())
+        .replace(/^﻿/, '')
+        .replace(/\r\n?/g, '\n')
+        .trim();
+      this.appendMarkdown(content);
+
+      if (!this.titleRef.nativeElement.value.trim()) {
+        const title = file.name
+          .replace(/\.[^.]+$/, '')
+          .replace(/[_-]+/g, ' ')
+          .trim()
+          .slice(0, this.titleRef.nativeElement.maxLength || 60);
+        if (title) {
+          this.titleRef.nativeElement.value = title;
+          this.titleControl.setValue(title);
+        }
+      }
+    } catch (err) {
+      console.error('Markdown file read error:', err);
+    }
   }
 
   /**

@@ -1,19 +1,40 @@
-<h2 mat-dialog-title>{{translator.t('insertLinkTitle')}}</h2>
-<div style="text-align: center;">
-  <mat-dialog-content style="width: 100%;">
-    <mat-form-field appearance="outline" style="width: 100%;">
-      <mat-label>{{translator.t('text')}}</mat-label>
-      <input matInput [(ngModel)]="data.text">
-    </mat-form-field>
-    <br>
-    <br>
-    <mat-form-field appearance="outline" style="width: 100%;">
-      <mat-label>{{translator.t('link')}}</mat-label>
-      <input matInput  [(ngModel)]="data.link">
-    </mat-form-field>
-  </mat-dialog-content>
+<div class="link-dialog-shell">
+  <form (ngSubmit)="submit()">
+    <mat-dialog-content class="link-dialog-content">
+      <header class="link-dialog-header">
+        <span class="header-icon-wrap">
+          <mat-icon class="material-symbols-rounded header-icon">{{isImage ? 'image' : 'link'}}</mat-icon>
+        </span>
+        <div class="header-text">
+          <h2 class="dialog-title">{{translator.t(isImage ? 'insertImageDialog' : 'insertLinkDialog')}}</h2>
+          <p class="dialog-subtitle">{{translator.t(isImage ? 'insertImageHint' : 'insertLinkTitle')}}</p>
+        </div>
+      </header>
+
+      <div class="field-group">
+        <span class="field-label">{{translator.t(isImage ? 'imageUrl' : 'link')}}</span>
+        <mat-form-field appearance="fill" class="modern-field">
+          <input matInput name="link" type="url" inputmode="url" autocomplete="off" cdkFocusInitial
+            [(ngModel)]="data.link" placeholder="https://…">
+        </mat-form-field>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">{{translator.t(isImage ? 'altText' : 'text')}}</span>
+        <mat-form-field appearance="fill" class="modern-field">
+          <input matInput name="text" autocomplete="off" [(ngModel)]="data.text"
+            [placeholder]="translator.t(isImage ? 'altText' : 'text')">
+        </mat-form-field>
+      </div>
+    </mat-dialog-content>
+
+    <mat-dialog-actions class="link-dialog-actions">
+      <button mat-button type="button" class="pill-btn" (click)="onNoClick()">
+        {{translator.t('cancel')}}
+      </button>
+      <button mat-flat-button color="primary" type="submit" class="pill-btn" [disabled]="!data.link.trim()">
+        {{translator.t('insert')}}
+      </button>
+    </mat-dialog-actions>
+  </form>
 </div>
-<mat-dialog-actions>
-  <button mat-button (click)="onNoClick()">{{translator.t('cancel')}}</button>
-  <button mat-flat-button [mat-dialog-close]="data" cdkFocusInitial>{{translator.t('insert')}}</button>
-</mat-dialog-actions>

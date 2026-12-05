@@ -74,6 +74,11 @@ export class CommentCardComponent implements OnInit {
     this.cnoulegAPIService.getComments(this.data._id, 'comment').subscribe({
       next: (response) => {
         this.subcommentsInfo = response.comments;
+        // Autori delle risposte appena caricate, senza duplicati
+        this.subcommentsIdsLoaded = Array.from(
+          new Set(this.subcommentsInfo.map((v) => v.user_id).filter(Boolean))
+        );
+        if (this.subcommentsIdsLoaded.length === 0) return;
         this.cnoulegAPIService
           .getUsersById(this.subcommentsIdsLoaded)
           .subscribe((response: Users) => {

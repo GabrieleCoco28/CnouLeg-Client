@@ -443,3 +443,53 @@ body.light-theme {
     color: #a31515;
   }
 }
+
+/* Menu lunghi dell'editor (callout, linguaggi del blocco di codice, diagrammi Mermaid): altezza massima e scrollbar sottile e arrotondata
+   (stesso stile delle scrollbar di formule e tabelle nelle note) */
+.mat-mdc-menu-panel.scroll-menu {
+  max-height: min(360px, 60vh) !important;
+  overflow-y: auto;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 8px 0;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, currentColor 22%, transparent);
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, currentColor 38%, transparent);
+  }
+
+  /* Firefox non supporta ::-webkit-scrollbar: solo sottile e colorata.
+     Limitato a Firefox perché in Chrome scrollbar-color disattiverebbe le regole sopra */
+  @supports (-moz-appearance: none) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 25%, transparent) transparent;
+  }
+}
+
+/* Logo dei linguaggi nel menu "blocco di codice": SVG monocromatici usati come
+   maschera e colorati con il colore del brand (--lang-color / --lang-color-dark,
+   impostati dal componente); senza colore usano quello delle icone del menu */
+.mat-mdc-menu-panel .lang-logo {
+  display: block;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-right: 16px;
+  background-color: var(--lang-color, var(--mat-menu-item-icon-color, currentColor));
+  -webkit-mask: var(--lang-logo) center / 20px 20px no-repeat;
+  mask: var(--lang-logo) center / 20px 20px no-repeat;
+}
+
+body.dark-theme .mat-mdc-menu-panel .lang-logo {
+  background-color: var(--lang-color-dark, var(--mat-menu-item-icon-color, currentColor));
+}

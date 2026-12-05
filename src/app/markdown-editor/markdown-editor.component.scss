@@ -32,6 +32,13 @@
     letter-spacing: -0.02em;
 }
 
+.header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
 .scan-doc-btn {
     height: 40px !important;
     padding: 0 1.1rem !important;
