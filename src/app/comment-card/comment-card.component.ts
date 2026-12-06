@@ -16,6 +16,7 @@ import {
 import { TranslatorService } from '../translator.service';
 import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
+import { isAuthError } from '../api-error.interceptor';
 
 @Component({
     selector: 'app-comment-card',
@@ -127,12 +128,17 @@ export class CommentCardComponent implements OnInit {
     if (input.value.trim().length > 0) {
       this.cnoulegAPIService
         .addComment(input.value.trim(), null, this.data._id)
-        .subscribe((res) => {
-          this.cnoulegAPIService.getUserByJwt().subscribe((v) => {
+        .subscribe({
+          // Il testo resta nel campo per riprovare; il messaggio è dell'intercettore
+          error: (err) => {
+            if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
+          },
+          next: (res) => {
             this.subcommentsInfo.push({
               _id: res.insertedId,
               text: input.value.trim(),
-              user_id: v.users[0]._id,
+              // L'autore è l'utente del token: niente richiesta in più
+              user_id: this.cnoulegAPIService.getUserIdFromJWT(),
               post_id: null,
               parent_id: this.data._id,
               likes: 0,
@@ -144,7 +150,7 @@ export class CommentCardComponent implements OnInit {
             this.panelOpenState = true;
             this.loadSubComments();
             this.ref.detectChanges();
-          });
+          },
         });
     }
   }
@@ -154,7 +160,7 @@ export class CommentCardComponent implements OnInit {
       this.cnoulegAPIService.auth().subscribe({
         next: (v) => {
           this.cnoulegAPIService.getUserByJwt().subscribe((v) => {
-            if (v.users[0].profile_pic_url === '') {
+            if (!v.users[0]?.profile_pic_url) {
               (
                 this.el.nativeElement.querySelector(
                   '.subcomment_avatar'
@@ -184,6 +190,10 @@ export class CommentCardComponent implements OnInit {
   }
 
   setCommentLike(value: number) {
+    if (!localStorage.getItem('access_token')) {
+      this.dialog.open(AccessDialogComponent);
+      return;
+    }
     if(this.data.user_like) {
       this.cnoulegAPIService.setLike(this.data._id, (value === this.data.user_like ? 0 : value)).subscribe({
         next: () => {
@@ -193,8 +203,9 @@ export class CommentCardComponent implements OnInit {
             this.data.likes = this.data.likes - Math.sign(this.data.user_like as number) + Math.sign(value);
           this.data.user_like = Math.sign((value === this.data.user_like ? 0 : value));
         },
-        error: () => {
-          this.dialog.open(AccessDialogComponent);
+        // Il like resta com'era; il messaggio è dell'intercettore
+        error: (err) => {
+          if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
         }
       })
     } else {
@@ -203,14 +214,19 @@ export class CommentCardComponent implements OnInit {
           this.data.likes = this.data.likes + Math.sign(value);
           this.data.user_like = Math.sign(value);
         },
-        error: () => {
-          this.dialog.open(AccessDialogComponent);
+        // Il like resta com'era; il messaggio è dell'intercettore
+        error: (err) => {
+          if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
         }
       })
     }
   }
 
   setSubcommentLike(value: number, index: number) {
+    if (!localStorage.getItem('access_token')) {
+      this.dialog.open(AccessDialogComponent);
+      return;
+    }
     if(this.subcommentsInfo[index].user_like) {
       this.cnoulegAPIService.setLike(this.subcommentsInfo[index]._id, (value === this.subcommentsInfo[index].user_like ? 0 : value)).subscribe({
         next: () => {
@@ -220,8 +236,9 @@ export class CommentCardComponent implements OnInit {
             this.subcommentsInfo[index].likes = this.subcommentsInfo[index].likes - Math.sign(this.subcommentsInfo[index].user_like as number) + Math.sign(value);
           this.subcommentsInfo[index].user_like = Math.sign((value === this.subcommentsInfo[index].user_like ? 0 : value));
         },
-        error: () => {
-          this.dialog.open(AccessDialogComponent);
+        // Il like resta com'era; il messaggio è dell'intercettore
+        error: (err) => {
+          if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
         }
       })
     } else {
@@ -230,8 +247,9 @@ export class CommentCardComponent implements OnInit {
           this.subcommentsInfo[index].likes = this.subcommentsInfo[index].likes + Math.sign(value);
           this.subcommentsInfo[index].user_like = Math.sign(value);
         },
-        error: () => {
-          this.dialog.open(AccessDialogComponent);
+        // Il like resta com'era; il messaggio è dell'intercettore
+        error: (err) => {
+          if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
         }
       })
     }

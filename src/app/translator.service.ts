@@ -758,20 +758,44 @@ export class TranslatorService {
       en: 'Upload document',
     },
     uploadDocumentHint: {
-      it: 'Word, LibreOffice, RTF o ePub, convertito in Markdown',
-      en: 'Word, LibreOffice, RTF or ePub, converted to Markdown',
+      it: 'PDF (max 10 pagine), Word, LibreOffice, RTF o ePub, convertito in Markdown',
+      en: 'PDF (up to 10 pages), Word, LibreOffice, RTF or ePub, converted to Markdown',
     },
     documentUnsupported: {
-      it: 'Formato non supportato: usa .docx, .odt, .rtf o .epub (max 20 MB).',
-      en: 'Unsupported format: use .docx, .odt, .rtf or .epub (max 20 MB).',
+      it: 'Formato non supportato: usa .pdf, .docx, .odt, .rtf o .epub.',
+      en: 'Unsupported format: use .pdf, .docx, .odt, .rtf or .epub.',
     },
     documentTooLarge: {
       it: 'Documento troppo grande: massimo 20 MB.',
       en: 'Document too large: max 20 MB.',
     },
     documentConvertFailed: {
-      it: 'Impossibile convertire il documento: potrebbe essere danneggiato.',
-      en: 'Could not convert the document: it may be damaged.',
+      it: 'Impossibile leggere il documento: potrebbe essere danneggiato o protetto da password.',
+      en: 'Could not read the document: it may be damaged or password-protected.',
+    },
+    pdfTooLarge: {
+      it: 'PDF troppo grande: massimo 14 MB.',
+      en: 'PDF too large: max 14 MB.',
+    },
+    pdfTooManyPages: {
+      it: 'Il PDF ha {n} pagine: il massimo è 10.',
+      en: 'The PDF has {n} pages: the maximum is 10.',
+    },
+    pdfConvertFailed: {
+      it: 'Conversione del PDF non riuscita, riprova.',
+      en: 'PDF conversion failed, please try again.',
+    },
+    pdfConverting: {
+      it: 'Conversione del PDF',
+      en: 'Converting the PDF',
+    },
+    scanConverting: {
+      it: 'Trascrizione degli appunti',
+      en: 'Transcribing your notes',
+    },
+    upToAMinute: {
+      it: 'Può richiedere fino a un minuto',
+      en: 'This can take up to a minute',
     },
     documentServiceUnavailable: {
       it: 'Servizio di conversione non raggiungibile, riprova più tardi.',
@@ -864,6 +888,42 @@ export class TranslatorService {
     scanLimitReached: {
       it: 'Puoi aggiungere al massimo {n} foto per volta.',
       en: 'You can add up to {n} photos at a time.',
+    },
+    errorNetwork: {
+      it: 'Server non raggiungibile: controlla la connessione e riprova tra qualche secondo.',
+      en: 'Server unreachable: check your connection and try again in a few seconds.',
+    },
+    errorTimeout: {
+      it: 'Il server non risponde, riprova più tardi.',
+      en: 'The server is not responding, please try again later.',
+    },
+    errorBadRequest: {
+      it: 'Dati non validi, controlla e riprova.',
+      en: 'Invalid data, please check and try again.',
+    },
+    errorLoginRequired: {
+      it: 'Accedi per continuare.',
+      en: 'Log in to continue.',
+    },
+    errorSessionExpired: {
+      it: 'Sessione scaduta: accedi di nuovo.',
+      en: 'Session expired: please log in again.',
+    },
+    errorNotFound: {
+      it: 'Contenuto non trovato: potrebbe essere stato eliminato.',
+      en: 'Content not found: it may have been deleted.',
+    },
+    errorUnreadableFile: {
+      it: 'File danneggiato o protetto.',
+      en: 'The file is damaged or protected.',
+    },
+    errorServiceUnavailable: {
+      it: 'Servizio momentaneamente non disponibile, riprova tra qualche secondo.',
+      en: 'Service temporarily unavailable, please try again in a few seconds.',
+    },
+    errorServer: {
+      it: 'Errore del server, riprova più tardi.',
+      en: 'Server error, please try again later.',
     },
     scanFailed: {
       it: 'Conversione non riuscita, riprova.',

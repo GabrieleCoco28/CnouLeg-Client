@@ -114,6 +114,8 @@ body.light-theme {
   --app-bg: #fdfbff;
   /* Testo della pagina, usato anche per i campi riempiti dal browser */
   --app-text: #1a1b1f;
+  /* Stelle delle valutazioni: il colore primario del tema (azure 40, come i pulsanti pieni) */
+  --rating-color: #005cbb;
   background-color: var(--app-bg);
   color: var(--app-text);
 
@@ -230,6 +232,8 @@ body.dark-theme {
   --app-bg: #1a1b1f;
   /* Testo della pagina, usato anche per i campi riempiti dal browser */
   --app-text: gainsboro;
+  /* Stelle delle valutazioni: il colore primario del tema (azure 80, come i pulsanti pieni) */
+  --rating-color: #abc7ff;
   background-color: var(--app-bg);
   color: var(--app-text);
 

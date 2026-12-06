@@ -33,6 +33,7 @@ import { StaticVariables } from '../static-variables';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
+import { isAuthError } from '../api-error.interceptor';
 import { MediaItem, MediaViewerComponent } from '../media-viewer/media-viewer.component';
 
 @Component({
@@ -111,13 +112,16 @@ export class NoteComponent implements OnInit, OnDestroy {
             cnoulegAPIService
               .getUsersById([this.noteInfo.author_id])
               .subscribe((response: Users) => {
-                this.noteInfo.author_name = response.users[0].username;
-                if (response.users[0].profile_pic_url.trim().length > 0) {
+                // Autore eliminato: la nota resta visibile senza nome né avatar
+                const author = response.users?.[0];
+                if (!author) return;
+                this.noteInfo.author_name = author.username;
+                if (author.profile_pic_url?.trim().length > 0) {
                   (<HTMLElement>el.nativeElement)
                     .querySelector('.user-subtitle-avatar')
                     ?.setAttribute(
                       'style',
-                      `background-image: url(${cnoulegAPIService.apiUrl}/profile_pics/${response.users[0].profile_pic_url})`
+                      `background-image: url(${cnoulegAPIService.apiUrl}/profile_pics/${author.profile_pic_url})`
                     );
                 }
               });
@@ -146,8 +150,10 @@ export class NoteComponent implements OnInit, OnDestroy {
               this.setFilledStars();
             }
           },
+          // Nota inesistente o id non valido. Con un errore di rete o un timeout
+          // resta qui: il messaggio lo mostra l'intercettore
           error: (e) => {
-            this.router.navigateByUrl('/noteNotFound', { replaceUrl: true });
+            if (e?.status !== 0) this.router.navigateByUrl('/noteNotFound', { replaceUrl: true });
           },
         });
 
@@ -236,12 +242,17 @@ export class NoteComponent implements OnInit, OnDestroy {
     if (input.value.trim().length > 0) {
       this.cnoulegAPIService
         .addComment(input.value.trim(), this.noteInfo._id, null)
-        .subscribe((res) => {
-          this.cnoulegAPIService.getUserByJwt().subscribe((v) => {
+        .subscribe({
+          // Il testo resta nel campo per riprovare; il messaggio è dell'intercettore
+          error: (err) => {
+            if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
+          },
+          next: (res) => {
+            // L'autore è l'utente del token: niente richiesta in più
             this.comments.unshift({
               _id: res.insertedId,
               text: input.value.trim(),
-              user_id: v.users[0]._id,
+              user_id: this.cnoulegAPIService.getUserIdFromJWT(),
               post_id: this.noteInfo._id,
               parent_id: null,
               likes: 0,
@@ -250,7 +261,7 @@ export class NoteComponent implements OnInit, OnDestroy {
             });
             input.value = '';
             this.ref.detectChanges();
-          });
+          },
         });
     }
   }
@@ -267,19 +278,24 @@ export class NoteComponent implements OnInit, OnDestroy {
   }
 
   setGrade(n: number) {
-    this.cnoulegAPIService.auth().subscribe({
-      next: () => {
-        this.rating = n === this.rating ? 0 : n;
-        this.cnoulegAPIService
-          .setRating(this.noteInfo._id, this.rating)
-          .subscribe((v) => {
-            this.noteInfo.avg_rating = v.rating;
-            this.noteInfo.no_of_ratings = v.numberOfRatings;
-            this.setFilledStars(this.rating);
-          });
+    if (!localStorage.getItem('access_token')) {
+      this.dialog.open(AccessDialogComponent);
+      return;
+    }
+    const previous = this.rating;
+    const next = n === previous ? 0 : n;
+    this.cnoulegAPIService.setRating(this.noteInfo._id, next).subscribe({
+      next: (v) => {
+        this.rating = next;
+        this.noteInfo.avg_rating = v.rating;
+        this.noteInfo.no_of_ratings = v.numberOfRatings;
+        this.setFilledStars(this.rating);
       },
-      error: () => {
-        this.dialog.open(AccessDialogComponent);
+      // Voto non salvato: le stelle tornano come prima (messaggio dall'intercettore)
+      error: (err) => {
+        this.rating = previous;
+        this.setFilledStars();
+        if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
       },
     });
   }
@@ -289,7 +305,7 @@ export class NoteComponent implements OnInit, OnDestroy {
       this.cnoulegAPIService.auth().subscribe({
         next: (v) => {
           this.cnoulegAPIService.getUserByJwt().subscribe((v) => {
-            if (v.users[0].profile_pic_url === '') {
+            if (!v.users[0]?.profile_pic_url) {
               (
                 this.el.nativeElement.querySelector(
                   '.user-comment-avatar'

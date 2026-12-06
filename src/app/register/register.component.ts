@@ -169,9 +169,20 @@ export class RegisterComponent {
       bio: this.bioRef.nativeElement.value.trim(),
       subject: this.subjectRef.nativeElement.value.trim(),
     };
-    this.cnoulegAPIService.sendRegistrationData(data).subscribe(() => {
-      this.router.navigateByUrl('/registrationDone', { replaceUrl: true });
-      this.login();
+    this.cnoulegAPIService.sendRegistrationData(data).subscribe({
+      next: () => {
+        this.router.navigateByUrl('/registrationDone', { replaceUrl: true });
+        this.login();
+      },
+      // 409: email registrata nel frattempo, si torna al passo dell'email.
+      // Gli altri errori li segnala l'intercettore e i dati restano nel form
+      error: (err) => {
+        if (err?.status === 409) {
+          this.email.setErrors({ exists: true });
+          this.updateEmailErrorMessage();
+          this.stepper.selectedIndex = EMAIL_STEP_INDEX;
+        }
+      },
     });
   }
 
@@ -223,16 +234,29 @@ export class RegisterComponent {
 
   checkEmail() {
     this.emailSpinner.nativeElement.style.display = "block";
-    this.cnoulegAPIService.validateEmail(this.emailRef.nativeElement.value).subscribe((response) => {
-      if (!response.exists) {
-        this.stepper.next();
-        this.email.setErrors({ exists: null });
-        this.email.updateValueAndValidity();
-      } else {
-        this.email.setErrors({ exists: true });
-      }
-      this.emailSpinner.nativeElement.style.display = "none";
-      this.updateEmailErrorMessage();
-    })
+    this.cnoulegAPIService.validateEmail(this.emailRef.nativeElement.value).subscribe({
+      next: (response) => {
+        if (!response.exists) {
+          this.stepper.next();
+          this.email.setErrors({ exists: null });
+          this.email.updateValueAndValidity();
+        } else {
+          this.email.setErrors({ exists: true });
+        }
+        this.emailSpinner.nativeElement.style.display = "none";
+        this.updateEmailErrorMessage();
+      },
+      // 400: email non valida (o oltre 255 caratteri). Gli altri errori li segnala l'intercettore
+      error: (err) => {
+        this.emailSpinner.nativeElement.style.display = "none";
+        if (err?.status === 400) {
+          this.email.setErrors({ email: true });
+          this.updateEmailErrorMessage();
+        }
+      },
+    });
   }
 }
+
+/** Posizione del passo "email e password" nello stepper della registrazione */
+const EMAIL_STEP_INDEX = 2;

@@ -34,6 +34,8 @@ import { validateImage } from 'image-validator';
 import { CnouLegAPIService } from '../cnou-leg-api.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
+import { errorMessageKey, isAuthError } from '../api-error.interceptor';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
@@ -271,6 +273,8 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   private textareaResizeObserver?: ResizeObserver;
   /** Bozza ripristinata tornando indietro (vince sul contenuto caricato di una nota esistente) */
   private restoredDraft: EditorDraft | null = null;
+  /** Testo sotto lo spinner durante le conversioni lunghe (vuoto = solo spinner) */
+  spinnerMessage = '';
 
   constructor(
     public translator: TranslatorService,
@@ -310,8 +314,16 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
         this.parameters = params;
         if (params['id']) {
           cnoulegAPIService.getArticleByID(params['id']).subscribe({
+            // Nota inesistente o id non valido; con un errore di rete resta qui (messaggio dall'intercettore)
+            error: (err) => {
+              if (err?.status !== 0) router.navigateByUrl('/noteNotFound', { replaceUrl: true });
+            },
             next: (note) => {
-              this.cnoulegAPIService.auth().subscribe((v) => {
+              this.cnoulegAPIService.auth().subscribe({
+                error: (err) => {
+                  if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
+                },
+                next: (v) => {
                 if (note.author_id === v.id) {
                   // Tornando indietro valgono le modifiche non ancora salvate
                   const draft = this.restoredDraft;
@@ -339,6 +351,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
                 } else {
                   router.navigateByUrl('/editor', { replaceUrl: true });
                 }
+                },
               });
             },
           });
@@ -1546,14 +1559,15 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
               this.markdownRef.nativeElement.value.trim(),
               this.parameters['id']
             )
-            .subscribe(() => {
-              this.spinner.hide();
-              this.nav.leaveTo('/note/' + this.parameters['id']);
+            .subscribe({
+              next: () => {
+                this.spinner.hide();
+                this.nav.leaveTo('/note/' + this.parameters['id']);
+              },
+              error: (err) => this.onPublishError(err),
             });
         },
-        error: () => {
-          this.dialog.open(AccessDialogComponent);
-        },
+        error: (err) => this.onPublishError(err),
       });
     } else {
       this.cnoulegAPIService.auth().subscribe({
@@ -1579,16 +1593,21 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
                 this.spinner.hide();
                 this.nav.leaveTo('/note/' + res.id);
               },
-              error: (e) => {
-                console.error(e);
-              },
+              error: (err) => this.onPublishError(err),
             });
         },
-        error: () => {
-          this.dialog.open(AccessDialogComponent);
-        },
+        error: (err) => this.onPublishError(err),
       });
     }
+  }
+
+  /**
+   * Pubblicazione non riuscita: la nota resta nell'editor. Il messaggio lo
+   * mostra l'intercettore; con la sessione scaduta si chiede di accedere.
+   */
+  private onPublishError(err: unknown): void {
+    this.spinner.hide();
+    if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
   }
 
   updateTitleErrorMessage() {
@@ -1651,32 +1670,26 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
   /** Invia le immagini (nell'ordine scelto) all'API in un'unica richiesta */
   private convertImagesToMarkdown(images: File[]): void {
-    this.spinner.show();
+    this.showSpinner('scanConverting');
     this.cnoulegAPIService.gemini(images).subscribe({
       next: (res: any) => {
-        this.spinner.hide();
-        // Il server, dopo aver inviato gli header, segnala gli errori nel corpo
-        if (res?.status && res.status !== 200) {
-          this.showScanError();
-          return;
-        }
+        this.hideSpinner();
         const scannedMarkdown = (res?.responce ?? res?.response ?? '').trim();
         if (scannedMarkdown) this.appendMarkdown(scannedMarkdown);
       },
+      // Anche gli errori di Gemini, che il server invia con HTTP 200 nel corpo,
+      // arrivano qui: l'intercettore li trasforma in errori con il loro status
       error: (err) => {
-        this.spinner.hide();
-        if (err?.status === 401 || err?.status === 403) {
+        this.hideSpinner();
+        if (isAuthError(err)) {
           this.dialog.open(AccessDialogComponent);
           return;
         }
-        console.error('Document conversion error:', err);
-        this.showScanError();
+        console.error('Scan conversion error:', err);
+        // Rete assente o timeout: messaggio specifico; altrimenti conversione fallita
+        this.showSnack(err?.status === 0 ? errorMessageKey(err) : 'scanFailed');
       },
     });
-  }
-
-  private showScanError(): void {
-    this.snackBar.open(this.translator.t('scanFailed'), undefined, { duration: 4000 });
   }
 
   /**
@@ -1722,8 +1735,9 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Invia il documento scelto (Word, LibreOffice, RTF, ePub) all'API, che lo
-   * converte con pandoc, e ne aggiunge il Markdown in fondo all'editor.
+   * Invia il documento scelto all'API e ne aggiunge il Markdown in fondo
+   * all'editor. Word, LibreOffice, RTF ed ePub vengono convertiti da pandoc in
+   * pochi secondi; i PDF (max 10 pagine) da Gemini, che può metterci un minuto.
    */
   onDocumentFileSelected(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
@@ -1733,20 +1747,22 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
       this.showSnack('documentUnsupported');
       return;
     }
-    if (file.size > DOCUMENT_MAX_BYTES) {
-      this.showSnack('documentTooLarge');
+    const isPdf = /\.pdf$/i.test(file.name);
+    if (file.size > (isPdf ? PDF_MAX_BYTES : DOCUMENT_MAX_BYTES)) {
+      this.showSnack(isPdf ? 'pdfTooLarge' : 'documentTooLarge');
+      return;
+    }
+    // L'endpoint richiede l'accesso: meglio chiederlo prima di caricare il file
+    if (!localStorage.getItem('access_token')) {
+      this.dialog.open(AccessDialogComponent);
       return;
     }
 
-    this.spinner.show();
+    this.showSpinner(isPdf ? 'pdfConverting' : '');
     this.cnoulegAPIService.convertDocument(file).subscribe({
       next: (res) => {
-        this.spinner.hide();
+        this.hideSpinner();
         const markdown = stripLocalImages(res?.response ?? '');
-        if (res?.status && res.status !== 200) {
-          this.showDocumentError(res.status);
-          return;
-        }
         if (!markdown) {
           this.showSnack('documentEmpty');
           return;
@@ -1754,23 +1770,68 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
         this.appendMarkdown(markdown);
         this.fillTitleFromFileName(file.name);
       },
+      // Anche gli errori di Gemini sui PDF (HTTP 200 con l'errore nel corpo)
+      // arrivano qui: l'intercettore li trasforma in errori con il loro status
       error: (err) => {
-        this.spinner.hide();
+        this.hideSpinner();
+        if (isAuthError(err)) {
+          this.dialog.open(AccessDialogComponent);
+          return;
+        }
         console.error('Document conversion error:', err);
-        this.showDocumentError(err?.status ?? err?.error?.status);
+        this.showDocumentError(err);
       },
     });
   }
 
-  /** 400: formato o dimensione rifiutati; 422: file illeggibile; altro: servizio non raggiungibile */
-  private showDocumentError(status?: number): void {
-    if (status === 400) this.showSnack('documentUnsupported');
-    else if (status === 422) this.showSnack('documentConvertFailed');
-    else this.showSnack('documentServiceUnavailable');
+  /**
+   * 400: file rifiutato (formato, dimensione o, per i PDF, troppe pagine);
+   * 422: file illeggibile; 500: Gemini non è riuscito a convertire il PDF;
+   * 502: pandoc non raggiungibile; 0: rete assente o timeout
+   */
+  private showDocumentError(err: HttpErrorResponse): void {
+    const error: string = err?.error?.error ?? '';
+    switch (err?.status) {
+      case 400: {
+        const pages = error.match(/PDF too long: (\d+) pages/)?.[1];
+        if (pages) {
+          this.snackBar.open(this.translator.t('pdfTooManyPages').replace('{n}', pages), undefined, { duration: 5000 });
+        } else if (/PDF too large/.test(error)) {
+          this.showSnack('pdfTooLarge');
+        } else if (/Document too large/.test(error)) {
+          this.showSnack('documentTooLarge');
+        } else {
+          this.showSnack('documentUnsupported');
+        }
+        break;
+      }
+      case 422:
+        this.showSnack('documentConvertFailed');
+        break;
+      case 500:
+        this.showSnack('pdfConvertFailed');
+        break;
+      case 0:
+        this.showSnack(errorMessageKey(err));
+        break;
+      default:
+        this.showSnack('documentServiceUnavailable');
+    }
   }
 
   private showSnack(key: string): void {
     this.snackBar.open(this.translator.t(key), undefined, { duration: 4000 });
+  }
+
+  /** Spinner a tutto schermo, con un messaggio sotto per le attese lunghe (Gemini) */
+  private showSpinner(messageKey: string): void {
+    this.spinnerMessage = messageKey ? this.translator.t(messageKey) : '';
+    this.spinner.show();
+  }
+
+  private hideSpinner(): void {
+    this.spinner.hide();
+    this.spinnerMessage = '';
   }
 
   /** Se il titolo è ancora vuoto, lo ricava dal nome del file importato */
@@ -1788,10 +1849,12 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 }
 
-/** Documenti convertibili dall'API (pandoc) */
-const DOCUMENT_EXTENSIONS = /\.(docx|odt|rtf|epub)$/i;
+/** Documenti convertibili dall'API: pandoc per i primi quattro, Gemini per i PDF */
+const DOCUMENT_EXTENSIONS = /\.(docx|odt|rtf|epub|pdf)$/i;
 /** Limite dell'API per un documento */
 const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
+/** Limite dell'API per un PDF (inviato a Gemini in base64); le pagine le controlla il server */
+const PDF_MAX_BYTES = 14 * 1024 * 1024;
 
 /**
  * Pandoc lascia le immagini del documento come link a file interni
