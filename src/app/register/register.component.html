@@ -91,10 +91,15 @@
                             </mat-form-field>
                         </div>
 
-                        <button mat-flat-button color="primary" class="submit-btn" matStepperNext
-                            (click)="updateBirthErrorMessage(); updateGenderErrorMessage()">
-                            {{translator.t('next')}}
-                        </button>
+                        <div class="step-actions">
+                            <button mat-stroked-button type="button" class="submit-btn back-btn" matStepperPrevious>
+                                {{translator.t('back')}}
+                            </button>
+                            <button mat-flat-button color="primary" class="submit-btn" matStepperNext
+                                (click)="updateBirthErrorMessage(); updateGenderErrorMessage()">
+                                {{translator.t('next')}}
+                            </button>
+                        </div>
                     </form>
                 </mat-step>
 
@@ -146,10 +151,15 @@
                             </mat-form-field>
                         </div>
 
-                        <button mat-flat-button color="primary" class="submit-btn"
-                            (click)="updateEmailErrorMessage(); updatePasswordErrorMessage(); checkEmail()">
-                            {{translator.t('next')}}
-                        </button>
+                        <div class="step-actions">
+                            <button mat-stroked-button type="button" class="submit-btn back-btn" matStepperPrevious>
+                                {{translator.t('back')}}
+                            </button>
+                            <button mat-flat-button color="primary" class="submit-btn"
+                                (click)="updateEmailErrorMessage(); updatePasswordErrorMessage(); checkEmail()">
+                                {{translator.t('next')}}
+                            </button>
+                        </div>
                     </form>
                 </mat-step>
 
@@ -205,9 +215,14 @@
                             </mat-form-field>
                         </div>
 
-                        <button mat-flat-button color="primary" class="submit-btn" (click)="sendRegistrationData()">
-                            {{translator.t('register')}}
-                        </button>
+                        <div class="step-actions">
+                            <button mat-stroked-button type="button" class="submit-btn back-btn" matStepperPrevious>
+                                {{translator.t('back')}}
+                            </button>
+                            <button mat-flat-button color="primary" class="submit-btn" (click)="sendRegistrationData()">
+                                {{translator.t('register')}}
+                            </button>
+                        </div>
                     </form>
                 </mat-step>
             </mat-stepper>

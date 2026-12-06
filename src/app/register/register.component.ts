@@ -94,6 +94,14 @@ export class RegisterComponent {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.updatePasswordErrorMessage());
 
+    // Lo stepper mostra gli errori di un passaggio già visitato anche senza che i
+    // campi cambino (es. avanti, indietro e di nuovo avanti): i testi devono esserci da subito
+    this.updateUsernameErrorMessage();
+    this.updateBirthErrorMessage();
+    this.updateGenderErrorMessage();
+    this.updateEmailErrorMessage();
+    this.updatePasswordErrorMessage();
+
     this.stepperOrientation = breakpointObserver
       .observe('(min-width: 800px)')
       .pipe(map(({ matches }) => (matches ? 'horizontal' : 'vertical')));

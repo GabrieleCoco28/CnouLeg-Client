@@ -481,7 +481,7 @@
           <div class="attachment-header">
             <mat-icon class="material-symbols-rounded attachment-type-icon">image</mat-icon>
             <span class="attachment-title">{{translator.t('images')}}</span>
-            <span class="attachment-count">{{loadedImages.length}}/10</span>
+            <span class="attachment-count">{{loadedImages.length}}/{{maxImages}}</span>
             @if (loadedImages.length > 1) {
             <span class="attachment-hint">{{translator.t('reorder_hint')}}</span>
             }
@@ -493,7 +493,10 @@
             <div class="attachment-item" cdkDrag cdkDragLockAxis="x" cdkDragPreviewContainer="parent"
               [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
               <div class="attachment-thumb">
-                <img [src]="item.link" [alt]="translator.t('imageAlt')" class="content-icon is-photo">
+                <img [src]="item.link" [alt]="translator.t('imageAlt')" class="content-icon is-photo attachment-preview"
+                  role="button" tabindex="0" (pointerdown)="onAttachmentPointerDown($event)"
+                  (click)="openAttachmentViewer('image', i, $event)"
+                  (keydown.enter)="openAttachmentViewer('image', i)">
                 <button type="button" class="remove-attachment-btn" (click)="deleteImage(i)">
                   <mat-icon class="material-symbols-rounded">close</mat-icon>
                 </button>
@@ -502,12 +505,12 @@
             </div>
             }
 
-            @if (loadedImages.length < 10) {
+            @if (loadedImages.length < maxImages) {
             <div class="attachment-item" [class.imageAddButton]="loadedImages.length > 0" (click)="imageInput.click()">
               <div class="attachment-add-tile">
                 <mat-icon class="material-symbols-rounded add-plus-icon">add</mat-icon>
               </div>
-              <input type="file" hidden accept="image/*" (click)="imageInput.value = ''; $event.stopPropagation()"
+              <input type="file" hidden accept="image/*" multiple (click)="imageInput.value = ''; $event.stopPropagation()"
                 (change)="onChangeImage($event)" #imageInput>
             </div>
             }
@@ -519,7 +522,7 @@
           <div class="attachment-header">
             <mat-icon class="material-symbols-rounded attachment-type-icon">movie</mat-icon>
             <span class="attachment-title">{{translator.t('videos')}}</span>
-            <span class="attachment-count">{{loadedVideos.length}}/5</span>
+            <span class="attachment-count">{{loadedVideos.length}}/{{maxVideos}}</span>
             @if (loadedVideos.length > 1) {
             <span class="attachment-hint">{{translator.t('reorder_hint')}}</span>
             }
@@ -531,7 +534,10 @@
             <div class="attachment-item" cdkDrag cdkDragLockAxis="x" cdkDragPreviewContainer="parent"
               [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
               <div class="attachment-thumb">
-                <img src="assets/notes-placeholder/video.svg" [alt]="translator.t('videoAlt')" class="content-icon">
+                <img src="assets/notes-placeholder/video.svg" [alt]="translator.t('videoAlt')"
+                  class="content-icon attachment-preview" role="button" tabindex="0"
+                  (pointerdown)="onAttachmentPointerDown($event)" (click)="openAttachmentViewer('video', i, $event)"
+                  (keydown.enter)="openAttachmentViewer('video', i)">
                 <button type="button" class="remove-attachment-btn" (click)="deleteVideo(i)">
                   <mat-icon class="material-symbols-rounded">close</mat-icon>
                 </button>
@@ -540,12 +546,12 @@
             </div>
             }
 
-            @if (loadedVideos.length < 5) {
+            @if (loadedVideos.length < maxVideos) {
             <div class="attachment-item" [class.videoAddButton]="loadedVideos.length > 0" (click)="videoInput.click()">
               <div class="attachment-add-tile">
                 <mat-icon class="material-symbols-rounded add-plus-icon">add</mat-icon>
               </div>
-              <input type="file" hidden accept="video/*" (click)="videoInput.value = ''; $event.stopPropagation()"
+              <input type="file" hidden accept="video/*" multiple (click)="videoInput.value = ''; $event.stopPropagation()"
                 (change)="onChangeVideo($event)" #videoInput>
             </div>
             }
@@ -557,7 +563,7 @@
           <div class="attachment-header">
             <mat-icon class="material-symbols-rounded attachment-type-icon">description</mat-icon>
             <span class="attachment-title">{{translator.t('documents')}}</span>
-            <span class="attachment-count">{{loadedDocuments.length}}/5</span>
+            <span class="attachment-count">{{loadedDocuments.length}}/{{maxDocuments}}</span>
             @if (loadedDocuments.length > 1) {
             <span class="attachment-hint">{{translator.t('reorder_hint')}}</span>
             }
@@ -569,7 +575,10 @@
             <div class="attachment-item" cdkDrag cdkDragLockAxis="x" cdkDragPreviewContainer="parent"
               [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
               <div class="attachment-thumb">
-                <img src="assets/notes-placeholder/file.svg" [alt]="translator.t('documentAlt')" class="content-icon">
+                <img src="assets/notes-placeholder/file.svg" [alt]="translator.t('documentAlt')"
+                  class="content-icon attachment-preview" role="button" tabindex="0"
+                  (pointerdown)="onAttachmentPointerDown($event)" (click)="openAttachmentDocument(i, $event)"
+                  (keydown.enter)="openAttachmentDocument(i)">
                 <button type="button" class="remove-attachment-btn" (click)="deleteDocument(i)">
                   <mat-icon class="material-symbols-rounded">close</mat-icon>
                 </button>
@@ -578,13 +587,13 @@
             </div>
             }
 
-            @if (loadedDocuments.length < 5) {
+            @if (loadedDocuments.length < maxDocuments) {
             <div class="attachment-item" [class.documentAddButton]="loadedDocuments.length > 0"
               (click)="documentInput.click()">
               <div class="attachment-add-tile">
                 <mat-icon class="material-symbols-rounded add-plus-icon">add</mat-icon>
               </div>
-              <input type="file" hidden accept="*/*" (click)="documentInput.value = ''; $event.stopPropagation()"
+              <input type="file" hidden accept="*/*" multiple (click)="documentInput.value = ''; $event.stopPropagation()"
                 (change)="onChangeDocument($event)" #documentInput>
             </div>
             }

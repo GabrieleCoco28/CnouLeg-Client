@@ -266,6 +266,8 @@ export function formatObsidianMarkdown(
  * - un elemento con quell'id (o name), es. <span id="nota1"></span>;
  * - altrimenti il titolo il cui testo corrisponde, sia nello stile di GitHub
  *   (#teorema-del-ritardo) sia in quello di Obsidian (#Teorema del ritardo).
+ * Tutti gli altri link del markdown si aprono in una nuova scheda, per non
+ * lasciare la nota (o l'editor, con le modifiche non salvate).
  * `stickyOffset` restituisce l'altezza da lasciare libera in alto (barre fisse).
  * Restituisce una funzione di cleanup.
  */
@@ -275,15 +277,22 @@ export function observeAnchorLinks(
 ): () => void {
   const onClick = (event: MouseEvent) => {
     if (event.defaultPrevented || event.button !== 0) return;
+    // Ctrl/Cmd/Shift+clic: il browser apre già in un'altra scheda o finestra
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 
-    const link = (event.target as Element | null)?.closest?.('a[href^="#"]');
+    const link = (event.target as Element | null)?.closest?.('a[href]');
     const content = link?.closest('markdown');
     if (!link || !content || !host.contains(content)) return;
 
+    const href = link.getAttribute('href')!;
+    if (!href.startsWith('#')) {
+      openInNewTab(event, href);
+      return;
+    }
+
     // In ogni caso non si lascia andare il browser alla home
     event.preventDefault();
-    const fragment = safeDecode(link.getAttribute('href')!.slice(1));
+    const fragment = safeDecode(href.slice(1));
     const target = findAnchorTarget(content, fragment);
     if (!target) return;
 
@@ -294,6 +303,27 @@ export function observeAnchorLinks(
 
   host.addEventListener('click', onClick);
   return () => host.removeEventListener('click', onClick);
+}
+
+/** Protocolli dei link che si aprono in una nuova scheda (gli altri restano al browser) */
+const NEW_TAB_PROTOCOLS = new Set(['http:', 'https:']);
+
+/**
+ * Apre il link in una nuova scheda senza dare alla pagina aperta accesso a
+ * questa (noopener) né l'indirizzo della nota (noreferrer). mailto:, tel: e
+ * simili restano al browser, che li passa all'app di sistema.
+ */
+function openInNewTab(event: MouseEvent, href: string): void {
+  let url: URL;
+  try {
+    url = new URL(href, document.baseURI);
+  } catch {
+    return;
+  }
+  if (!NEW_TAB_PROTOCOLS.has(url.protocol)) return;
+
+  event.preventDefault();
+  window.open(url.href, '_blank', 'noopener,noreferrer');
 }
 
 /** Spazio sopra il punto raggiunto, oltre alle eventuali barre fisse */

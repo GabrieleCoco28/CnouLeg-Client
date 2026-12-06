@@ -93,7 +93,8 @@
 
       <div class="scroll-container">
         @for (item of documentsPath; track $index; let i = $index) {
-        <a class="attachment-item" [href]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item">
+        <a class="attachment-item" [href]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item"
+          target="_blank" rel="noopener noreferrer">
           <div class="attachment-thumb">
             <img src="assets/notes-placeholder/file.svg" [alt]="translator.t('documentAlt')" class="content-icon">
           </div>
