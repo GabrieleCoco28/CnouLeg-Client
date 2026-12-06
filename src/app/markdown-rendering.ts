@@ -438,6 +438,22 @@ export function prepareMermaidBlocks(markdown: string): string {
   );
 }
 
+/**
+ * Comandi di plain TeX che Obsidian (MathJax) accetta e KaTeX no:
+ * \cases{...}, \matrix{...}, \pmatrix{...} ecc. diventano i rispettivi ambienti
+ * (\begin{cases}...\end{cases}), con le righe separate da \\ o \cr.
+ * Usati sia dall'estensione KaTeX di marked (app.module) sia da renderMath.
+ */
+export const KATEX_MACROS: Record<string, string> = {
+  '\\cases': '\\begin{cases}#1\\end{cases}',
+  '\\matrix': '\\begin{matrix}#1\\end{matrix}',
+  '\\pmatrix': '\\begin{pmatrix}#1\\end{pmatrix}',
+  '\\bmatrix': '\\begin{bmatrix}#1\\end{bmatrix}',
+  '\\Bmatrix': '\\begin{Bmatrix}#1\\end{Bmatrix}',
+  '\\vmatrix': '\\begin{vmatrix}#1\\end{vmatrix}',
+  '\\Vmatrix': '\\begin{Vmatrix}#1\\end{Vmatrix}',
+};
+
 /** Rende le formule LaTeX con KaTeX (auto-render) dentro il contenitore. */
 export function renderMath(container: HTMLElement | undefined): void {
   setTimeout(() => {
@@ -453,6 +469,8 @@ export function renderMath(container: HTMLElement | undefined): void {
       // questo timeout: un "$" nel sorgente (es. UpdateLayoutConfig($c4ShapeInRow...)
       // dei C4) diventerebbe una formula e il diagramma non sarebbe più valido
       ignoredClasses: ['mermaid'],
+      // Copia: KaTeX vi aggiunge le definizioni \gdef dell'autore
+      macros: { ...KATEX_MACROS },
       throwOnError: false,
     });
   });
