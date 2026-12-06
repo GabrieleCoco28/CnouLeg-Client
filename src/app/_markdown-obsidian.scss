@@ -1502,21 +1502,21 @@ $mermaid-grid: var(--mm-grid);
                 font-size: 13px;
             }
 
-            /* Evoluzione prevista: tratteggio e componente evoluto in rosso */
+            /* Evoluzione prevista: tratteggio e componente evoluto in viola (accento di Obsidian) */
             .wardley-trend {
-                stroke: $mermaid-red !important;
+                stroke: $mermaid-accent !important;
             }
 
             .wardley-node--evolved circle {
-                stroke: $mermaid-red !important;
+                stroke: $mermaid-accent !important;
             }
 
             .wardley-node--evolved .wardley-node-label {
-                fill: $mermaid-red !important;
+                fill: $mermaid-accent !important;
             }
 
             marker[id^="arrow-"] path {
-                fill: $mermaid-red !important;
+                fill: $mermaid-accent !important;
             }
 
             marker[id^="link-arrow-"] path {

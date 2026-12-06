@@ -37,6 +37,7 @@ import { FormControl, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
 import { NgxSpinnerService } from 'ngx-spinner';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 
 export type EditorViewMode = 'write' | 'split' | 'preview';
 const VIEW_MODE_KEY = 'cnouleg-editor-view';
@@ -260,6 +261,12 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     public route: ActivatedRoute,
     private elementRef: ElementRef<HTMLElement>,
   ) {
+    // Nuova nota: si parte sempre dalla vista affiancata, anche da mobile, così
+    // si vede subito l'anteprima. La preferenza salvata vale per le note esistenti
+    if (!this.route.snapshot.paramMap.has('id')) {
+      this.viewMode = 'split';
+    }
+
     merge(this.titleControl.statusChanges, this.titleControl.valueChanges)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.updateTitleErrorMessage());
@@ -1374,6 +1381,11 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
   deleteDocument(index: number) {
     this.loadedDocuments.splice(index, 1);
+  }
+
+  /** Riordina un allegato trascinato: l'ordine della lista è quello di caricamento */
+  moveAttachment<T>(list: T[], event: CdkDragDrop<T[]>) {
+    moveItemInArray(list, event.previousIndex, event.currentIndex);
   }
 
   setSchool(school: string) {

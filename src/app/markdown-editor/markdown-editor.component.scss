@@ -965,6 +965,40 @@ markdown::ng-deep {
     text-overflow: ellipsis;
 }
 
+/* Riordino degli allegati trascinandoli (su touch dopo una breve pressione) */
+.attachment-hint {
+    margin-left: auto;
+    font-size: 0.78rem;
+    opacity: 0.55;
+}
+
+.attachment-item.cdk-drag {
+    cursor: grab;
+    -webkit-touch-callout: none;
+    user-select: none;
+
+    img {
+        -webkit-user-drag: none;
+    }
+}
+
+.attachment-item.cdk-drag-preview {
+    cursor: grabbing;
+
+    .attachment-thumb {
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+}
+
+.attachment-item.cdk-drag-placeholder {
+    opacity: 0.3;
+}
+
+.cdk-drop-list-dragging .attachment-item:not(.cdk-drag-placeholder),
+.attachment-item.cdk-drag-animating {
+    transition: transform 0.2s cubic-bezier(0, 0, 0.2, 1);
+}
+
 /* ---------------------------------------------------------------------------
  * Barra di pubblicazione (fluttuante in fondo allo schermo)
  * ------------------------------------------------------------------------- */
@@ -1055,7 +1089,21 @@ markdown::ng-deep {
     }
 
     .editor-page-header {
+        gap: 0.85rem;
         padding-bottom: 1.25rem;
+    }
+
+    /* Pulsanti affiancati a tutta larghezza, uguali, sotto il titolo */
+    .header-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+
+    .header-btn {
+        min-width: 0;
+        padding: 0 0.75rem !important;
+        white-space: nowrap;
     }
 
     .metadata-card {
@@ -1135,4 +1183,11 @@ markdown::ng-deep {
 :host ::ng-deep .editor-textarea-field textarea.mat-mdc-input-element::placeholder {
     color: inherit !important;
     opacity: 0.4 !important;
+}
+
+/* Schermi molto stretti: affiancati andrebbero a capo, quindi uno sotto l'altro */
+@media (max-width: 374px) {
+    .header-actions {
+        grid-template-columns: 1fr;
+    }
 }
