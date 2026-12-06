@@ -588,8 +588,10 @@ mat-error {
         width: 100%;
     }
 
+    /* Cresce con il testo (autoResizeTextarea): niente barra di scorrimento propria */
     textarea.mat-mdc-input-element {
         min-height: 320px;
+        overflow-y: hidden;
         color: inherit !important;
         font-family: inherit;
         font-size: 0.98rem;

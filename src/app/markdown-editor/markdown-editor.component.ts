@@ -41,6 +41,22 @@ import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 
 export type EditorViewMode = 'write' | 'split' | 'preview';
 const VIEW_MODE_KEY = 'cnouleg-editor-view';
+/** Bozza della scheda, salvata lasciando la pagina e ripristinata tornando indietro */
+const DRAFT_KEY = 'cnouleg-editor-draft';
+/** Oltre questo tempo una bozza lasciata nella scheda non viene più ripristinata */
+const DRAFT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+interface EditorDraft {
+  path: string;
+  savedAt: number;
+  viewMode: EditorViewMode;
+  markdown: string;
+  title: string;
+  description: string;
+  subject: string;
+  school: string;
+  tags: string[];
+}
 
 interface EditorSnapshot {
   value: string;
@@ -250,6 +266,9 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
   private stopDiagramObserver?: () => void;
   private stopThemeObserver?: () => void;
+  private textareaResizeObserver?: ResizeObserver;
+  /** Bozza ripristinata tornando indietro (vince sul contenuto caricato di una nota esistente) */
+  private restoredDraft: EditorDraft | null = null;
 
   constructor(
     public translator: TranslatorService,
@@ -266,6 +285,8 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     if (!this.route.snapshot.paramMap.has('id')) {
       this.viewMode = 'split';
     }
+    this.restoredDraft = this.takeDraft();
+    if (this.restoredDraft) this.applyDraft(this.restoredDraft);
 
     merge(this.titleControl.statusChanges, this.titleControl.valueChanges)
       .pipe(takeUntilDestroyed())
@@ -290,19 +311,22 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
             next: (note) => {
               this.cnoulegAPIService.auth().subscribe((v) => {
                 if (note.author_id === v.id) {
-                  this.titleRef.nativeElement.value = note.title;
-                  this.titleControl.setValue(note.title);
-                  this.subjectValue = note.subject;
-                  this.schoolValue = note.class;
-                  this.descriptionRef.nativeElement.value = note.description;
-                  this.descriptionControl.setValue(note.description);
-                  this.markdownRef.nativeElement.value = note.markdown;
-                  this.markdownControl.setValue(note.markdown);
-                  this.history = [{ value: note.markdown, start: 0, end: 0 }];
+                  // Tornando indietro valgono le modifiche non ancora salvate
+                  const draft = this.restoredDraft;
+                  const title = draft?.title ?? note.title;
+                  const description = draft?.description ?? note.description;
+                  const markdown = draft?.markdown ?? note.markdown;
+                  this.titleRef.nativeElement.value = title;
+                  this.titleControl.setValue(title);
+                  this.subjectValue = draft?.subject ?? note.subject;
+                  this.schoolValue = draft?.school ?? note.class;
+                  this.descriptionRef.nativeElement.value = description;
+                  this.descriptionControl.setValue(description);
+                  this.markdownRef.nativeElement.value = markdown;
+                  this.markdownControl.setValue(markdown);
+                  this.history = [{ value: markdown, start: 0, end: 0 }];
                   this.historyIndex = 0;
-                  for (let i = 0; i < note.tags.length; i++) {
-                    this.tags.push(note.tags[i]);
-                  }
+                  this.tags.splice(0, this.tags.length, ...(draft?.tags ?? note.tags));
                   setTimeout(() => {
                     this.autoResizeDescription();
                     this.autoResizeTextarea(
@@ -340,11 +364,93 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     if (textarea && isNewNote && finePointer && this.viewMode !== 'preview') {
       setTimeout(() => textarea.focus({ preventScroll: true }));
     }
+
+    window.addEventListener('pagehide', this.saveDraft);
+
+    // L'altezza dipende dalla larghezza: va ricalcolata quando questa cambia
+    // (cambio di vista con l'animazione della larghezza, finestra, rotazione)
+    if (textarea && typeof ResizeObserver !== 'undefined') {
+      let lastWidth = textarea.clientWidth;
+      this.textareaResizeObserver = new ResizeObserver(() => {
+        const width = textarea.clientWidth;
+        if (!width || width === lastWidth) return;
+        lastWidth = width;
+        this.autoResizeTextarea(textarea, false);
+      });
+      this.textareaResizeObserver.observe(textarea);
+    }
   }
 
   ngOnDestroy(): void {
     this.stopDiagramObserver?.();
     this.stopThemeObserver?.();
+    window.removeEventListener('pagehide', this.saveDraft);
+    this.textareaResizeObserver?.disconnect();
+  }
+
+  /**
+   * Lasciando la pagina (link aperto dall'anteprima, ricarica) la bozza viene
+   * salvata nella scheda: tornando indietro il browser ricarica l'app e i campi
+   * sarebbero vuoti. Nei campi è disattivato il ripristino del browser, che li
+   * riempirebbe senza avvisare Angular (anteprima e contatori resterebbero vuoti).
+   */
+  private readonly saveDraft = (): void => {
+    const draft: EditorDraft = {
+      path: location.pathname,
+      savedAt: Date.now(),
+      viewMode: this.viewMode,
+      markdown: this.markdownControl.value ?? '',
+      title: this.titleControl.value ?? '',
+      description: this.descriptionControl.value ?? '',
+      subject: this.subjectValue,
+      school: this.schoolValue,
+      tags: [...this.tags],
+    };
+    if (!draft.markdown.trim() && !draft.title.trim() && !draft.description.trim()) {
+      sessionStorage.removeItem(DRAFT_KEY);
+      return;
+    }
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  };
+
+  /**
+   * Restituisce (e cancella) la bozza da ripristinare: solo se l'app è stata
+   * appena caricata tornando indietro o ricaricando proprio questa pagina, e da poco.
+   */
+  private takeDraft(): EditorDraft | null {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(DRAFT_KEY);
+
+    const navigation = performance.getEntriesByType('navigation')[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    const returning = navigation?.type === 'back_forward' || navigation?.type === 'reload';
+    // Pagina aperta al caricamento dell'app, non raggiunta navigando al suo interno
+    if (!returning || this.router.navigated) return null;
+
+    try {
+      const draft = JSON.parse(raw) as EditorDraft;
+      if (draft.path !== location.pathname || Date.now() - draft.savedAt > DRAFT_MAX_AGE_MS) {
+        return null;
+      }
+      return draft;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Riporta la bozza nei campi: i FormControl aggiornano anche textarea e anteprima */
+  private applyDraft(draft: EditorDraft): void {
+    this.viewMode = draft.viewMode;
+    this.markdownControl.setValue(draft.markdown);
+    this.history = [{ value: draft.markdown, start: 0, end: 0 }];
+    this.historyIndex = 0;
+    this.titleControl.setValue(draft.title);
+    this.descriptionControl.setValue(draft.description);
+    this.subjectValue = draft.subject;
+    this.schoolValue = draft.school;
+    this.tags.splice(0, this.tags.length, ...draft.tags);
   }
 
   private static loadViewMode(): EditorViewMode {
