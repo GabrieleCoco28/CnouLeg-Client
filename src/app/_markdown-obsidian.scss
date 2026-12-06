@@ -338,6 +338,22 @@ $mermaid-grid: var(--mm-grid);
         border-collapse: collapse;
         border-spacing: 0;
         border-radius: 0;
+
+        /* Stessa scrollbar sottile e arrotondata di codice, diagrammi e formule */
+        &::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, var(--obs-text-normal) 22%, transparent);
+        }
+
+        &::-webkit-scrollbar-track,
+        &::-webkit-scrollbar-corner {
+            background: transparent;
+        }
     }
 
     th,
@@ -345,7 +361,7 @@ $mermaid-grid: var(--mm-grid);
         padding: 4px 8px;
         border: 1px solid var(--obs-border);
         text-align: start;
-        vertical-align: top;
+        vertical-align: middle;
         white-space: normal;
         overflow-wrap: normal;
         word-wrap: normal;
@@ -356,6 +372,31 @@ $mermaid-grid: var(--mm-grid);
         font-weight: 600;
         background-color: transparent;
         color: var(--obs-text-normal);
+    }
+
+    /* Allineamento delle colonne (:--, :--:, --:), che text-align: start annullerebbe */
+    th[align="center"],
+    td[align="center"] {
+        text-align: center;
+    }
+
+    th[align="right"],
+    td[align="right"] {
+        text-align: end;
+    }
+
+    /* Intestazione tutta vuota (es. tabelle Word convertite con pandoc): nascosta */
+    thead:not(:has(th:not(:empty))) {
+        display: none;
+    }
+
+    /* Formule $$...$$ nelle celle: centrate nella cella, senza i margini dei blocchi */
+    td,
+    th {
+        .katex-display {
+            margin: 0;
+            padding: 0.2rem 0;
+        }
     }
 
     /* --- Immagini --- */

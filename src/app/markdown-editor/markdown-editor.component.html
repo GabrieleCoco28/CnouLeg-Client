@@ -17,6 +17,12 @@
           <span>{{translator.t('scanNotes')}}</span>
         </button>
 
+        <!-- Documento Word, LibreOffice, RTF o ePub convertito in Markdown dall'API -->
+        <button mat-stroked-button type="button" class="header-btn" (click)="documentFileInput.click()">
+          <mat-icon class="material-symbols-rounded">article</mat-icon>
+          <span>{{translator.t('uploadDocument')}}</span>
+        </button>
+
         <!-- Carica un file Markdown e ne aggiunge il contenuto all'editor -->
         <button mat-stroked-button type="button" class="header-btn" (click)="markdownFileInput.click()">
           <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
@@ -27,6 +33,11 @@
       <!-- Input nascosto: file Markdown -->
       <input type="file" hidden accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain"
         (click)="markdownFileInput.value = ''" (change)="onMarkdownFileSelected($event)" #markdownFileInput>
+
+      <!-- Input nascosto: documento da convertire -->
+      <input type="file" hidden
+        accept=".docx,.odt,.rtf,.epub,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,application/epub+zip"
+        (click)="documentFileInput.value = ''" (change)="onDocumentFileSelected($event)" #documentFileInput>
     </header>
 
     <!-- 1. Contenuto: editor Markdown + anteprima -->
@@ -562,6 +573,13 @@
             <span class="start-option-text">
               <span class="start-option-label">{{translator.t('scanNotes')}}</span>
               <span class="start-option-hint">{{translator.t('scanNotesHint')}}</span>
+            </span>
+          </button>
+          <button type="button" class="start-option" (click)="documentFileInput.click()">
+            <mat-icon class="material-symbols-rounded start-option-icon">article</mat-icon>
+            <span class="start-option-text">
+              <span class="start-option-label">{{translator.t('uploadDocument')}}</span>
+              <span class="start-option-hint">{{translator.t('uploadDocumentHint')}}</span>
             </span>
           </button>
           <button type="button" class="start-option" (click)="markdownFileInput.click()">

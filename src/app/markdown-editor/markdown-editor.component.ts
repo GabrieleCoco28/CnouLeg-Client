@@ -1601,20 +1601,92 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
         .replace(/\r\n?/g, '\n')
         .trim();
       this.appendMarkdown(content);
-
-      if (!this.titleRef.nativeElement.value.trim()) {
-        const title = file.name
-          .replace(/\.[^.]+$/, '')
-          .replace(/[_-]+/g, ' ')
-          .trim()
-          .slice(0, this.titleRef.nativeElement.maxLength || 60);
-        if (title) {
-          this.titleRef.nativeElement.value = title;
-          this.titleControl.setValue(title);
-        }
-      }
+      this.fillTitleFromFileName(file.name);
     } catch (err) {
       console.error('Markdown file read error:', err);
     }
   }
+
+  /**
+   * Invia il documento scelto (Word, LibreOffice, RTF, ePub) all'API, che lo
+   * converte con pandoc, e ne aggiunge il Markdown in fondo all'editor.
+   */
+  onDocumentFileSelected(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+
+    if (!DOCUMENT_EXTENSIONS.test(file.name)) {
+      this.showSnack('documentUnsupported');
+      return;
+    }
+    if (file.size > DOCUMENT_MAX_BYTES) {
+      this.showSnack('documentTooLarge');
+      return;
+    }
+
+    this.spinner.show();
+    this.cnoulegAPIService.convertDocument(file).subscribe({
+      next: (res) => {
+        this.spinner.hide();
+        const markdown = stripLocalImages(res?.response ?? '');
+        if (res?.status && res.status !== 200) {
+          this.showDocumentError(res.status);
+          return;
+        }
+        if (!markdown) {
+          this.showSnack('documentEmpty');
+          return;
+        }
+        this.appendMarkdown(markdown);
+        this.fillTitleFromFileName(file.name);
+      },
+      error: (err) => {
+        this.spinner.hide();
+        console.error('Document conversion error:', err);
+        this.showDocumentError(err?.status ?? err?.error?.status);
+      },
+    });
+  }
+
+  /** 400: formato o dimensione rifiutati; 422: file illeggibile; altro: servizio non raggiungibile */
+  private showDocumentError(status?: number): void {
+    if (status === 400) this.showSnack('documentUnsupported');
+    else if (status === 422) this.showSnack('documentConvertFailed');
+    else this.showSnack('documentServiceUnavailable');
+  }
+
+  private showSnack(key: string): void {
+    this.snackBar.open(this.translator.t(key), undefined, { duration: 4000 });
+  }
+
+  /** Se il titolo è ancora vuoto, lo ricava dal nome del file importato */
+  private fillTitleFromFileName(fileName: string): void {
+    if (this.titleRef.nativeElement.value.trim()) return;
+    const title = fileName
+      .replace(/\.[^.]+$/, '')
+      .replace(/[_-]+/g, ' ')
+      .trim()
+      .slice(0, this.titleRef.nativeElement.maxLength || 60);
+    if (title) {
+      this.titleRef.nativeElement.value = title;
+      this.titleControl.setValue(title);
+    }
+  }
+}
+
+/** Documenti convertibili dall'API (pandoc) */
+const DOCUMENT_EXTENSIONS = /\.(docx|odt|rtf|epub)$/i;
+/** Limite dell'API per un documento */
+const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
+
+/**
+ * Pandoc lascia le immagini del documento come link a file interni
+ * (es. `![](media/image1.png)`) che non esistono qui: si tolgono, mantenendo
+ * quelle con un indirizzo web o incorporate.
+ */
+function stripLocalImages(markdown: string): string {
+  return markdown
+    .replace(/!\[[^\]]*\]\((?!https?:|data:)[^)]*\)(\{[^}]*\})?/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }

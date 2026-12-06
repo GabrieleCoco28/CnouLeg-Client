@@ -753,6 +753,34 @@ export class TranslatorService {
       it: 'URL immagine',
       en: 'Image URL',
     },
+    uploadDocument: {
+      it: 'Carica documento',
+      en: 'Upload document',
+    },
+    uploadDocumentHint: {
+      it: 'Word, LibreOffice, RTF o ePub, convertito in Markdown',
+      en: 'Word, LibreOffice, RTF or ePub, converted to Markdown',
+    },
+    documentUnsupported: {
+      it: 'Formato non supportato: usa .docx, .odt, .rtf o .epub (max 20 MB).',
+      en: 'Unsupported format: use .docx, .odt, .rtf or .epub (max 20 MB).',
+    },
+    documentTooLarge: {
+      it: 'Documento troppo grande: massimo 20 MB.',
+      en: 'Document too large: max 20 MB.',
+    },
+    documentConvertFailed: {
+      it: 'Impossibile convertire il documento: potrebbe essere danneggiato.',
+      en: 'Could not convert the document: it may be damaged.',
+    },
+    documentServiceUnavailable: {
+      it: 'Servizio di conversione non raggiungibile, riprova più tardi.',
+      en: 'Conversion service unavailable, please try again later.',
+    },
+    documentEmpty: {
+      it: 'Il documento non contiene testo da importare.',
+      en: 'The document has no text to import.',
+    },
     uploadMarkdown: {
       it: 'Carica Markdown',
       en: 'Upload Markdown',
