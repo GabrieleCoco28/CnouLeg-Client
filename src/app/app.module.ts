@@ -53,6 +53,7 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatMenuModule } from '@angular/material/menu';
 import { DragDropModule } from '@angular/cdk/drag-drop';
+import { KATEX_MACROS } from './markdown-rendering';
 import {
     MatDialogActions,
     MatDialogClose,
@@ -155,6 +156,8 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
                     useValue: {
                         throwOnError: false,
                         nonStandard: true,
+                        // \cases{...}, \pmatrix{...} ecc. come in Obsidian (vedi KATEX_MACROS)
+                        macros: { ...KATEX_MACROS },
                     },
                 },
             }),
