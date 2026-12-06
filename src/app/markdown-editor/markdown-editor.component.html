@@ -30,6 +30,30 @@
         </button>
       </div>
 
+      <!-- Mobile: un solo pulsante "Importa" con le tre opzioni in un menu -->
+      <button mat-stroked-button type="button" class="header-btn header-import" [matMenuTriggerFor]="importMenu">
+        <mat-icon class="material-symbols-rounded">upload</mat-icon>
+        <span>{{translator.t('importContent')}}</span>
+        <mat-icon class="material-symbols-rounded import-chevron" iconPositionEnd>expand_more</mat-icon>
+      </button>
+      <mat-menu #importMenu class="import-menu" xPosition="before">
+        <button mat-menu-item (click)="openScanDialog()">
+          <mat-icon class="material-symbols-rounded">document_scanner</mat-icon>
+          <span class="import-option-label">{{translator.t('scanNotes')}}</span>
+          <span class="import-option-hint">{{translator.t('scanNotesHint')}}</span>
+        </button>
+        <button mat-menu-item (click)="documentFileInput.click()">
+          <mat-icon class="material-symbols-rounded">article</mat-icon>
+          <span class="import-option-label">{{translator.t('uploadDocument')}}</span>
+          <span class="import-option-hint">{{translator.t('uploadDocumentHint')}}</span>
+        </button>
+        <button mat-menu-item (click)="markdownFileInput.click()">
+          <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
+          <span class="import-option-label">{{translator.t('uploadMarkdown')}}</span>
+          <span class="import-option-hint">{{translator.t('uploadMarkdownHint')}}</span>
+        </button>
+      </mat-menu>
+
       <!-- Input nascosto: file Markdown -->
       <input type="file" hidden accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain"
         (click)="markdownFileInput.value = ''" (change)="onMarkdownFileSelected($event)" #markdownFileInput>
