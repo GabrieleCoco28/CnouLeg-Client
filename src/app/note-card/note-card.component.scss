@@ -176,7 +176,7 @@
         width: 14px;
         height: 14px;
         line-height: 14px;
-        color: #eab308;
+        color: var(--rating-color);
         /* Dalla linea di base comune la stella scende di 2px per stare al centro
            delle cifre. Un valore intero: con i decimali l'arrotondamento torna a
            variare da card a card */

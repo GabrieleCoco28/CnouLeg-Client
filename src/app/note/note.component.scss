@@ -246,8 +246,12 @@ markdown::ng-deep {
     gap: 0.25rem;
     margin-bottom: 0.8rem;
 
+    /* Il pulsante è 36px e la stella 28px: con il padding di Material (6px,
+       pensato per icone da 24px) la stella usciva di 2px a destra e in basso
+       rispetto al cerchio di selezione; 4px per lato la centrano */
     button {
         color: inherit;
+        padding: 4px !important;
     }
 
     mat-icon {
@@ -258,7 +262,7 @@ markdown::ng-deep {
         transition: transform 0.12s ease, color 0.12s ease;
 
         &.filled {
-            color: #eab308;
+            color: var(--rating-color);
         }
     }
 
@@ -288,7 +292,7 @@ markdown::ng-deep {
         width: 23px;
         height: 26px;
         line-height: 26px;
-        color: #eab308;
+        color: var(--rating-color);
         transform: translateY(-1.5px);
     }
 

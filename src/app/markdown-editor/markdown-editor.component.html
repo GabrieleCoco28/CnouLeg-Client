@@ -1,4 +1,11 @@
-<ngx-spinner bdColor="rgba(0, 0, 0, 0.2)" size="large" color="#fff" type="ball-atom" [fullScreen]="true"></ngx-spinner>
+<ngx-spinner bdColor="rgba(0, 0, 0, 0.2)" size="large" color="#fff" type="ball-atom" [fullScreen]="true">
+  @if (spinnerMessage) {
+  <p class="spinner-message" role="status">
+    <span>{{spinnerMessage}}</span>
+    <span class="spinner-message-hint">{{translator.t('upToAMinute')}}</span>
+  </p>
+  }
+</ngx-spinner>
 
 <div class="editor-root">
   <app-login-register-header></app-login-register-header>
@@ -17,7 +24,7 @@
           <span>{{translator.t('scanNotes')}}</span>
         </button>
 
-        <!-- Documento Word, LibreOffice, RTF o ePub convertito in Markdown dall'API -->
+        <!-- Documento PDF, Word, LibreOffice, RTF o ePub convertito in Markdown dall'API -->
         <button mat-stroked-button type="button" class="header-btn" (click)="documentFileInput.click()">
           <mat-icon class="material-symbols-rounded">article</mat-icon>
           <span>{{translator.t('uploadDocument')}}</span>
@@ -58,9 +65,9 @@
       <input type="file" hidden accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain"
         (click)="markdownFileInput.value = ''" (change)="onMarkdownFileSelected($event)" #markdownFileInput>
 
-      <!-- Input nascosto: documento da convertire -->
+      <!-- Input nascosto: documento da convertire (PDF con Gemini, gli altri con pandoc) -->
       <input type="file" hidden
-        accept=".docx,.odt,.rtf,.epub,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,application/epub+zip"
+        accept=".pdf,.docx,.odt,.rtf,.epub,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,application/epub+zip"
         (click)="documentFileInput.value = ''" (change)="onDocumentFileSelected($event)" #documentFileInput>
     </header>
 

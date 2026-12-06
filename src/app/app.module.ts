@@ -78,6 +78,7 @@ import { NumberSuffixPipe } from './number-suffix-pipe';
 import { MomentDateAdapter } from '@angular/material-moment-adapter';
 import { MY_FORMATS } from './cnou-leg-api.service';
 import { JwtInterceptorService } from './jwt-interceptor.service';
+import { ApiErrorInterceptor } from './api-error.interceptor';
 import { UserComponent } from './user/user.component';
 import { UserNotFoundComponent } from './user-not-found/user-not-found.component';
 import { SnackBarCopiedToClipboardComponent } from './snack-bar-copied-to-clipboard/snack-bar-copied-to-clipboard.component';
@@ -177,6 +178,12 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
             {
                 provide: HTTP_INTERCEPTORS,
                 useClass: JwtInterceptorService,
+                multi: true,
+            },
+            // Dopo quello del token: vede l'header Authorization della richiesta
+            {
+                provide: HTTP_INTERCEPTORS,
+                useClass: ApiErrorInterceptor,
                 multi: true,
             },
             {

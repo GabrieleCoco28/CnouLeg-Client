@@ -14,6 +14,9 @@ import { FormControl, Validators } from '@angular/forms';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipboard/snack-bar-copied-to-clipboard.component';
+import { MatDialog } from '@angular/material/dialog';
+import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
+import { isAuthError } from '../api-error.interceptor';
 
 @Component({
     selector: 'app-user',
@@ -24,6 +27,7 @@ import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipb
 })
 export class UserComponent {
   private nav = inject(NavigationHistoryService);
+  private dialog = inject(MatDialog);
   @ViewChild('usernameRef') usernameRef!: ElementRef<HTMLInputElement>;
   @ViewChild('birthRef') birthRef!: ElementRef<HTMLInputElement>;
   @ViewChild('schoolRef') schoolRef!: ElementRef<HTMLInputElement>;
@@ -76,13 +80,14 @@ export class UserComponent {
         this.parameters = params;
         this.cnoulegAPIService.getUsersById([params['id']]).subscribe({
           next: (response) => {
-            this.userInfo = response.users[0];
-            this.isCurrentUser =
-              cnoulegAPIService.getUserIdFromJWT() === params['id'];
-            if (response.users.length <= 0) {
+            // Gli id non validi il server li ignora: lista vuota = utente inesistente
+            if (!response.users?.length) {
               router.navigateByUrl('/userNotFound', { replaceUrl: true });
               return;
             }
+            this.userInfo = response.users[0];
+            this.isCurrentUser =
+              cnoulegAPIService.getUserIdFromJWT() === params['id'];
             if (this.userInfo.profile_pic_url.trim().length > 0)
               this.currentAvatarUrl =
                 cnoulegAPIService.apiUrl +
@@ -97,8 +102,9 @@ export class UserComponent {
             });
 
           },
-          error: () => {
-            router.navigateByUrl('/userNotFound', { replaceUrl: true });
+          // Con un errore di rete o un timeout resta qui: il messaggio lo mostra l'intercettore
+          error: (err) => {
+            if (err?.status !== 0) router.navigateByUrl('/userNotFound', { replaceUrl: true });
           },
         });
       });
@@ -200,7 +206,12 @@ export class UserComponent {
   }
 
   applyChanges() {
+    // Senza nome o data di nascita il server non risponde: non si invia
     if (this.usernameRef.nativeElement.value.trim().length <= 0) return;
+    if (!this.birthRef.nativeElement.value) return;
+    // Copia per tornare indietro se il salvataggio non riesce
+    const previousInfo = { ...this.userInfo! };
+    const previousAvatarUrl = this.lastSavedAvatarUrl;
     this.userInfo!.username = this.usernameRef.nativeElement.value.trim();
     this.userInfo!.bio = this.bioRef.nativeElement.value.trim();
     this.userInfo!.birthdate = this.birthRef.nativeElement.value;
@@ -223,7 +234,16 @@ export class UserComponent {
         this.userInfo!.subject,
         this.currentAvatarUrl === this.defaultAvatarUrl
       )
-      .subscribe(() => {});
+      .subscribe({
+        // Modifiche non salvate: il profilo torna com'era (messaggio dall'intercettore)
+        error: (err) => {
+          this.userInfo = previousInfo;
+          this.roleValue = previousInfo.role;
+          this.currentAvatarUrl = previousAvatarUrl;
+          this.lastSavedAvatarUrl = previousAvatarUrl;
+          if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
+        },
+      });
     this.toggleEdit();
   }
 
@@ -234,14 +254,20 @@ export class UserComponent {
   }
 
   deleteNote(id: string) {
-    this.cnoulegAPIService.deleteNote(id).subscribe((v) => {
-      for(let i = 0; i < this.noteInfo.length; i++) {
-        if(this.noteInfo[i]._id === id) {
-          this.noteInfo.splice(i, 1);
-          break;
+    this.cnoulegAPIService.deleteNote(id).subscribe({
+      next: () => {
+        for(let i = 0; i < this.noteInfo.length; i++) {
+          if(this.noteInfo[i]._id === id) {
+            this.noteInfo.splice(i, 1);
+            break;
+          }
         }
-      }
-    })
+      },
+      // La nota resta in lista; il messaggio è dell'intercettore
+      error: (err) => {
+        if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
+      },
+    });
   }
 
   back() {

@@ -1,7 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, of } from 'rxjs';
+import { Observable, of, switchMap, throwError } from 'rxjs';
+import { AI_TIMEOUT_MS, HANDLED_ERRORS, REQUEST_TIMEOUT, UPLOAD_TIMEOUT_MS } from './api-error.interceptor';
 
 export interface Note {
   _id: string,
@@ -112,21 +113,33 @@ export class CnouLegAPIService {
   constructor(private http: HttpClient) {}
 
   public getArticles(text: string, rating: number, tags: string[], subject: string, school: string): Observable<Notes> {
-    let url = this.apiUrl + '/api/notes?text=' + text + "&rating=" + rating + "&";
+    // Valori codificati: un "&" o un "#" nel testo cercato spezzerebbero la query.
+    // I tag vanno sempre come tags[]=, anche se è uno solo (con ?tags= il server dà 500)
+    let url = this.apiUrl + '/api/notes?text=' + encodeURIComponent(text) + "&rating=" + rating + "&";
     tags.map((v) => {
-      url += "tags[]=" + v + "&";
+      url += "tags[]=" + encodeURIComponent(v) + "&";
     });
-    url += "subject=" + subject + "&";
-    url += "school=" + school;
+    url += "subject=" + encodeURIComponent(subject) + "&";
+    url += "school=" + encodeURIComponent(school);
     return this.http.get<Notes>(url);
   }
 
-  public getArticleByID(id: string) {
+  /**
+   * Nota per id. Un id non valido non viene neanche inviato (il server
+   * risponderebbe 500): diventa un 404, come una nota inesistente. Anche il
+   * corpo vuoto che il server invia per una nota inesistente diventa un 404.
+   * Chi chiama gestisce 400/404/500 da sé (pagina "nota non trovata").
+   */
+  public getArticleByID(id: string): Observable<Note> {
+    if (!isObjectId(id)) return notFound(this.apiUrl + '/api/notes');
     const url = this.apiUrl + '/api/notes?id=' + id;
-    return this.http.get<Note>(url);
+    return this.http
+      .get<Note | null>(url, { context: errorContext([400, 404, 500]) })
+      .pipe(switchMap((note) => (note ? of(note) : notFound(url))));
   }
 
   public getArticlesByUserId(id: string) {
+    if (!isObjectId(id)) return of({ notes: [] } as unknown as Notes);
     const url = this.apiUrl + '/api/notes?user_id=' + id;
     return this.http.get<Notes>(url);
   }
@@ -146,27 +159,32 @@ export class CnouLegAPIService {
     return this.http.get<Users>(this.apiUrl + "/api/users?" + query);
   }
 
+  /** Commenti di una nota o risposte a un commento. Un id non valido (500) dà una lista vuota */
   public getComments(id: string, refersTo: RefersTo): Observable<Comments> {
-    const url = this.apiUrl + "/api/comments?" + (refersTo === 'comment' ? "parent_id=" : (refersTo === 'note' ? "post_id=" : "")) + id;
-    return this.http.get<Comments>(url);
+    if (!isObjectId(id)) return of({ comments: [] } as unknown as Comments);
+    const url = this.apiUrl + "/api/comments?" + (refersTo === 'comment' ? "parent_id=" : "post_id=") + id;
+    return this.http.get<Comments>(url, { context: errorContext([400, 404, 500]) });
   }
 
   public addComment(text: string, post_id: string | null, parent_id: string | null): Observable<any> {
     return this.http.post(this.apiUrl + "/api/comments", {text, post_id, parent_id});
   }
 
+  /** Registrazione: il 409 (email già registrata) lo gestisce il form */
   public sendRegistrationData(data: RegistrationData): Observable<any> {
-    return this.http.post(this.apiUrl + "/api/user", data);
+    return this.http.post(this.apiUrl + "/api/user", data, { context: errorContext([409]) });
   }
 
+  /** Il 400 (email non valida) lo gestisce il form */
   public validateEmail(email: string): Observable<any> {
-    const url = this.apiUrl + "/api/validate_email?email=" + email;
-    return this.http.get<Comments>(url);
+    const url = this.apiUrl + "/api/validate_email?email=" + encodeURIComponent(email);
+    return this.http.get<{ exists: boolean }>(url, { context: errorContext([400]) });
   }
 
+  /** Login: 401 (password errata) e 404 (email non registrata) li gestisce il form */
   public getJWT(email: string, password: string) {
     const url = this.apiUrl + "/api/login";
-    return this.http.post<JWT>(url, {email, password});
+    return this.http.post<JWT>(url, {email, password}, { context: errorContext([401, 404]) });
   }
 
   public getUserByJwt() {
@@ -205,7 +223,7 @@ export class CnouLegAPIService {
     formData.append('subject', subject);
     if(pic_deleted)
       formData.append('pic_deleted', "true");
-    return this.http.put(url, formData);
+    return this.http.put(url, formData, { context: errorContext([], UPLOAD_TIMEOUT_MS) });
   }
 
   public uploadNote(images: File[], videos: File[], documents: File[], title: string, subject: string, school: string, tags: string[], description: string, markdown: string): Observable<{ status: number; id: string }> {
@@ -228,7 +246,7 @@ export class CnouLegAPIService {
     formData.append("school", school);
     formData.append("description", description);
     formData.append("markdown", markdown);
-    return this.http.post<{ status: number; id: string }>(url, formData);
+    return this.http.post<{ status: number; id: string }>(url, formData, { context: errorContext([], UPLOAD_TIMEOUT_MS) });
   }
 
   updateNote(title: string, subject: string, school: string, tags: string[], description: string, markdown: string, noteId: string) {
@@ -251,9 +269,10 @@ export class CnouLegAPIService {
     return this.http.delete(url, {body: {note_id: id}});
   }
 
+  /** Voto dell'utente: il 404 vuol dire "non ancora votato", non è un errore */
   getRating(note_id: string) {
     const url = this.apiUrl + "/api/rate?note_id=" + note_id;
-    return this.http.get<Rating>(url);
+    return this.http.get<Rating>(url, { context: errorContext(true) });
   }
 
   setRating(note_id: string, rating: number) {
@@ -271,16 +290,33 @@ export class CnouLegAPIService {
     const url = this.apiUrl + "/api/gemini";
     const formData = new FormData();
     images.forEach((image) => formData.append('images', image, image.name));
-    return this.http.post<geminiResponse>(url, formData);
+    // Messaggi d'errore specifici nell'editor; Gemini può metterci decine di secondi
+    return this.http.post<geminiResponse>(url, formData, { context: errorContext(true, AI_TIMEOUT_MS) });
   }
 
-  /** Converte in Markdown un documento .docx, .odt, .rtf o .epub (campo "document", max 20 MB) */
+  /** Converte in Markdown un documento .pdf (Gemini), .docx, .odt, .rtf o .epub (pandoc), campo "document" */
   convertDocument(document: File) {
     const url = this.apiUrl + "/api/convert";
     const formData = new FormData();
     formData.append('document', document, document.name);
-    return this.http.post<ConvertResponse>(url, formData);
+    return this.http.post<ConvertResponse>(url, formData, { context: errorContext(true, AI_TIMEOUT_MS) });
   }
+}
+
+/** Contesto di una richiesta: errori gestiti dal chiamante ed eventuale timeout */
+function errorContext(handled: number[] | true, timeoutMs?: number): HttpContext {
+  const context = new HttpContext().set(HANDLED_ERRORS, handled);
+  return timeoutMs ? context.set(REQUEST_TIMEOUT, timeoutMs) : context;
+}
+
+/** Gli id del database sono ObjectId di MongoDB: 24 cifre esadecimali */
+function isObjectId(id: string | null | undefined): boolean {
+  return typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id);
+}
+
+/** Errore 404 senza chiamare il server, come per una risorsa inesistente */
+function notFound(url: string): Observable<never> {
+  return throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found', url }));
 }
 
 export interface ConvertResponse {

@@ -66,7 +66,7 @@ export class NotesHeaderComponent {
           this.avatar.nativeElement.style.display = 'block';
           this.buttons.nativeElement.style.display = 'none';
           this.cnoulegAPIService.getUserByJwt().subscribe((v) => {
-            if (v.users[0].profile_pic_url === '')
+            if (!v.users[0]?.profile_pic_url)
               this.avatar.nativeElement.style.backgroundImage = `url(../../assets/default.svg)`;
             else
               this.avatar.nativeElement.style.backgroundImage = `url(${this.cnoulegAPIService.apiUrl}/profile_pics/${v.users[0].profile_pic_url})`;
