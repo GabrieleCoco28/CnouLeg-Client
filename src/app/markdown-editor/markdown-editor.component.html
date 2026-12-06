@@ -262,7 +262,7 @@
           <!-- Area di scrittura (sempre nel DOM: la usano tutti i comandi della toolbar) -->
           <div class="markdown-input-area" [hidden]="viewMode === 'preview'">
             <mat-form-field appearance="fill" class="editor-textarea-field">
-              <textarea matInput style="resize: none;" rows="12" (input)="onMarkdownInput()"
+              <textarea matInput style="resize: none;" rows="12" autocomplete="off" (input)="onMarkdownInput()"
                 (keydown)="onMarkdownKeydown($event)" (pointerup)="selectionChange($event)"
                 (pointercancel)="selectionChange($event)" (mouseup)="selectionChange($event)"
                 (click)="selectionChange($event); setCursorPosition($event)"
@@ -321,11 +321,11 @@
           <div class="field-group">
             <div class="field-header">
               <span class="field-label">{{translator.t('title')}}</span>
-              <span class="char-counter">{{titleRef.value.trim().length}}/{{titleRef.maxLength}}</span>
+              <span class="char-counter">{{(titleControl.value ?? '').trim().length}}/{{titleRef.maxLength}}</span>
             </div>
 
             <mat-form-field appearance="fill" class="modern-field">
-              <input matInput #titleRef maxlength="60" required [formControl]="titleControl"
+              <input matInput #titleRef maxlength="60" required autocomplete="off" [formControl]="titleControl"
                 [placeholder]="translator.t('title')" (blur)="updateTitleErrorMessage()">
               @if (titleControl.invalid) {
               <mat-error>
@@ -417,11 +417,11 @@
           <div class="field-group description-group">
             <div class="field-header">
               <span class="field-label">{{translator.t('description')}}</span>
-              <span class="char-counter">{{descriptionRef.value.trim().length}}/{{descriptionRef.maxLength}}</span>
+              <span class="char-counter">{{(descriptionControl.value ?? '').trim().length}}/{{descriptionRef.maxLength}}</span>
             </div>
 
             <mat-form-field appearance="fill" class="modern-field">
-              <textarea matInput rows="3" maxlength="500" style="resize: none;" required
+              <textarea matInput rows="3" maxlength="500" style="resize: none;" required autocomplete="off"
                 [formControl]="descriptionControl" [placeholder]="translator.t('description')"
                 (blur)="updateDescriptionErrorMessage()" (input)="autoResizeDescription()" #descriptionRef></textarea>
               @if (descriptionControl.invalid) {
