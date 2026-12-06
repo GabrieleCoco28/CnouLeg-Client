@@ -11,16 +11,16 @@
       </h1>
 
       <div class="header-actions">
-        <!-- Carica un file Markdown e ne aggiunge il contenuto all'editor -->
-        <button mat-stroked-button type="button" class="header-btn" (click)="markdownFileInput.click()">
-          <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
-          <span>{{translator.t('uploadMarkdown')}}</span>
-        </button>
-
         <!-- Scansione di appunti (fino a 4 foto) da convertire in Markdown -->
         <button mat-stroked-button type="button" class="header-btn" (click)="openScanDialog()">
           <mat-icon class="material-symbols-rounded">document_scanner</mat-icon>
           <span>{{translator.t('scanNotes')}}</span>
+        </button>
+
+        <!-- Carica un file Markdown e ne aggiunge il contenuto all'editor -->
+        <button mat-stroked-button type="button" class="header-btn" (click)="markdownFileInput.click()">
+          <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
+          <span>{{translator.t('uploadMarkdown')}}</span>
         </button>
       </div>
 
@@ -440,11 +440,16 @@
             <mat-icon class="material-symbols-rounded attachment-type-icon">image</mat-icon>
             <span class="attachment-title">{{translator.t('images')}}</span>
             <span class="attachment-count">{{loadedImages.length}}/10</span>
+            @if (loadedImages.length > 1) {
+            <span class="attachment-hint">{{translator.t('reorder_hint')}}</span>
+            }
           </div>
 
-          <div class="scroll-container imagesList">
-            @for (item of loadedImages; track $index; let i = $index) {
-            <div class="attachment-item">
+          <div class="scroll-container imagesList" cdkDropList cdkDropListOrientation="horizontal"
+            (cdkDropListDropped)="moveAttachment(loadedImages, $event)">
+            @for (item of loadedImages; track item; let i = $index) {
+            <div class="attachment-item" cdkDrag cdkDragLockAxis="x" cdkDragPreviewContainer="parent"
+              [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
               <div class="attachment-thumb">
                 <img [src]="item.link" [alt]="translator.t('imageAlt')" class="content-icon is-photo">
                 <button type="button" class="remove-attachment-btn" (click)="deleteImage(i)">
@@ -473,11 +478,16 @@
             <mat-icon class="material-symbols-rounded attachment-type-icon">movie</mat-icon>
             <span class="attachment-title">{{translator.t('videos')}}</span>
             <span class="attachment-count">{{loadedVideos.length}}/5</span>
+            @if (loadedVideos.length > 1) {
+            <span class="attachment-hint">{{translator.t('reorder_hint')}}</span>
+            }
           </div>
 
-          <div class="scroll-container videosList">
-            @for (item of loadedVideos; track $index; let i = $index) {
-            <div class="attachment-item">
+          <div class="scroll-container videosList" cdkDropList cdkDropListOrientation="horizontal"
+            (cdkDropListDropped)="moveAttachment(loadedVideos, $event)">
+            @for (item of loadedVideos; track item; let i = $index) {
+            <div class="attachment-item" cdkDrag cdkDragLockAxis="x" cdkDragPreviewContainer="parent"
+              [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
               <div class="attachment-thumb">
                 <img src="assets/notes-placeholder/video.svg" [alt]="translator.t('videoAlt')" class="content-icon">
                 <button type="button" class="remove-attachment-btn" (click)="deleteVideo(i)">
@@ -506,11 +516,16 @@
             <mat-icon class="material-symbols-rounded attachment-type-icon">description</mat-icon>
             <span class="attachment-title">{{translator.t('documents')}}</span>
             <span class="attachment-count">{{loadedDocuments.length}}/5</span>
+            @if (loadedDocuments.length > 1) {
+            <span class="attachment-hint">{{translator.t('reorder_hint')}}</span>
+            }
           </div>
 
-          <div class="scroll-container">
-            @for (item of loadedDocuments; track $index; let i = $index) {
-            <div class="attachment-item">
+          <div class="scroll-container" cdkDropList cdkDropListOrientation="horizontal"
+            (cdkDropListDropped)="moveAttachment(loadedDocuments, $event)">
+            @for (item of loadedDocuments; track item; let i = $index) {
+            <div class="attachment-item" cdkDrag cdkDragLockAxis="x" cdkDragPreviewContainer="parent"
+              [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
               <div class="attachment-thumb">
                 <img src="assets/notes-placeholder/file.svg" [alt]="translator.t('documentAlt')" class="content-icon">
                 <button type="button" class="remove-attachment-btn" (click)="deleteDocument(i)">

@@ -52,6 +52,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatMenuModule } from '@angular/material/menu';
+import { DragDropModule } from '@angular/cdk/drag-drop';
 import {
     MatDialogActions,
     MatDialogClose,
@@ -116,6 +117,7 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         MarkdownPipe,
         MatIconModule,
         MatButtonModule,
+        DragDropModule,
         MatDivider,
         MatCheckbox,
         MatFormFieldModule,

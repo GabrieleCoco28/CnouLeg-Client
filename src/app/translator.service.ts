@@ -869,6 +869,10 @@ export class TranslatorService {
       it: 'Facoltativi',
       en: 'Optional',
     },
+    reorder_hint: {
+      it: 'Trascina per riordinare',
+      en: 'Drag to reorder',
+    },
     viewWrite: {
       it: 'Scrivi',
       en: 'Write',

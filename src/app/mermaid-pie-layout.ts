@@ -41,6 +41,7 @@ export function observeMermaidDiagrams(host: HTMLElement): () => void {
       layoutMermaidKanbans(host);
       layoutMermaidVenns(host);
       addXyChartLineDots(host);
+      addWardleyEvolvedNodes(host);
       // Prima della resa fluida, che legge le dimensioni finali di questi diagrammi
       layoutMermaidTimelines(host);
       layoutMermaidC4(host);
@@ -806,6 +807,68 @@ export function addXyChartLineDots(host: HTMLElement): void {
         group.appendChild(circle);
       }
     });
+}
+
+const WARDLEY_EVOLVED_ATTR = 'data-wardley-evolved';
+/** Distanza dell'etichetta dal centro del componente, come in Mermaid (nodeLabelOffset) */
+const WARDLEY_LABEL_OFFSET = 8;
+
+/**
+ * Mappe di Wardley: con `evolve` Mermaid disegna solo la freccia tratteggiata,
+ * accorciata di raggio + 2 così da fermarsi sul bordo di un componente che però
+ * non disegna. Qui si aggiunge il componente evoluto (cerchio ed etichetta,
+ * viola in _markdown-obsidian.scss) nel punto di arrivo.
+ */
+export function addWardleyEvolvedNodes(host: HTMLElement): void {
+  host.querySelectorAll<SVGLineElement>('.mermaid > svg line.wardley-trend').forEach((trend) => {
+    if (trend.hasAttribute(WARDLEY_EVOLVED_ATTR)) return;
+    trend.setAttribute(WARDLEY_EVOLVED_ATTR, '');
+    const svg = trend.ownerSVGElement;
+    const nodes = svg?.querySelector('.wardley-nodes');
+    if (!svg || !nodes) return;
+
+    const num = (el: Element, name: string) => parseFloat(el.getAttribute(name) ?? '');
+    const x1 = num(trend, 'x1');
+    const y1 = num(trend, 'y1');
+    const x2 = num(trend, 'x2');
+    const y2 = num(trend, 'y2');
+    if ([x1, y1, x2, y2].some(Number.isNaN)) return;
+
+    // Il componente di partenza ha un cerchio centrato sull'inizio della freccia
+    const origin = [...nodes.querySelectorAll<SVGGElement>(':scope > .wardley-node')].find((node) =>
+      [...node.querySelectorAll('circle')].some(
+        (c) => Math.abs(num(c, 'cx') - x1) < 0.5 && Math.abs(num(c, 'cy') - y1) < 0.5
+      )
+    );
+    const label = origin?.querySelector('.wardley-node-label')?.textContent ?? '';
+    const plain = origin?.querySelector<SVGCircleElement>('circle:not([class])');
+    const radius = (plain && num(plain, 'r')) || 6;
+
+    // Punto di arrivo: la fine della freccia prolungata di raggio + 2
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const length = Math.hypot(dx, dy);
+    const shorten = radius + 2;
+    const cx = length ? x2 + (dx / length) * shorten : x2;
+    const cy = length ? y2 + (dy / length) * shorten : y2;
+
+    const group = document.createElementNS(SVG_NS, 'g');
+    group.setAttribute('class', 'wardley-node wardley-node--evolved');
+    const circle = document.createElementNS(SVG_NS, 'circle');
+    circle.setAttribute('cx', `${cx}`);
+    circle.setAttribute('cy', `${cy}`);
+    circle.setAttribute('r', `${radius}`);
+    group.appendChild(circle);
+    if (label) {
+      const text = document.createElementNS(SVG_NS, 'text');
+      text.setAttribute('class', 'wardley-node-label');
+      text.setAttribute('x', `${cx + WARDLEY_LABEL_OFFSET}`);
+      text.setAttribute('y', `${cy - WARDLEY_LABEL_OFFSET}`);
+      text.textContent = label;
+      group.appendChild(text);
+    }
+    nodes.appendChild(group);
+  });
 }
 
 const C4_ATTR = 'data-c4-layout';
