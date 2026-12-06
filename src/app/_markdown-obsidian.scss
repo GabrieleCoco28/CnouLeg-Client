@@ -828,6 +828,12 @@ $mermaid-grid: var(--mm-grid);
                 stroke: $mermaid-line !important;
                 stroke-width: 1px !important;
             }
+
+            /* Icone di cartelle e file: neutre, oppure nel colore del linguaggio o del
+               tipo di file (pacchetto generato in treeview-icons/, colori in styles.scss) */
+            .treeView-node-icon {
+                color: $mermaid-muted !important;
+            }
         }
 
         /* --- Agent flow: il flusso più esterno non ha cornice, il diagramma fa parte della

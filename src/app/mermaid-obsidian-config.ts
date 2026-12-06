@@ -1,4 +1,9 @@
 import { MermaidAPI } from 'ngx-markdown';
+import {
+  TREEVIEW_EXTENSION_ICONS,
+  TREEVIEW_FILENAME_ICONS,
+  TREEVIEW_ICON_PACK_NAME,
+} from './treeview-icons/icon-map';
 
 /*
  * Configurazione Mermaid che riproduce l'aspetto dei diagrammi di Obsidian,
@@ -155,6 +160,7 @@ export function getObsidianMermaidOptions(
   const p = PALETTES[theme];
   const [blue, orange, green, red, purple, cyan, yellow, pink] = p.colors;
   const dark = theme === 'dark';
+  registerTreeViewIcons();
 
   return {
     theme: dark ? 'dark' : 'default',
@@ -334,11 +340,43 @@ export function getObsidianMermaidOptions(
     ...({
       radar: { width: 380, height: 380 },
       venn: { width: 600, height: 480 },
+      // Alberi dei file: di serie Mermaid non mostra icone. Con showIcons ogni file
+      // ha l'icona della sua estensione (o del suo nome, es. package.json) dal
+      // pacchetto registrato in registerTreeViewIcons; cartelle e file sconosciuti
+      // usano le icone generiche di Mermaid
+      treeView: {
+        showIcons: true,
+        defaultIconPack: TREEVIEW_ICON_PACK_NAME,
+        extensionIcons: TREEVIEW_EXTENSION_ICONS,
+        filenameIcons: TREEVIEW_FILENAME_ICONS,
+      },
     } as object),
   };
 }
 
-declare const mermaid: { run: (options?: unknown) => Promise<void> } | undefined;
+declare const mermaid:
+  | {
+      run: (options?: unknown) => Promise<void>;
+      registerIconPacks?: (packs: { name: string; loader: () => Promise<unknown> }[]) => void;
+    }
+  | undefined;
+
+let treeViewIconsRegistered = false;
+
+/**
+ * Registra in Mermaid il pacchetto di icone dei treeView. Il pacchetto
+ * (~160 KB) viene scaricato solo la prima volta che un treeView lo usa.
+ */
+function registerTreeViewIcons(): void {
+  if (treeViewIconsRegistered || typeof mermaid === 'undefined' || !mermaid.registerIconPacks) return;
+  treeViewIconsRegistered = true;
+  mermaid.registerIconPacks([
+    {
+      name: TREEVIEW_ICON_PACK_NAME,
+      loader: () => import('./treeview-icons/icon-pack').then((m) => m.TREEVIEW_ICON_PACK),
+    },
+  ]);
+}
 
 /** Larghezza di schermo usata per disporre i C4, uguale su ogni dispositivo */
 const C4_LAYOUT_SCREEN_WIDTH = 1920;
