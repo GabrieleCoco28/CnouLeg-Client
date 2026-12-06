@@ -773,6 +773,22 @@ export class TranslatorService {
       it: 'Impossibile leggere il documento: potrebbe essere danneggiato o protetto da password.',
       en: 'Could not read the document: it may be damaged or password-protected.',
     },
+    attachmentsLimitImages: {
+      it: 'Puoi allegare al massimo 10 foto: quelle in più non sono state aggiunte.',
+      en: 'You can attach up to 10 photos: the extra ones were not added.',
+    },
+    attachmentsLimitVideos: {
+      it: 'Puoi allegare al massimo 5 video: quelli in più non sono stati aggiunti.',
+      en: 'You can attach up to 5 videos: the extra ones were not added.',
+    },
+    attachmentsLimitDocuments: {
+      it: 'Puoi allegare al massimo 5 documenti: quelli in più non sono stati aggiunti.',
+      en: 'You can attach up to 5 documents: the extra ones were not added.',
+    },
+    attachmentsInvalidImages: {
+      it: 'Alcuni file non sono immagini valide e non sono stati aggiunti.',
+      en: 'Some files are not valid images and were not added.',
+    },
     pdfTooLarge: {
       it: 'PDF troppo grande: massimo 14 MB.',
       en: 'PDF too large: max 14 MB.',
@@ -960,6 +976,18 @@ export class TranslatorService {
     optional: {
       it: 'Facoltativi',
       en: 'Optional',
+    },
+    stepOptional: {
+      it: 'Facoltativo',
+      en: 'Optional',
+    },
+    stepCompleted: {
+      it: 'Completato',
+      en: 'Completed',
+    },
+    stepEditable: {
+      it: 'Modificabile',
+      en: 'Editable',
     },
     reorder_hint: {
       it: 'Trascina per riordinare',

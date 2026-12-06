@@ -41,6 +41,22 @@ mat-stepper {
     margin: 1.25rem auto 0.25rem;
 }
 
+/* Indietro + Avanti affiancati, della stessa larghezza */
+.step-actions {
+    display: flex;
+    gap: 0.75rem;
+
+    .submit-btn {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+/* Il bordo del pulsante Indietro segue il colore del testo, discreto come le linee dello stepper */
+.back-btn {
+    --mat-button-outlined-outline-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+
 /* Email + spinner di verifica disponibilità */
 .email-field-row {
     display: flex;

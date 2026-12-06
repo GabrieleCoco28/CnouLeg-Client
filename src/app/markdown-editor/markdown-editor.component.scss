@@ -894,6 +894,27 @@ markdown::ng-deep {
     gap: 1rem;
     overflow-x: auto;
     padding: 2px 2px 0.35rem;
+
+    /* Stessa scrollbar sottile e arrotondata dei diagrammi Mermaid */
+    &::-webkit-scrollbar {
+        height: 4px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border-radius: 9999px;
+        background-color: color-mix(in srgb, var(--app-text) 22%, transparent);
+    }
+
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    /* Firefox non supporta ::-webkit-scrollbar (in Chrome scrollbar-color disattiverebbe le regole sopra) */
+    @supports (-moz-appearance: none) {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--app-text) 22%, transparent) transparent;
+    }
 }
 
 .attachment-item {
@@ -1015,6 +1036,11 @@ markdown::ng-deep {
 
     img {
         -webkit-user-drag: none;
+    }
+
+    /* Foto e video si aprono nel visualizzatore con un click */
+    .attachment-preview {
+        cursor: pointer;
     }
 }
 

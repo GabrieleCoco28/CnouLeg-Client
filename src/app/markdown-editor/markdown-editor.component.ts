@@ -34,6 +34,7 @@ import { validateImage } from 'image-validator';
 import { CnouLegAPIService } from '../cnou-leg-api.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
+import { MediaItem, MediaViewerComponent } from '../media-viewer/media-viewer.component';
 import { errorMessageKey, isAuthError } from '../api-error.interceptor';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, Validators } from '@angular/forms';
@@ -264,6 +265,9 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   public loadedImages: any[] = [];
   public loadedVideos: File[] = [];
   public loadedDocuments: File[] = [];
+  readonly maxImages = MAX_IMAGES;
+  readonly maxVideos = MAX_VIDEOS;
+  readonly maxDocuments = MAX_DOCUMENTS;
 
   public parameters: any;
 
@@ -1473,27 +1477,26 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  onChangeImage(event: Event) {
-    if (event.target !== null) {
-      const file = (event.target as HTMLInputElement).files![0];
-      validateImage(file).then((isvalid) => {
-        if (!isvalid) return;
-        this.loadedImages.push({
-          file,
-          link: URL.createObjectURL(file),
-        });
-      });
-    }
+  async onChangeImage(event: Event) {
+    const files = selectedFiles(event);
+    if (!files.length) return;
+    // Controlla tutte le immagini scelte, mantenendo l'ordine di selezione
+    const checks = await Promise.all(files.map((file) => validateImage(file).catch(() => false)));
+    const valid = files.filter((_, i) => checks[i]);
+    const added = valid.slice(0, MAX_IMAGES - this.loadedImages.length);
+    for (const file of added) this.loadedImages.push({ file, link: URL.createObjectURL(file) });
+
+    if (valid.length < files.length) this.showAttachmentNotice('attachmentsInvalidImages');
+    else if (added.length < valid.length) this.showAttachmentNotice('attachmentsLimitImages');
   }
 
   deleteImage(index: number) {
+    URL.revokeObjectURL(this.loadedImages[index].link);
     this.loadedImages.splice(index, 1);
   }
 
   onChangeVideo(event: Event) {
-    if (event.target !== null) {
-      this.loadedVideos.push((event.target as HTMLInputElement).files![0]);
-    }
+    this.addFiles(selectedFiles(event), this.loadedVideos, MAX_VIDEOS, 'attachmentsLimitVideos');
   }
 
   deleteVideo(index: number) {
@@ -1501,9 +1504,71 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   onChangeDocument(event: Event) {
-    if (event.target !== null) {
-      this.loadedDocuments.push((event.target as HTMLInputElement).files![0]);
+    this.addFiles(selectedFiles(event), this.loadedDocuments, MAX_DOCUMENTS, 'attachmentsLimitDocuments');
+  }
+
+  /** Punto in cui è iniziato il click su un allegato: se poi si è spostato era un trascinamento */
+  private attachmentPointer?: { x: number; y: number };
+
+  onAttachmentPointerDown(event: PointerEvent) {
+    this.attachmentPointer = { x: event.clientX, y: event.clientY };
+  }
+
+  /** Apre foto e video allegati nello stesso visualizzatore della nota */
+  openAttachmentViewer(type: MediaItem['type'], index: number, event?: MouseEvent) {
+    if (this.wasAttachmentDragged(event)) return;
+
+    if (type === 'image') {
+      const items: MediaItem[] = this.loadedImages.map((image) => ({ type, name: image.file.name, url: image.link }));
+      MediaViewerComponent.open(this.dialog, { items, index });
+      return;
     }
+    // I video restano File fino alla pubblicazione: indirizzi locali solo finché il viewer è aperto
+    const urls = this.loadedVideos.map((video) => URL.createObjectURL(video));
+    const items: MediaItem[] = this.loadedVideos.map((video, i) => ({ type, name: video.name, url: urls[i] }));
+    MediaViewerComponent.open(this.dialog, { items, index })
+      .afterClosed()
+      .subscribe(() => urls.forEach((url) => URL.revokeObjectURL(url)));
+  }
+
+  /**
+   * Apre un documento allegato come nella nota: il browser mostra quelli che sa
+   * visualizzare (in una nuova scheda, per non lasciare l'editor) e scarica gli altri.
+   */
+  openAttachmentDocument(index: number, event?: MouseEvent) {
+    if (this.wasAttachmentDragged(event)) return;
+    const file = this.loadedDocuments[index];
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    if (INLINE_DOCUMENT_TYPES.test(file.type)) {
+      link.target = '_blank';
+      link.rel = 'noopener';
+    } else {
+      link.download = file.name;
+    }
+    link.click();
+    // La nuova scheda carica il file subito: poi l'indirizzo locale non serve più
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
+  /** Il click chiude un trascinamento (riordino) e non va considerato un'apertura */
+  private wasAttachmentDragged(event?: MouseEvent): boolean {
+    const start = this.attachmentPointer;
+    return !!event && !!start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5;
+  }
+
+  /** Aggiunge i file scelti fino al limite della lista e avvisa di quelli rimasti fuori */
+  private addFiles(files: File[], list: File[], max: number, limitKey: string) {
+    const added = files.slice(0, Math.max(0, max - list.length));
+    list.push(...added);
+    if (added.length < files.length) this.showAttachmentNotice(limitKey);
+  }
+
+  private showAttachmentNotice(key: string) {
+    this.snackBar.open(this.translator.t(key), undefined, { duration: 4000 });
   }
 
   deleteDocument(index: number) {
@@ -1855,6 +1920,22 @@ const DOCUMENT_EXTENSIONS = /\.(docx|odt|rtf|epub|pdf)$/i;
 const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
 /** Limite dell'API per un PDF (inviato a Gemini in base64); le pagine le controlla il server */
 const PDF_MAX_BYTES = 14 * 1024 * 1024;
+
+/** Allegati per nota: gli stessi limiti di /api/notes */
+const MAX_IMAGES = 10;
+const MAX_VIDEOS = 5;
+const MAX_DOCUMENTS = 5;
+
+/**
+ * Documenti che il browser mostra da sé. Esclusi HTML e SVG: aperti da un
+ * indirizzo locale avrebbero l'origine del sito e potrebbero eseguire script.
+ */
+const INLINE_DOCUMENT_TYPES = /^(application\/pdf|text\/plain|image\/(png|jpeg|gif|webp|avif|bmp)|video\/|audio\/)/;
+
+/** File scelti in un input (anche più di uno), nell'ordine di selezione */
+function selectedFiles(event: Event): File[] {
+  return Array.from((event.target as HTMLInputElement | null)?.files ?? []);
+}
 
 /**
  * Pandoc lascia le immagini del documento come link a file interni

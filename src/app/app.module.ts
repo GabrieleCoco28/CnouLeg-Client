@@ -49,7 +49,8 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatInputModule } from '@angular/material/input';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatStepperModule } from '@angular/material/stepper';
+import { MatStepperIntl, MatStepperModule } from '@angular/material/stepper';
+import { TranslatorService } from './translator.service';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatMenuModule } from '@angular/material/menu';
 import { DragDropModule } from '@angular/cdk/drag-drop';
@@ -169,6 +170,18 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
             }),
             provideAnimations(),
             provideNativeDateAdapter(),
+            // Etichette dello stepper ("Optional", e per i lettori di schermo "Completed"/"Editable") nella lingua del sito
+            {
+                provide: MatStepperIntl,
+                useFactory: (translator: TranslatorService) => {
+                    const intl = new MatStepperIntl();
+                    intl.optionalLabel = translator.t('stepOptional');
+                    intl.completedLabel = translator.t('stepCompleted');
+                    intl.editableLabel = translator.t('stepEditable');
+                    return intl;
+                },
+                deps: [TranslatorService],
+            },
             {
                 provide: DateAdapter,
                 useClass: MomentDateAdapter,
