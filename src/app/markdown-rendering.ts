@@ -91,11 +91,12 @@ export function formatObsidianMarkdown(
         // Formula in una cella di tabella: resta in linea, sennò la tabella si spezza
         if (textBefore?.trimStart().startsWith('|')) return match;
 
-        const cleanMath = mathBlock
-          .split('\n')
-          .map((line: string) => line.replace(/^[ \t]*>[ \t]?/, ''))
-          .join('\n')
-          .trim();
+        const cleanMath = trimMath(
+          mathBlock
+            .split('\n')
+            .map((line: string) => line.replace(/^[ \t]*>[ \t]?/, ''))
+            .join('\n')
+        );
 
         const quotedMathLines = cleanMath
           .split('\n')
@@ -167,7 +168,7 @@ export function formatObsidianMarkdown(
         // Formula in una cella di tabella: resta in linea, sennò la tabella si spezza
         const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
         if (TABLE_ROW.test(text.slice(lineStart, offset))) return match;
-        const cleanMath = mathBlock.trim();
+        const cleanMath = trimMath(mathBlock);
         return `\n\n$$\n${cleanMath}\n$$\n\n`;
       }
     )
@@ -241,6 +242,9 @@ export function formatObsidianMarkdown(
         stripped === '' ||
         nextStripped === '' ||
         line.endsWith('  ') ||
+        // A capo già indicato con "\" a fine riga (es. da pandoc): con gli spazi
+        // in più la barra non sarebbe più un a capo e comparirebbe nel testo
+        /(?<!\\)(?:\\\\)*\\$/.test(line) ||
         isBlockStart(stripped) ||
         isBlockStart(nextStripped) ||
         /\|[ \t]*$/.test(stripped)
@@ -368,6 +372,15 @@ function headingText(heading: HTMLElement): string {
     k.replaceWith(k.querySelector('annotation')?.textContent ?? '');
   });
   return clone.textContent ?? '';
+}
+
+/**
+ * Toglie gli spazi attorno a una formula, compreso uno spazio di controllo
+ * finale ("\ ", es. "\omega_{CG}\ $$" da pandoc): senza lo spazio, tolto anche
+ * dall'estensione KaTeX, resterebbe un "\" isolato e la formula non sarebbe valida.
+ */
+function trimMath(math: string): string {
+  return math.trim().replace(/(?<!\\)((?:\\\\)*)\\$/, '$1').trimEnd();
 }
 
 /** Inizio di una riga di tabella, anche dentro una citazione o un callout */
