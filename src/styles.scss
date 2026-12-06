@@ -1,5 +1,6 @@
 @use '@angular/material' as mat;
 @use '@angular/material-experimental' as matx;
+@use './app/treeview-icons/colors' as tv;
 
 @import url(fullpage.js/dist/fullpage.min.css);
 
@@ -584,3 +585,7 @@ select:-webkit-autofill {
     background-clip: text !important;
     transition: background-color 0s 600000s, color 0s 600000s;
 }
+
+/* Icone dei file nei diagrammi Mermaid treeView: colore del linguaggio o del tipo
+   di file, per tema (generato da scripts/generate-treeview-icons.mjs) */
+@include tv.treeview-icon-colors;

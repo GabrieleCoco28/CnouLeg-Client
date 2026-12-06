@@ -4,6 +4,8 @@
  * ==evidenziato==, #tag, a capo) e ritocchi del DOM dopo il rendering.
  */
 
+import { normalizeTreeViewFrontmatter, normalizeTreeViewIconLine } from './treeview-icons/resolve-icon';
+
 declare const renderMathInElement: any;
 
 /** Icone Material Symbols dei callout di Obsidian (i titoli sono nel TranslatorService) */
@@ -430,6 +432,22 @@ export function prepareMermaidBlocks(markdown: string): string {
           0,
           `${prefix}UpdateLayoutConfig($c4ShapeInRow="${C4_SHAPES_PER_ROW}", $c4BoundaryInRow="${C4_SHAPES_PER_ROW}")`
         );
+      } else if (/^treeView-beta\b/.test(header)) {
+        const original = lines.join('\n');
+        // Icone di pacchetti non registrati (logos:, devicon:…) -> equivalenti del sito
+        for (let j = i + 1; j < lines.length; j++) lines[j] = normalizeTreeViewIconLine(lines[j]);
+        // La radice "/" è implicita: una riga "/" la duplicherebbe con una cartella senza nome
+        const first = lines.findIndex((line, idx) => idx > i && strip(line) !== '' && !strip(line).startsWith('%%'));
+        const hasChildren = lines.slice(first + 1).some((line) => strip(line) !== '');
+        if (first > 0 && hasChildren && /^\/(?:[ \t]+icon\([^)]*\))?$/.test(strip(lines[first]))) lines.splice(first, 1);
+        // Configurazione nel frontmatter (defaultIconPack, filenameIcons, extensionIcons)
+        if (strip(lines[0]) === '---') {
+          const end = lines.findIndex((line, idx) => idx > 0 && strip(line) === '---');
+          const yaml = lines.slice(1, end).map((line) => line.slice(prefix.length));
+          const fixed = normalizeTreeViewFrontmatter(yaml).map((line) => prefix + line);
+          lines.splice(1, end - 1, ...fixed);
+        }
+        if (lines.join('\n') === original) return block;
       } else {
         return block;
       }
