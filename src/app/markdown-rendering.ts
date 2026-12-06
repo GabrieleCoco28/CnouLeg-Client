@@ -61,7 +61,7 @@ export function formatObsidianMarkdown(
 ): string {
   if (!content) return '';
 
-  const normalized = prepareMermaidBlocks(content.replace(/\r\n?/g, '\n'));
+  const normalized = prepareTableMath(prepareMermaidBlocks(content.replace(/\r\n?/g, '\n')));
 
   // Supporta anche i callout pieghevoli di Obsidian: [!NOTE]- e [!NOTE]+
   const calloutHeaderRegex =
@@ -86,6 +86,8 @@ export function formatObsidianMarkdown(
         textAfter
       ) => {
         if (codeBlock) return codeBlock;
+        // Formula in una cella di tabella: resta in linea, sennò la tabella si spezza
+        if (textBefore?.trimStart().startsWith('|')) return match;
 
         const cleanMath = mathBlock
           .split('\n')
@@ -158,8 +160,11 @@ export function formatObsidianMarkdown(
     // 4. Isola i blocchi $$...$$ fuori dalle citazioni mantenendo il LaTeX grezzo
     .replace(
       /(```[\s\S]*?```)|\$\$([\s\S]+?)\$\$/g,
-      (match, codeBlock, mathBlock) => {
+      (match, codeBlock, mathBlock, offset: number, text: string) => {
         if (codeBlock || /\n[ \t]*>/.test(mathBlock)) return match;
+        // Formula in una cella di tabella: resta in linea, sennò la tabella si spezza
+        const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
+        if (TABLE_ROW.test(text.slice(lineStart, offset))) return match;
         const cleanMath = mathBlock.trim();
         return `\n\n$$\n${cleanMath}\n$$\n\n`;
       }
@@ -238,6 +243,63 @@ export function formatObsidianMarkdown(
       return `${line}  `;
     })
     .join('\n');
+}
+
+/** Inizio di una riga di tabella, anche dentro una citazione o un callout */
+const TABLE_ROW = /^[ \t]*(?:>[ \t]*)*\|/;
+/** Formule $$...$$ e $...$ (non precedute da \) */
+const MATH_SPAN = /(?<!\\)\$\$[\s\S]+?(?<!\\)\$\$|(?<!\\)\$(?!\s)[^$\n]+?(?<!\s)\$/g;
+/** Righe oltre cui una formula di tabella rimasta aperta non viene più cercata */
+const TABLE_MATH_MAX_LINES = 30;
+
+/**
+ * Formule dentro le tabelle (es. quelle convertite da Word con pandoc):
+ * - una formula $$...$$ che va a capo (matrici, \begin{...}) spezzerebbe la riga
+ *   della tabella: le sue righe vengono riunite, i \\ di LaTeX restano validi;
+ * - un | nella formula (|A|, \left| ... \right|) verrebbe preso per un separatore
+ *   di colonna: diventa \vert (e \| diventa \Vert), che KaTeX disegna uguale.
+ */
+export function prepareTableMath(markdown: string): string {
+  const lines = markdown.split('\n');
+  const out: string[] = [];
+  let fence: string | null = null;
+  const unquote = (line: string) => line.replace(/^[ \t]*(?:>[ \t]*)*/, '');
+  const openDisplayMath = (line: string) => (line.match(/(?<!\\)\$\$/g)?.length ?? 0) % 2 === 1;
+
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+    const fenceMatch = unquote(line).match(/^(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      if (!fence) fence = fenceMatch[1];
+      else if (fenceMatch[1].startsWith(fence)) fence = null;
+      out.push(line);
+      continue;
+    }
+    if (fence || !TABLE_ROW.test(line)) {
+      out.push(line);
+      continue;
+    }
+
+    if (openDisplayMath(line)) {
+      let joined = line;
+      let end = i;
+      while (openDisplayMath(joined) && end + 1 < lines.length && end - i < TABLE_MATH_MAX_LINES) {
+        joined += ' ' + unquote(lines[++end]).trim();
+      }
+      // Riunisce solo se la formula si chiude davvero, sennò lascia il testo com'è
+      if (!openDisplayMath(joined)) {
+        line = joined;
+        i = end;
+      }
+    }
+
+    out.push(
+      line.replace(MATH_SPAN, (math) =>
+        math.replace(/\\\|/g, '\\Vert{}').replace(/(?<!\\)\|/g, '\\vert{}')
+      )
+    );
+  }
+  return out.join('\n');
 }
 
 /** Elementi per riga nei diagrammi C4, se l'autore non li indica (come Obsidian) */

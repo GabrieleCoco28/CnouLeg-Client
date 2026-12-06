@@ -273,4 +273,18 @@ export class CnouLegAPIService {
     images.forEach((image) => formData.append('images', image, image.name));
     return this.http.post<geminiResponse>(url, formData);
   }
+
+  /** Converte in Markdown un documento .docx, .odt, .rtf o .epub (campo "document", max 20 MB) */
+  convertDocument(document: File) {
+    const url = this.apiUrl + "/api/convert";
+    const formData = new FormData();
+    formData.append('document', document, document.name);
+    return this.http.post<ConvertResponse>(url, formData);
+  }
+}
+
+export interface ConvertResponse {
+  status: number;
+  response?: string;
+  error?: string;
 }
