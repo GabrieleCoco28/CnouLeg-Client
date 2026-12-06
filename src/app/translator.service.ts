@@ -361,6 +361,14 @@ export class TranslatorService {
       it: 'Informazioni personali',
       en: 'Personal information'
     },
+    profileSection: {
+      it: 'Profilo',
+      en: 'Profile',
+    },
+    educationSection: {
+      it: 'Istruzione',
+      en: 'Education',
+    },
     teaches: {
       it: 'Insegna',
       en: 'Teaches'

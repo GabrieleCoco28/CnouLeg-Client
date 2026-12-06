@@ -47,6 +47,10 @@ $mermaid-grid: var(--mm-grid);
     overflow-wrap: break-word;
     word-wrap: break-word;
     -webkit-font-smoothing: antialiased;
+    /* Il contenuto della nota (scritto da altri) resta nel suo riquadro: elementi
+       con classi del sito in position: fixed/absolute, transform o margini negativi
+       non possono coprire intestazione, pulsanti o dialoghi */
+    contain: layout paint;
 
     > :first-child {
         margin-top: 0 !important;

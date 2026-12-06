@@ -70,21 +70,6 @@
       <h1 class="profile-username">{{userInfo?.username}}</h1>
       }
 
-      @if (isEditMode) {
-      <div class="username-edit-field">
-        <div class="field-group">
-          <div class="field-header">
-            <span class="field-label">Username</span>
-            <span class="char-counter">{{charCounts.username}}/{{usernameRef.maxLength}}</span>
-          </div>
-
-          <mat-form-field appearance="fill" class="modern-field no-subscript">
-            <input matInput maxlength="30" placeholder="Username" [value]="$safeNavigationMigration(userInfo?.username)"
-              required #usernameRef (input)="updateCharCount('username', usernameRef.value)">
-          </mat-form-field>
-        </div>
-      </div>
-      }
     </div>
 
     <!-- Card Bio e Informazioni personali -->
@@ -96,19 +81,36 @@
       </div>
       }
 
+      <!-- Modifica, sezione 1: nome e bio -->
       @if (isEditMode) {
       <div class="info-section">
-        <div class="field-group">
-          <div class="field-header">
-            <span class="section-label no-margin">Bio</span>
-            <span class="char-counter">{{charCounts.bio}}/{{bioRef.maxLength}}</span>
+        <h2 class="section-label">{{translator.t('profileSection')}}</h2>
+
+        <div class="edit-fields-grid">
+          <div class="field-group span-2">
+            <div class="field-header">
+              <span class="field-label">Username</span>
+              <span class="char-counter">{{charCounts.username}}/{{usernameRef.maxLength}}</span>
+            </div>
+
+            <mat-form-field appearance="fill" class="modern-field no-subscript">
+              <input matInput maxlength="30" placeholder="Username" [value]="$safeNavigationMigration(userInfo?.username)"
+                required #usernameRef (input)="updateCharCount('username', usernameRef.value)">
+            </mat-form-field>
           </div>
 
-          <mat-form-field appearance="fill" class="modern-field no-subscript">
-            <textarea matInput rows="4" maxlength="500" style="resize: none;" placeholder="Bio"
-              [value]="$safeNavigationMigration(userInfo?.bio)"
-              oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"' #bioRef (input)="updateCharCount('bio', bioRef.value)"></textarea>
-          </mat-form-field>
+          <div class="field-group span-2">
+            <div class="field-header">
+              <span class="field-label">Bio</span>
+              <span class="char-counter">{{charCounts.bio}}/{{bioRef.maxLength}}</span>
+            </div>
+
+            <mat-form-field appearance="fill" class="modern-field no-subscript">
+              <textarea matInput rows="4" maxlength="500" style="resize: none;" placeholder="Bio"
+                [value]="$safeNavigationMigration(userInfo?.bio)"
+                oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"' #bioRef (input)="updateCharCount('bio', bioRef.value)"></textarea>
+            </mat-form-field>
+          </div>
         </div>
       </div>
       }
@@ -186,6 +188,31 @@
     @if (isEditMode) {
     <div class="field-group">
       <div class="field-header">
+        <span class="field-label">{{this.translator.t('gender')}}</span>
+      </div>
+
+      <mat-form-field appearance="fill" class="modern-field no-subscript">
+        <mat-select (valueChange)="setGender($event)" [value]="genderValue"
+          [placeholder]="this.translator.t('gender')">
+          <mat-option value="male">{{this.translator.t('male')}}</mat-option>
+          <mat-option value="female">{{this.translator.t('female')}}</mat-option>
+          <mat-option value="other">{{this.translator.t('genderNotSpecified')}}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    }
+  </div>
+</div>
+
+<!-- Modifica, sezione 3: ruolo, materia e scuola -->
+@if (isEditMode) {
+<div class="info-section with-divider">
+  <h2 class="section-label">{{translator.t('educationSection')}}</h2>
+
+  <div class="edit-fields-grid">
+    <div class="field-group span-2">
+      <div class="field-header">
         <span class="field-label">{{this.translator.t('role')}}</span>
       </div>
 
@@ -223,9 +250,9 @@
           [value]="$safeNavigationMigration(userInfo?.school)">
       </mat-form-field>
     </div>
-    }
   </div>
 </div>
+}
 </mat-card>
 
 <!-- Lista note pubblicate -->

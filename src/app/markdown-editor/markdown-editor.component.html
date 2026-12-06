@@ -331,7 +331,7 @@
             }
 
             <markdown #markdownContainer mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard
-              [disableSanitizer]="true" [clipboardButtonComponent]="copyComponent" (ready)="renderKatex()"
+              [clipboardButtonComponent]="copyComponent" (ready)="renderKatex()"
               [data]="formatMarkdown(markdownRef.value ? markdownRef.value : '')" class="md">
             </markdown>
           </div>

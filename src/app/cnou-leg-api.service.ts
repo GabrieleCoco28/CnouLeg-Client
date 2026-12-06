@@ -209,7 +209,7 @@ export class CnouLegAPIService {
     }
   }
 
-  public updateUser(imageData: Blob | null, username: string, bio: string, birthdate: string, role: string, school: string, subject: string, pic_deleted: boolean ) {
+  public updateUser(imageData: Blob | null, username: string, bio: string, birthdate: string, role: string, school: string, subject: string, gender: string, pic_deleted: boolean ) {
     const url = this.apiUrl + "/api/user";
     let formData = new FormData();
     if(imageData !== null) {
@@ -221,6 +221,8 @@ export class CnouLegAPIService {
     formData.append('role', role);
     formData.append('school', school);
     formData.append('subject', subject);
+    if(gender)
+      formData.append('gender', gender);
     if(pic_deleted)
       formData.append('pic_deleted', "true");
     return this.http.put(url, formData, { context: errorContext([], UPLOAD_TIMEOUT_MS) });
