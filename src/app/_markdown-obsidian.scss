@@ -336,7 +336,11 @@ $mermaid-grid: var(--mm-grid);
         display: block;
         width: max-content;
         max-width: 100%;
+        /* Solo in orizzontale: con overflow-y implicito (auto) le formule nelle
+           celle (frazioni, apici, pedici) che sporgono di qualche pixel
+           farebbero comparire anche una barra verticale */
         overflow-x: auto;
+        overflow-y: hidden;
         margin: 1rem 0;
         border: none;
         border-collapse: collapse;
