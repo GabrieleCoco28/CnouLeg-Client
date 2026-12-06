@@ -29,6 +29,11 @@
               "src/favicon.ico",
               "src/assets",
               {
+                "glob": "assetlinks.json",
+                "input": "src/.well-known",
+                "output": ".well-known"
+              },
+              {
                 "glob": "*.min.css",
                 "input": "node_modules/prismjs/themes",
                 "output": "assets/prism-themes"

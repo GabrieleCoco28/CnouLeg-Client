@@ -785,6 +785,10 @@ export class TranslatorService {
       it: 'Carica Markdown',
       en: 'Upload Markdown',
     },
+    importContent: {
+      it: 'Importa',
+      en: 'Import',
+    },
     uploadMarkdownHint: {
       it: 'Importa un file .md o .txt',
       en: 'Import a .md or .txt file',

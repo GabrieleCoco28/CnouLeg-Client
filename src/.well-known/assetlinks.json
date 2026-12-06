@@ -1,0 +1,14 @@
+[
+    {
+        "relation": [
+            "delegate_permission/common.handle_all_urls"
+        ],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "com.test.cnouleg",
+            "sha256_cert_fingerprints": [
+                "FA:F5:43:64:4C:70:C8:6F:2F:F6:1E:BD:65:70:0B:52:62:FE:5B:63:D2:5C:95:05:B8:AD:35:C9:56:78:D9:D6"
+            ]
+        }
+    }
+]

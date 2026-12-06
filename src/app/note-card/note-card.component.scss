@@ -159,7 +159,11 @@
 /* Voto discreto: stella piccola e numero attenuato */
 .note-rating {
     display: inline-flex;
-    align-items: center;
+    /* Stella e numero sulla stessa linea di base: vengono arrotondati ai pixel
+       insieme, quindi la loro distanza è identica in ogni card. Con
+       "align-items: center" ognuno veniva arrotondato per conto suo e il numero
+       finiva da 0 a 2px più in alto, a seconda della posizione della card. */
+    align-items: baseline;
     gap: 0.2rem;
     flex-shrink: 0;
     font-size: 0.82rem;
@@ -173,6 +177,11 @@
         height: 14px;
         line-height: 14px;
         color: #eab308;
+        /* Dalla linea di base comune la stella scende di 2px per stare al centro
+           delle cifre. Un valore intero: con i decimali l'arrotondamento torna a
+           variare da card a card */
+        position: relative;
+        top: 2px;
     }
 
     span {
@@ -181,6 +190,13 @@
 
     &.empty .star-icon {
         color: inherit;
+    }
+
+    /* Il trattino senza voti sta un po' sotto la metà delle cifre: 1px più su
+       è al centro della stella */
+    &.empty span {
+        position: relative;
+        top: -1px;
     }
 }
 

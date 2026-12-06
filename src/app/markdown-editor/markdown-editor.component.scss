@@ -70,6 +70,16 @@
     }
 }
 
+/* Pulsante "Importa" con menu: solo su mobile, al posto dei tre pulsanti */
+.header-import {
+    display: none !important;
+
+    .import-chevron {
+        margin: 0 -0.3rem 0 0.15rem;
+        opacity: 0.6;
+    }
+}
+
 /* ---------------------------------------------------------------------------
  * Sezioni (Dettagli, Contenuto, Allegati)
  * ------------------------------------------------------------------------- */
@@ -1090,38 +1100,31 @@ markdown::ng-deep {
         padding: 0 1rem 1rem;
     }
 
+    /* Titolo e pulsante "Importa" sulla stessa riga */
     .editor-page-header {
-        gap: 0.85rem;
+        flex-wrap: nowrap;
+        gap: 0.75rem;
         padding-bottom: 1.25rem;
     }
 
-    /* Tre riquadri uguali a tutta larghezza sotto il titolo: icona sopra, testo sotto */
-    .header-actions {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        width: 100%;
+    .editor-page-title {
+        min-width: 0;
+        font-size: 1.4rem;
     }
 
-    .header-btn {
-        flex-direction: column;
-        justify-content: center;
-        gap: 0.3rem;
-        min-width: 0;
-        height: auto !important;
-        min-height: 68px;
-        padding: 0.6rem 0.35rem !important;
-        border-radius: 14px !important;
-        font-size: 0.8rem;
-        line-height: 1.2;
-        white-space: normal;
-        text-align: center;
+    .header-actions {
+        display: none;
+    }
 
-        mat-icon {
-            margin: 0;
-            font-size: 22px;
-            width: 22px;
-            height: 22px;
-            line-height: 22px;
+    .header-import {
+        display: inline-flex !important;
+        flex-shrink: 0;
+        height: 36px !important;
+        padding: 0 0.85rem !important;
+        font-size: 0.85rem;
+
+        mat-icon:not(.import-chevron) {
+            margin-right: 0.35rem;
         }
     }
 
