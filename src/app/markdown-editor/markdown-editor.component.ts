@@ -21,6 +21,7 @@ import { MERMAID_TEMPLATE_GROUPS, MERMAID_TEMPLATES } from './mermaid-templates'
 import {
   CALLOUT_ICONS,
   createMarkdownFormatter,
+  observeAnchorLinks,
   renderMath,
 } from '../markdown-rendering';
 import {
@@ -265,6 +266,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   public parameters: any;
 
   private stopDiagramObserver?: () => void;
+  private stopAnchorLinks?: () => void;
   private stopThemeObserver?: () => void;
   private textareaResizeObserver?: ResizeObserver;
   /** Bozza ripristinata tornando indietro (vince sul contenuto caricato di una nota esistente) */
@@ -347,6 +349,11 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.stopDiagramObserver = observeMermaidDiagrams(this.elementRef.nativeElement);
+    // Link #titolo nell'anteprima: scorrono fin sotto la barra fissa dell'editor
+    this.stopAnchorLinks = observeAnchorLinks(
+      this.elementRef.nativeElement,
+      () => this.elementRef.nativeElement.querySelector<HTMLElement>('.markdown-card-header')?.offsetHeight ?? 0
+    );
     // Nuovo oggetto di opzioni = ngx-markdown ridisegna i diagrammi col tema giusto
     this.stopThemeObserver = observeMermaidTheme((theme) => {
       this.mermaidOptions = getObsidianMermaidOptions(theme);
@@ -383,6 +390,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopDiagramObserver?.();
+    this.stopAnchorLinks?.();
     this.stopThemeObserver?.();
     window.removeEventListener('pagehide', this.saveDraft);
     this.textareaResizeObserver?.disconnect();

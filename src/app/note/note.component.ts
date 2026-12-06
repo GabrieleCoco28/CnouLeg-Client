@@ -13,6 +13,7 @@ import { CopyButtonComponent } from '../copy-button/copy-button.component';
 import { observeMermaidDiagrams } from '../mermaid-pie-layout';
 import {
   createMarkdownFormatter,
+  observeAnchorLinks,
   renderMath,
 } from '../markdown-rendering';
 import {
@@ -69,6 +70,7 @@ export class NoteComponent implements OnInit, OnDestroy {
   public parameters: any;
 
   private stopDiagramObserver?: () => void;
+  private stopAnchorLinks?: () => void;
   private stopThemeObserver?: () => void;
   /** Il prossimo (ready) è un nuovo rendering dovuto al cambio di tema */
   private themeRerender = false;
@@ -186,6 +188,7 @@ export class NoteComponent implements OnInit, OnDestroy {
 
   ngAfterViewInit() {
     this.stopDiagramObserver = observeMermaidDiagrams(this.elementRef.nativeElement);
+    this.stopAnchorLinks = observeAnchorLinks(this.elementRef.nativeElement);
     // Nuovo oggetto di opzioni = ngx-markdown ridisegna i diagrammi col tema giusto
     this.stopThemeObserver = observeMermaidTheme((theme) => {
       this.themeRerender = true;
@@ -197,6 +200,7 @@ export class NoteComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopDiagramObserver?.();
+    this.stopAnchorLinks?.();
     this.stopThemeObserver?.();
   }
 

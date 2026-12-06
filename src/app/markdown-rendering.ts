@@ -169,6 +169,18 @@ export function formatObsidianMarkdown(
         return `\n\n$$\n${cleanMath}\n$$\n\n`;
       }
     )
+    // 4b. Link interni di Obsidian alla stessa nota: [[#Titolo]] e [[#Titolo|testo]]
+    //     diventano link Markdown a #Titolo (gestiti da observeAnchorLinks)
+    .replace(
+      /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|\$\$[\s\S]+?\$\$|(?<!\\)\$(?!\s)[^$\n]+?(?<!\s)\$)|\[\[#([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g,
+      (match, protectedBlock, target: string | undefined, alias: string | undefined) => {
+        if (protectedBlock || target === undefined) return match;
+        // Con [[#A#B]] Obsidian punta al titolo B dentro A: conta l'ultimo
+        const heading = target.split('#').pop()!.trim();
+        const text = (alias ?? heading).trim().replace(/[[\]]/g, '\\$&');
+        return `[${text}](#${encodeURIComponent(heading)})`;
+      }
+    )
     // 5. Converte ==testo== in <mark>testo</mark> ignorando codice e formule matematiche
     .replace(
       /(```[\s\S]*?```|`[^`\n]+`|\$\$[\s\S]+?\$\$|(?<!\\)\$(?!\s)[^$\n]+?(?<!\s)\$)|==([^\s=](?:[^=\n]*?[^\s=])?)==/g,
@@ -243,6 +255,87 @@ export function formatObsidianMarkdown(
       return `${line}  `;
     })
     .join('\n');
+}
+
+/**
+ * Link alla stessa nota ([testo](#titolo), [[#Titolo]]): con <base href="/">
+ * il browser li aprirebbe come "/#titolo", cioè la home. Qui il clic viene
+ * intercettato e la pagina scorre fino al punto indicato:
+ * - un elemento con quell'id (o name), es. <span id="nota1"></span>;
+ * - altrimenti il titolo il cui testo corrisponde, sia nello stile di GitHub
+ *   (#teorema-del-ritardo) sia in quello di Obsidian (#Teorema del ritardo).
+ * `stickyOffset` restituisce l'altezza da lasciare libera in alto (barre fisse).
+ * Restituisce una funzione di cleanup.
+ */
+export function observeAnchorLinks(
+  host: HTMLElement,
+  stickyOffset: () => number = () => 0
+): () => void {
+  const onClick = (event: MouseEvent) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+    const link = (event.target as Element | null)?.closest?.('a[href^="#"]');
+    const content = link?.closest('markdown');
+    if (!link || !content || !host.contains(content)) return;
+
+    // In ogni caso non si lascia andare il browser alla home
+    event.preventDefault();
+    const fragment = safeDecode(link.getAttribute('href')!.slice(1));
+    const target = findAnchorTarget(content, fragment);
+    if (!target) return;
+
+    target.style.scrollMarginTop = `${stickyOffset() + ANCHOR_SCROLL_GAP}px`;
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  };
+
+  host.addEventListener('click', onClick);
+  return () => host.removeEventListener('click', onClick);
+}
+
+/** Spazio sopra il punto raggiunto, oltre alle eventuali barre fisse */
+const ANCHOR_SCROLL_GAP = 12;
+
+function safeDecode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/** Forma confrontabile di un titolo: minuscolo, solo lettere/cifre, spazi e trattini come "-" */
+function anchorSlug(text: string): string {
+  return text
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .trim()
+    .replace(/[\s_-]+/g, '-');
+}
+
+function findAnchorTarget(content: Element, fragment: string): HTMLElement | null {
+  if (!fragment) return null;
+  const byId = content.querySelector<HTMLElement>(
+    `[id="${CSS.escape(fragment)}"], [name="${CSS.escape(fragment)}"]`
+  );
+  if (byId) return byId;
+
+  // [[#A#B]] o (#A#B): il titolo B dentro A
+  const wanted = anchorSlug(fragment.split('#').pop() ?? '');
+  if (!wanted) return null;
+  const headings = [...content.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')];
+  return headings.find((h) => anchorSlug(headingText(h)) === wanted) ?? null;
+}
+
+/** Testo del titolo senza le copie MathML di KaTeX (resta il sorgente LaTeX) */
+function headingText(heading: HTMLElement): string {
+  const clone = heading.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll('.katex').forEach((k) => {
+    k.replaceWith(k.querySelector('annotation')?.textContent ?? '');
+  });
+  return clone.textContent ?? '';
 }
 
 /** Inizio di una riga di tabella, anche dentro una citazione o un callout */
