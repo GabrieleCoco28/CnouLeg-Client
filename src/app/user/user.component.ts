@@ -36,6 +36,7 @@ export class UserComponent {
   @ViewChild('themeIcon', { read: ElementRef })
   themeIcon!: ElementRef<HTMLElement>;
   public roleValue = '';
+  public genderValue = '';
 
   public parameters: any;
   public userInfo?: User;
@@ -95,6 +96,7 @@ export class UserComponent {
                 this.userInfo.profile_pic_url;
 
             this.roleValue = this.userInfo.role;
+            this.genderValue = this.userInfo.gender ?? '';
             this.lastSavedAvatarUrl = this.currentAvatarUrl;
 
             cnoulegAPIService.getArticlesByUserId(this.userInfo?._id as string).subscribe((response) => {
@@ -133,6 +135,9 @@ export class UserComponent {
     if (this.isCurrentUser) {
       this.isEditMode = !this.isEditMode;
       if (this.isEditMode) {
+        // Ripartono dai valori salvati: le scelte di una modifica annullata non restano
+        this.roleValue = this.userInfo?.role ?? '';
+        this.genderValue = this.userInfo?.gender ?? '';
         this.charCounts = {
           username: this.userInfo?.username?.trim().length ?? 0,
           bio: this.userInfo?.bio?.trim().length ?? 0,
@@ -149,6 +154,10 @@ export class UserComponent {
 
   setRole(role: string) {
     this.roleValue = role;
+  }
+
+  setGender(gender: string) {
+    this.genderValue = gender;
   }
 
   fileChangeEvent(event: any): void {
@@ -219,6 +228,7 @@ export class UserComponent {
     this.userInfo!.school = this.schoolRef.nativeElement.value.trim();
     this.userInfo!.role =
       this.roleValue.trim().length <= 0 ? this.userInfo!.role : this.roleValue;
+    this.userInfo!.gender = this.genderValue || this.userInfo!.gender;
     this.lastSavedAvatarUrl = this.currentAvatarUrl;
     this.cnoulegAPIService
       .updateUser(
@@ -232,6 +242,7 @@ export class UserComponent {
         this.userInfo!.role,
         this.userInfo!.school,
         this.userInfo!.subject,
+        this.userInfo!.gender,
         this.currentAvatarUrl === this.defaultAvatarUrl
       )
       .subscribe({
@@ -239,6 +250,7 @@ export class UserComponent {
         error: (err) => {
           this.userInfo = previousInfo;
           this.roleValue = previousInfo.role;
+          this.genderValue = previousInfo.gender;
           this.currentAvatarUrl = previousAvatarUrl;
           this.lastSavedAvatarUrl = previousAvatarUrl;
           if (isAuthError(err)) this.dialog.open(AccessDialogComponent);

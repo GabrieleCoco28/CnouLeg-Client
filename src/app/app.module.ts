@@ -7,7 +7,10 @@ import {
     MarkdownComponent,
     MarkdownPipe,
     KATEX_OPTIONS,
+    MARKED_OPTIONS,
+    SANITIZE,
 } from 'ngx-markdown';
+import { createMarkdownRenderer, sanitizeMarkdownHtml } from './markdown-sanitizer';
 import { ImageCropperComponent } from 'ngx-image-cropper';
 
 import { AppRoutingModule } from './app-routing.module';
@@ -153,6 +156,13 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
             provideHttpClient(withInterceptorsFromDi()),
             provideMarkdown({
                 loader: HttpClient,
+                // Sorgente dei diagrammi Mermaid inserito come testo, non come HTML
+                markedOptions: {
+                    provide: MARKED_OPTIONS,
+                    useFactory: () => ({ renderer: createMarkdownRenderer() }),
+                },
+                // HTML delle note ripulito da script e simili prima di entrare nella pagina
+                sanitize: { provide: SANITIZE, useValue: sanitizeMarkdownHtml },
                 katexOptions: {
                     provide: KATEX_OPTIONS,
                     useValue: {
