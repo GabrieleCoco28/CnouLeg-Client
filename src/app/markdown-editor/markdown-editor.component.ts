@@ -81,6 +81,25 @@ interface EditorSnapshot {
   end: number;
 }
 
+/** Un livello di rientro (Tab, Maiusc+Tab, Backspace a inizio riga) */
+const INDENT_UNIT = '  ';
+
+/**
+ * Il punto `lineStart` è dentro un blocco ``` o ~~~ (anche citato con >)? Un blocco
+ * si chiude con lo stesso carattere, ripetuto almeno altrettante volte
+ */
+function isInsideCodeFence(value: string, lineStart: number): boolean {
+  let open: string | null = null;
+  for (const raw of value.substring(0, lineStart).split('\n')) {
+    const line = raw.replace(/^[ \t]*(?:>[ \t]?)*[ \t]*/, '');
+    const fence = line.match(/^(`{3,}|~{3,})(.*)$/);
+    if (!fence) continue;
+    if (!open) open = fence[1];
+    else if (fence[1][0] === open[0] && fence[1].length >= open.length && !fence[2].trim()) open = null;
+  }
+  return open !== null;
+}
+
 @Component({
   selector: 'app-markdown-editor',
   templateUrl: './markdown-editor.component.html',
@@ -657,6 +676,9 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     }
 
     textarea.value = newValue;
+    // Subito, non solo nel setTimeout: assegnare value porta il cursore in fondo e
+    // un tasto premuto prima del timeout (es. Invio tenuto premuto) finirebbe lì
+    if (document.activeElement === textarea) textarea.setSelectionRange(selectionStart, selectionEnd);
     this.markdownControl.setValue(newValue);
     this.checkMinMarkdownChars();
 
@@ -685,6 +707,8 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   onMarkdownKeydown(event: KeyboardEvent) {
+    // Composizione in corso (tastiere asiatiche, suggerimenti su Android): i tasti sono suoi
+    if (event.isComposing || event.keyCode === 229) return;
     const mod = event.ctrlKey || event.metaKey;
 
     if (mod && !event.altKey) {
@@ -708,13 +732,23 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    if (event.key === 'Tab') {
+    if (event.key === 'Tab' && !event.altKey) {
       event.preventDefault();
-      const textarea = this.markdownRef.nativeElement;
+      this.indentSelection(event.shiftKey);
+      return;
+    }
+
+    // Backspace negli spazi a inizio riga: toglie un livello di rientro, non uno spazio
+    if (event.key === 'Backspace' && !event.shiftKey && !event.altKey) {
+      const value = this.markdownRef.nativeElement.value;
       const { start, end } = this.getSelectionRange();
-      const val = textarea.value;
-      const newVal = val.substring(0, start) + '  ' + val.substring(end);
-      this.applyTextareaUpdate(newVal, start + 2, start + 2);
+      if (start !== end) return;
+      const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+      const before = value.substring(lineStart, start);
+      if (before.length < INDENT_UNIT.length || !/^ +$/.test(before)) return;
+      event.preventDefault();
+      const remove = before.length % INDENT_UNIT.length || INDENT_UNIT.length;
+      this.applyTextareaUpdate(value.substring(0, start - remove) + value.substring(start), start - remove, start - remove);
       return;
     }
 
@@ -744,11 +778,13 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
         ? rawQuotePrefix.replace(/\s*$/, ' ')
         : '';
       const contentInLine = quoteMatch ? quoteMatch[2] : beforeCursorInLine;
+      // Nei blocchi ``` (codice, Mermaid) niente elenchi automatici: solo il rientro
+      const inCode = isInsideCodeFence(value, lineStart);
 
       // 1. Task list (- [ ] voce, anche dentro >)
-      const taskMatch = contentInLine.match(
-        /^([ \t]*)([-*+])\s+\[[ xX]\]\s+(.*)$/
-      );
+      const taskMatch = inCode
+        ? null
+        : contentInLine.match(/^([ \t]*)([-*+])\s+\[[ xX]\]\s+(.*)$/);
       if (taskMatch) {
         event.preventDefault();
         const [, indent, bullet, contentBefore] = taskMatch;
@@ -771,7 +807,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
       }
 
       // 2. Elenco puntato (- voce / * voce / + voce, anche dentro >)
-      const bulletMatch = contentInLine.match(/^([ \t]*)([-*+])\s+(.*)$/);
+      const bulletMatch = inCode ? null : contentInLine.match(/^([ \t]*)([-*+])\s+(.*)$/);
       if (bulletMatch) {
         event.preventDefault();
         const [, indent, bullet, contentBefore] = bulletMatch;
@@ -794,7 +830,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
       }
 
       // 3. Elenco numerato (1. voce / 1) voce, anche dentro >)
-      const orderedMatch = contentInLine.match(/^([ \t]*)(\d+)([.)])\s+(.*)$/);
+      const orderedMatch = inCode ? null : contentInLine.match(/^([ \t]*)(\d+)([.)])\s+(.*)$/);
       if (orderedMatch) {
         event.preventDefault();
         const [, indent, numStr, punct, contentBefore] = orderedMatch;
@@ -824,10 +860,11 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
         return;
       }
 
-      // 4. Citazione / Callout (> testo)
+      // 4. Citazione / Callout (> testo), con il rientro del testo dopo ">"
       if (quoteMatch) {
         event.preventDefault();
-        if (!contentInLine.trim() && !afterCursorInLine.trim()) {
+        // Riga vuota: si esce dalla citazione, tranne dentro un blocco di codice citato
+        if (!inCode && !contentInLine.trim() && !afterCursorInLine.trim()) {
           const leadingIndent = rawQuotePrefix.match(/^[ \t]*/)?.[0] ?? '';
           const newValue =
             value.substring(0, lineStart) +
@@ -836,14 +873,83 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
           const cursor = lineStart + leadingIndent.length;
           this.applyTextareaUpdate(newValue, cursor, cursor);
         } else {
-          const insertion = `\n${quotePrefix}`;
+          const contentIndent = (rawQuotePrefix.match(/>([ \t]*)$/)?.[1] ?? '').slice(1);
+          const insertion = `\n${quotePrefix}${contentIndent}`;
           const newValue =
             value.substring(0, start) + insertion + value.substring(start);
           const cursor = start + insertion.length;
           this.applyTextareaUpdate(newValue, cursor, cursor);
         }
+        return;
+      }
+
+      // 5. Rientro mantenuto (codice, Mermaid, testo rientrato)
+      const indent = beforeCursorInLine.match(/^[ \t]*/)?.[0] ?? '';
+      if (!indent) return;
+      event.preventDefault();
+      if (!beforeCursorInLine.trim() && !afterCursorInLine.trim()) {
+        // Riga di soli spazi: resta vuota, il rientro passa alla riga nuova
+        const newValue = value.substring(0, lineStart) + '\n' + indent + value.substring(lineEnd);
+        const cursor = lineStart + 1 + indent.length;
+        this.applyTextareaUpdate(newValue, cursor, cursor);
+      } else {
+        const insertion = '\n' + indent;
+        const cursor = start + insertion.length;
+        this.applyTextareaUpdate(value.substring(0, start) + insertion + value.substring(start), cursor, cursor);
       }
     }
+  }
+
+  /**
+   * Tab: rientro al cursore, o di tutte le righe se la selezione ne prende più
+   * d'una. Maiusc+Tab toglie un livello di rientro alle righe selezionate.
+   */
+  private indentSelection(outdent: boolean): void {
+    const value = this.markdownRef.nativeElement.value;
+    const { start, end } = this.getSelectionRange();
+    const multiLine = value.substring(start, end).includes('\n');
+    if (!outdent && !multiLine) {
+      const cursor = start + INDENT_UNIT.length;
+      this.applyTextareaUpdate(value.substring(0, start) + INDENT_UNIT + value.substring(end), cursor, cursor);
+      return;
+    }
+
+    const blockStart = value.lastIndexOf('\n', start - 1) + 1;
+    // Selezione che finisce a inizio riga: quella riga non è selezionata
+    const lastSelected = end > start && value[end - 1] === '\n' ? end - 1 : end;
+    const nextNewline = value.indexOf('\n', lastSelected);
+    const blockEnd = nextNewline === -1 ? value.length : nextNewline;
+
+    const edits: { at: number; removed: number; inserted: number }[] = [];
+    let at = blockStart;
+    const lines = value.substring(blockStart, blockEnd).split('\n').map((line) => {
+      let result = line;
+      if (outdent) {
+        const removed = line.startsWith('\t') ? 1 : (line.match(/^ +/)?.[0].length ?? 0);
+        const count = Math.min(removed, line.startsWith('\t') ? 1 : INDENT_UNIT.length);
+        if (count) {
+          result = line.substring(count);
+          edits.push({ at, removed: count, inserted: 0 });
+        }
+      } else if (line.trim()) {
+        // Le righe vuote restano senza spazi
+        result = INDENT_UNIT + line;
+        edits.push({ at, removed: 0, inserted: INDENT_UNIT.length });
+      }
+      at += line.length + 1;
+      return result;
+    });
+    if (!edits.length) return;
+
+    // Posizioni del cursore e della selezione dopo le modifiche
+    const map = (position: number) =>
+      edits.reduce(
+        (shift, edit) =>
+          position > edit.at ? shift + edit.inserted - Math.min(edit.removed, position - edit.at) : shift,
+        position
+      );
+    const newValue = value.substring(0, blockStart) + lines.join('\n') + value.substring(blockEnd);
+    this.applyTextareaUpdate(newValue, map(start), map(end));
   }
 
   private renumberFollowingOrderedItems(
