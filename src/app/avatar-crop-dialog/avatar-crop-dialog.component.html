@@ -1,0 +1,33 @@
+<div class="avatar-crop-shell">
+  <mat-toolbar class="cropper-toolbar">
+    <button mat-icon-button type="button" (click)="cancel()" [attr.aria-label]="translator.t('back')">
+      <mat-icon class="material-symbols-rounded">arrow_back</mat-icon>
+    </button>
+    <span class="spacer"></span>
+    <button mat-icon-button type="button" (click)="rotate(-1)" [attr.aria-label]="translator.t('rotateLeft')">
+      <mat-icon class="material-symbols-rounded">rotate_left</mat-icon>
+    </button>
+    <button mat-icon-button type="button" (click)="rotate(1)" [attr.aria-label]="translator.t('rotateRight')">
+      <mat-icon class="material-symbols-rounded">rotate_right</mat-icon>
+    </button>
+    <button mat-flat-button color="primary" type="button" class="cropper-save-btn" [disabled]="!ready"
+      (click)="confirm()">
+      {{translator.t('load')}}
+    </button>
+  </mat-toolbar>
+
+  <div class="cropper-stage">
+    @if (!ready) {
+    <mat-spinner diameter="36" strokeWidth="3" class="cropper-spinner"></mat-spinner>
+    }
+    @if (imageFile) {
+    <image-cropper [imageFile]="imageFile" [maintainAspectRatio]="true" [containWithinAspectRatio]="true" [aspectRatio]="1"
+      [cropperMinWidth]="128" [resizeToWidth]="256" [resizeToHeight]="256" [onlyScaleDown]="false"
+      [roundCropper]="true" [canvasRotation]="canvasRotation" [(transform)]="transform" alignImage="center"
+      [imageAltText]="translator.t('profilePicture')" output="blob" format="jpeg" backgroundColor="#1a1b1f"
+      (imageCropped)="onCropped($event)" (cropperReady)="onReady()" (loadImageFailed)="onLoadFailed()"
+      class="avatar-cropper">
+    </image-cropper>
+    }
+  </div>
+</div>

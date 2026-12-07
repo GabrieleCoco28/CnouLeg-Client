@@ -1,0 +1,108 @@
+/* Ritaglio dell'immagine del profilo a pagina intera: sopra la pagina, con lo sfondo dell'app */
+
+:host {
+    display: block;
+    height: 100%;
+}
+
+::ng-deep .avatar-crop-panel {
+    .mat-mdc-dialog-surface {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: var(--app-bg) !important;
+    }
+}
+
+.avatar-crop-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+/* Come la barra della pagina del profilo */
+.cropper-toolbar {
+    flex-shrink: 0;
+    padding: 0 24px !important;
+    box-sizing: border-box;
+    background: transparent !important;
+    color: inherit !important;
+    --mat-toolbar-container-background-color: transparent;
+    --mat-toolbar-container-text-color: inherit;
+
+    mat-icon.material-symbols-rounded {
+        font-size: 22px;
+        width: 22px;
+        height: 22px;
+        line-height: 22px;
+        font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 24;
+        opacity: 0.85;
+        transition: opacity 0.15s ease;
+    }
+
+    button:hover mat-icon.material-symbols-rounded {
+        opacity: 1;
+    }
+
+    .cropper-save-btn {
+        margin-left: 0.5rem;
+        border-radius: 9999px !important;
+    }
+}
+
+.spacer {
+    flex: 1 1 auto;
+}
+
+/* L'immagine resta tutta visibile sotto la barra, centrata */
+.cropper-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px 24px;
+    box-sizing: border-box;
+}
+
+.avatar-cropper {
+    /* Altezza esplicita (pagina meno barra e margini): con un valore in % il
+       cropper misurerebbe l'immagine prima che il layout la ridimensioni */
+    max-height: calc(100dvh - 64px - 32px);
+    /* Spazio perché le maniglie ai bordi non vengano tagliate */
+    padding: 12px !important;
+    box-sizing: border-box;
+    --cropper-resize-square-bg: #fff;
+    --cropper-resize-square-border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+/* Oscura ciò che resta fuori dal cerchio: la libreria lo disegna con un outline,
+   che styles.scss azzera su tutti gli elementi (come nel dialog di scansione) */
+.cropper-stage .avatar-cropper ::ng-deep .ngx-ic-cropper {
+    outline: rgba(0, 0, 0, 0.6) solid 100vmax !important;
+    color: #fff;
+}
+
+/* Maniglie tonde e più grandi, comode col dito (riquadro sempre di 24px) */
+.cropper-stage .avatar-cropper ::ng-deep .ngx-ic-cropper .ngx-ic-resize {
+    padding: 5px !important;
+    line-height: 0 !important;
+    opacity: 1 !important;
+
+    .ngx-ic-square {
+        display: block !important;
+        width: 12px !important;
+        height: 12px !important;
+        border-radius: 50%;
+    }
+}
+
+.cropper-spinner {
+    position: absolute;
+}
+
+@media (max-width: 600px) {
+    .cropper-toolbar {
+        padding: 0 8px !important;
+    }
+}

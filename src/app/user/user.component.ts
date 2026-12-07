@@ -4,19 +4,13 @@ import { NavigationHistoryService } from '../navigation-history.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CnouLegAPIService, Note, User } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
-import {
-  Dimensions,
-  ImageCroppedEvent,
-  ImageTransform,
-} from 'ngx-image-cropper';
-import { DomSanitizer } from '@angular/platform-browser';
 import { FormControl, Validators } from '@angular/forms';
-import { NgxSpinnerService } from 'ngx-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipboard/snack-bar-copied-to-clipboard.component';
 import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
 import { isAuthError } from '../api-error.interceptor';
+import { DEFAULT_AVATAR_URL } from '../avatar-picker/avatar-picker.component';
 
 @Component({
     selector: 'app-user',
@@ -44,25 +38,13 @@ export class UserComponent {
   public isEditMode = false;
   // Contatori caratteri del form di modifica: letti dal template, aggiornati su (input)
   public charCounts = { username: 0, bio: 0, subject: 0, school: 0 };
-  public currentAvatarUrl = '../../assets/default.svg';
-  public lastSavedAvatarUrl = '../../assets/default.svg';
-  public defaultAvatarUrl = '../../assets/default.svg';
-
-  // Cropper params
-  imageChangedEvent: any = '';
-  croppedImage: any = '';
-  croppedImageBlob: Blob = new Blob();
-  canvasRotation = 0;
-  rotation?: number;
-  aspectRatio = 1 / 1;
-  showCropper = false;
-  transform: ImageTransform = {
-    translateUnit: 'px',
-  };
-  imageURL?: string;
-  loading = false;
-  allowMoveImage = false;
-  croppedSaved = false;
+  public readonly defaultAvatarUrl = DEFAULT_AVATAR_URL;
+  public currentAvatarUrl = DEFAULT_AVATAR_URL;
+  public lastSavedAvatarUrl = DEFAULT_AVATAR_URL;
+  /** Immagine ritagliata non ancora salvata (si invia con "Salva") */
+  private pendingAvatar: Blob | null = null;
+  /** URL blob: dell'immagine ritagliata, da liberare quando non serve più */
+  private pendingAvatarUrl: string | null = null;
 
   public noteInfo: Note[] = [{} as Note];
   
@@ -72,8 +54,6 @@ export class UserComponent {
     private el: ElementRef,
     private router: Router,
     public translator: TranslatorService,
-    private sanitizer: DomSanitizer,
-    public spinner: NgxSpinnerService,
     private snackBar: MatSnackBar
   ) {
     setTimeout(() => {
@@ -160,58 +140,23 @@ export class UserComponent {
     this.genderValue = gender;
   }
 
-  fileChangeEvent(event: any): void {
-    this.loading = true;
-    this.spinner.show();
-    this.imageChangedEvent = event;
+  onAvatarCropped(blob: Blob) {
+    this.setPendingAvatar(blob);
+    this.currentAvatarUrl = this.pendingAvatarUrl!;
   }
 
-  imageCropped(event: ImageCroppedEvent) {
-    this.croppedImage = this.sanitizer.bypassSecurityTrustUrl(
-      event.objectUrl || event.base64 || ''
-    );
-    this.croppedImageBlob = event.blob as Blob;
+  removeAvatar() {
+    this.setPendingAvatar(null);
+    this.currentAvatarUrl = this.defaultAvatarUrl;
   }
 
-  imageLoaded() {
-    this.showCropper = true;
-    this.croppedSaved = false;
-    this.spinner.hide();
-  }
-
-  cropperReady(sourceImageDimensions: Dimensions) {
-    this.loading = false;
-  }
-
-  loadImageFailed() {
-    this.spinner.hide();
-  }
-
-  rotateLeft() {
-    this.loading = true;
-    setTimeout(() => {
-      this.canvasRotation--;
-    });
-  }
-
-  rotateRight() {
-    this.loading = true;
-    setTimeout(() => {
-      this.canvasRotation++;
-    });
-  }
-
-  updateRotation() {
-    this.transform = {
-      ...this.transform,
-      rotate: this.rotation,
-    };
-  }
-
-  uploadImage() {
-    this.croppedSaved = true;
-    this.currentAvatarUrl = this.croppedImage;
-    this.showCropper = !this.showCropper;
+  private setPendingAvatar(blob: Blob | null) {
+    // L'URL già salvato resta in uso (anteprime delle note): si libera solo il precedente non salvato
+    if (this.pendingAvatarUrl && this.pendingAvatarUrl !== this.lastSavedAvatarUrl) {
+      URL.revokeObjectURL(this.pendingAvatarUrl);
+    }
+    this.pendingAvatar = blob;
+    this.pendingAvatarUrl = blob ? URL.createObjectURL(blob) : null;
   }
 
   applyChanges() {
@@ -232,10 +177,7 @@ export class UserComponent {
     this.lastSavedAvatarUrl = this.currentAvatarUrl;
     this.cnoulegAPIService
       .updateUser(
-        this.lastSavedAvatarUrl !== this.defaultAvatarUrl &&
-          this.croppedImage
-          ? this.croppedImageBlob
-          : null,
+        this.currentAvatarUrl !== this.defaultAvatarUrl ? this.pendingAvatar : null,
         this.userInfo!.username,
         this.userInfo!.bio,
         this.userInfo!.birthdate,
@@ -256,12 +198,14 @@ export class UserComponent {
           if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
         },
       });
+    // Inviata: alla prossima modifica si ricarica solo se ne viene scelta un'altra
+    this.pendingAvatar = null;
     this.toggleEdit();
   }
 
   revertChanges() {
+    this.setPendingAvatar(null);
     this.currentAvatarUrl = this.lastSavedAvatarUrl;
-    this.croppedSaved = false;
     this.toggleEdit();
   }
 

@@ -5,7 +5,8 @@
         <h1 class="page-title">{{translator.t('register')}}</h1>
 
         <div class="auth-card register-card">
-            <mat-stepper [linear]="true" [orientation]="(stepperOrientation | async)!" #stepper>
+            <mat-stepper [linear]="true" [orientation]="(stepperOrientation | async)!" labelPosition="bottom"
+                #stepper>
                 <ng-template matStepperIcon="edit">
                     <mat-icon class="material-symbols-rounded">done</mat-icon>
                 </ng-template>
@@ -165,8 +166,22 @@
 
                 <!-- Step 4: Profilo opzionale -->
                 <mat-step optional>
-                    <ng-template matStepLabel>{{translator.t('roleSchoolSubjectBio')}}</ng-template>
+                    <ng-template matStepLabel>{{translator.t('profileStep')}}</ng-template>
                     <form class="auth-form step-form">
+                        <!-- Immagine del profilo, come nella modifica del profilo: si carica dopo la registrazione -->
+                        <div class="avatar-section">
+                            <app-avatar-picker [src]="avatarUrl ?? defaultAvatarUrl" [canDelete]="!!avatarUrl"
+                                (cropped)="setAvatar($event)" (deleted)="setAvatar(null)"
+                                (invalid)="avatarMessage = translator.t('scanNotAnImage')"></app-avatar-picker>
+                            <span class="avatar-hint">{{translator.t('profilePictureHint')}}</span>
+                            @if (avatarMessage) {
+                            <span class="avatar-message">
+                                <mat-icon class="material-symbols-rounded">error</mat-icon>
+                                {{avatarMessage}}
+                            </span>
+                            }
+                        </div>
+
                         <div class="field-group">
                             <div class="field-header">
                                 <span class="field-label">{{translator.t('role')}}</span>
@@ -219,8 +234,13 @@
                             <button mat-stroked-button type="button" class="submit-btn back-btn" matStepperPrevious>
                                 {{translator.t('back')}}
                             </button>
-                            <button mat-flat-button color="primary" class="submit-btn" (click)="sendRegistrationData()">
+                            <button mat-flat-button color="primary" class="submit-btn" [disabled]="registering"
+                                (click)="sendRegistrationData()">
+                                @if (registering) {
+                                <mat-spinner diameter="18" strokeWidth="2.5" class="btn-spinner"></mat-spinner>
+                                } @else {
                                 {{translator.t('register')}}
+                                }
                             </button>
                         </div>
                     </form>

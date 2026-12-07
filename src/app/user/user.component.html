@@ -1,6 +1,3 @@
-<ngx-spinner bdColor="rgba(0, 0, 0, 0.2)" size="large" color="#fff" type="ball-atom" [fullScreen]="true"></ngx-spinner>
-
-@if (!showCropper) {
 <mat-toolbar color="primary" class="profile-toolbar">
   <button mat-icon-button class="back-button" (click)="back()">
     <mat-icon class="material-symbols-rounded">arrow_back</mat-icon>
@@ -33,38 +30,15 @@
     <mat-icon class="material-symbols-rounded" #themeIcon>{{getTheme()}}</mat-icon>
   </button>
 </mat-toolbar>
-}
 
-<div class="profile-root" [hidden]="showCropper">
+<div class="profile-root">
   <div class="profile-container">
 
     <!-- Header profilo: avatar e username -->
     <div id="header" class="profile-header">
-      <div class="avatar-wrapper" [class.is-editing]="isEditMode">
-        <img [src]="(croppedImage && croppedSaved) ? croppedImage : currentAvatarUrl" [alt]="translator.t('profilePicture')" id="avatar" #avatar
-          onerror="this.onerror=null;this.src='../../assets/default.svg'">
-
-        @if (isEditMode) {
-        <button type="button" class="avatar-edit-overlay" [matMenuTriggerFor]="avatarMenu"
-          [attr.aria-label]="translator.t('loadImage')">
-          <mat-icon class="material-symbols-rounded">photo_camera</mat-icon>
-        </button>
-        }
-
-        <mat-menu #avatarMenu>
-          <button mat-menu-item (click)="avatarInput.click()">
-            <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
-            <span>{{translator.t('loadImage')}}</span>
-          </button>
-          <button mat-menu-item (click)="currentAvatarUrl = defaultAvatarUrl">
-            <mat-icon class="material-symbols-rounded">delete</mat-icon>
-            <span>{{translator.t('deleteImage')}}</span>
-          </button>
-        </mat-menu>
-
-        <input type="file" style="display: none;" accept="image/*" (click)="avatarInput.value = ''"
-          (change)="fileChangeEvent($event)" #avatarInput>
-      </div>
+      <app-avatar-picker class="profile-avatar" [src]="currentAvatarUrl" [editable]="isEditMode"
+        [canDelete]="currentAvatarUrl !== defaultAvatarUrl" (cropped)="onAvatarCropped($event)"
+        (deleted)="removeAvatar()"></app-avatar-picker>
 
       @if (!isEditMode) {
       <h1 class="profile-username">{{userInfo?.username}}</h1>
@@ -265,7 +239,7 @@
   <div class="results-list">
     @for (note of noteInfo; track note._id || $index) {
     <app-note-card [note]="note" [authorName]="userInfo?.username" [linkAuthor]="false"
-      [avatarUrl]="(croppedImage && croppedSaved) ? croppedImage : currentAvatarUrl">
+      [avatarUrl]="currentAvatarUrl">
       @if (isCurrentUser) {
       <ng-container ngProjectAs="[cardActions]">
       <button mat-icon-button type="button" class="note-menu-btn" [matMenuTriggerFor]="noteMenu"
@@ -291,32 +265,4 @@
 </div>
 
 </div>
-</div>
-
-<!-- Cropper immagine profilo (visibile solo durante il ritaglio in modifica profilo) -->
-<div class="cropper-container" [hidden]="!showCropper">
-  <mat-toolbar color="primary" class="cropper-toolbar">
-    <button mat-icon-button class="back-button" (click)="showCropper = !showCropper" style="z-index: 10;">
-      <mat-icon class="material-symbols-rounded">arrow_back</mat-icon>
-    </button>
-    <span class="spacer"></span>
-    <button mat-icon-button (click)="rotateLeft()" style="z-index: 10;">
-      <mat-icon class="material-symbols-rounded">rotate_left</mat-icon>
-    </button>
-    <button mat-icon-button (click)="rotateRight()" style="z-index: 10;">
-      <mat-icon class="material-symbols-rounded">rotate_right</mat-icon>
-    </button>
-    <button mat-flat-button color="primary" class="cropper-save-btn" style="z-index: 10;" (click)="uploadImage()">
-      {{translator.t('load')}}
-    </button>
-  </mat-toolbar>
-
-  <image-cropper [imageChangedEvent]="imageChangedEvent" [imageURL]="imageURL" [maintainAspectRatio]="true"
-    [containWithinAspectRatio]="true" [aspectRatio]="aspectRatio" [cropperMinWidth]="128" [resizeToWidth]="256"
-    [resizeToHeight]="256" [onlyScaleDown]="false" [roundCropper]="true" [canvasRotation]="canvasRotation"
-    [(transform)]="transform" [alignImage]="'center'" [imageAltText]="translator.t('profilePicture')" output="blob" format="jpeg"
-    backgroundColor="#1a1b1f" (imageCropped)="imageCropped($event)" (imageLoaded)="imageLoaded()"
-    (cropperReady)="cropperReady($event)" (loadImageFailed)="loadImageFailed()"
-    style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 0 !important; z-index: 1;">
-  </image-cropper>
 </div>

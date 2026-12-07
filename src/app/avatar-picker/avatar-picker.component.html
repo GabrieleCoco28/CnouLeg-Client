@@ -1,0 +1,34 @@
+<div class="avatar-wrapper" [class.is-editing]="editable">
+  <img [src]="src" [alt]="translator.t('profilePicture')" class="avatar-img" (error)="onImageError($event)">
+
+  @if (editable) {
+  <button type="button" class="avatar-edit-overlay" [matMenuTriggerFor]="avatarMenu"
+    [attr.aria-label]="translator.t('loadImage')">
+    <mat-icon class="material-symbols-rounded">photo_camera</mat-icon>
+  </button>
+  }
+</div>
+
+<mat-menu #avatarMenu>
+  @if (showCamera) {
+  <button mat-menu-item (click)="cameraInput.click()">
+    <mat-icon class="material-symbols-rounded">photo_camera</mat-icon>
+    <span>{{translator.t('takePhoto')}}</span>
+  </button>
+  }
+  <button mat-menu-item (click)="fileInput.click()">
+    <mat-icon class="material-symbols-rounded">upload_file</mat-icon>
+    <span>{{translator.t('loadImage')}}</span>
+  </button>
+  @if (canDelete) {
+  <button mat-menu-item (click)="deleted.emit()">
+    <mat-icon class="material-symbols-rounded">delete</mat-icon>
+    <span>{{translator.t('deleteImage')}}</span>
+  </button>
+  }
+</mat-menu>
+
+<input type="file" hidden accept="image/*" (click)="fileInput.value = ''" (change)="onFilePicked($event)" #fileInput>
+<!-- Fotocamera frontale: è una foto per il profilo -->
+<input type="file" hidden accept="image/*" capture="user" (click)="cameraInput.value = ''"
+  (change)="onFilePicked($event)" #cameraInput>

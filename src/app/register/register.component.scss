@@ -4,17 +4,22 @@
     padding: 1.1rem 1rem 1.6rem;
 }
 
+/* Linee dello stepper: grigio opaco ricavato dallo sfondo, uguale nei due temi */
+$step-line-color: color-mix(in srgb, var(--app-bg, #888) 72%, #8a8a8a);
+
 /* Stepper minimale: trasparente, linee sottili, etichette discrete */
 mat-stepper {
     background: transparent !important;
     --mat-stepper-container-color: transparent;
-    --mat-stepper-line-color: color-mix(in srgb, currentColor 14%, transparent);
+    --mat-stepper-line-color: #{$step-line-color};
     --mat-stepper-header-label-text-size: 0.82rem;
     --mat-stepper-header-label-text-weight: 500;
     --mat-stepper-header-selected-state-label-text-size: 0.82rem;
     --mat-stepper-header-selected-state-label-text-weight: 600;
     --mat-stepper-header-hover-state-layer-color: transparent;
     --mat-stepper-header-focus-state-layer-color: transparent;
+    /* Icone e linee a 24px dal bordo superiore, etichette sotto */
+    --mat-stepper-header-height: 48px;
 }
 
 :host ::ng-deep {
@@ -23,9 +28,10 @@ mat-stepper {
         pointer-events: none !important;
     }
 
-    .mat-horizontal-stepper-header {
-        height: 64px;
-        padding: 0 16px;
+    /* Il tema assegna il colore delle linee anche alle intestazioni: senza questo
+       i tratti accanto alle icone avrebbero un tono diverso dal resto */
+    .mat-step-header {
+        --mat-stepper-line-color: #{$step-line-color};
     }
 
     .mat-step-icon .mat-icon {
@@ -33,6 +39,48 @@ mat-stepper {
         width: 15px;
         height: 15px;
         line-height: 15px;
+    }
+
+    /* Orizzontale: etichette sotto le icone, intere e su due righe se serve,
+       invece di troncarle tutte su una riga (altezza nel token di mat-stepper) */
+    .mat-stepper-label-position-bottom .mat-horizontal-stepper-header .mat-step-label {
+        padding-top: 8px;
+    }
+
+    .mat-horizontal-stepper-header .mat-step-label,
+    .mat-horizontal-stepper-header .mat-step-text-label {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        text-align: center;
+        line-height: 1.25;
+    }
+
+    .mat-horizontal-stepper-header .mat-step-optional {
+        font-size: 0.72rem;
+        opacity: 0.6;
+    }
+
+    .mat-horizontal-content-container {
+        padding: 0 16px 8px;
+    }
+
+    /* Verticale (telefoni): intestazioni più basse e contenuto meno rientrato */
+    .mat-vertical-stepper-header {
+        padding: 12px 8px;
+    }
+
+    .mat-vertical-content-container {
+        margin-left: 20px;
+    }
+
+    .mat-vertical-content {
+        padding: 0 4px 16px 20px;
+    }
+
+    .mat-stepper-vertical-line::before {
+        top: -4px;
+        bottom: -4px;
     }
 }
 
@@ -79,6 +127,44 @@ mat-stepper {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
+}
+
+/* Spinner al posto del testo nel pulsante Registrati */
+.btn-spinner {
+    display: inline-block;
+    vertical-align: middle;
+    --mat-progress-spinner-active-indicator-color: currentColor;
+}
+
+/* ---------------------------------------------------------------------------
+ * Immagine del profilo (facoltativa), centrata come nell'intestazione del profilo
+ * ------------------------------------------------------------------------- */
+.avatar-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    text-align: center;
+}
+
+.avatar-hint {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    opacity: 0.6;
+}
+
+.avatar-message {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.78rem;
+    color: var(--mat-form-field-error-text-color, #ba1a1a);
+
+    mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+    }
 }
 
 @media (max-width: 600px) {
