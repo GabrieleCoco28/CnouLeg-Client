@@ -766,12 +766,20 @@ export class TranslatorService {
       en: 'Upload document',
     },
     uploadDocumentHint: {
-      it: 'PDF (max 10 pagine), Word, LibreOffice, RTF o ePub, convertito in Markdown',
-      en: 'PDF (up to 10 pages), Word, LibreOffice, RTF or ePub, converted to Markdown',
+      it: 'PDF (max 10 pagine), Word, Excel, CSV, PowerPoint, LibreOffice, RTF, ePub, Jupyter, LaTeX o Typst, convertito in Markdown',
+      en: 'PDF (up to 10 pages), Word, Excel, CSV, PowerPoint, LibreOffice, RTF, ePub, Jupyter, LaTeX or Typst, converted to Markdown',
     },
     documentUnsupported: {
-      it: 'Formato non supportato: usa .pdf, .docx, .odt, .rtf o .epub.',
-      en: 'Unsupported format: use .pdf, .docx, .odt, .rtf or .epub.',
+      it: 'Formato non supportato: usa .pdf, .docx, .odt, .rtf, .epub, .xlsx, .csv, .tsv, .pptx, .ipynb, .tex o .typ.',
+      en: 'Unsupported format: use .pdf, .docx, .odt, .rtf, .epub, .xlsx, .csv, .tsv, .pptx, .ipynb, .tex or .typ.',
+    },
+    noteUnsafeHtml: {
+      it: 'La nota contiene HTML che non è stato possibile rendere sicuro: togli i tag HTML scritti a mano (es. <script>, <iframe>, <style>) e riprova.',
+      en: 'The note contains HTML that could not be made safe: remove the hand-written HTML tags (e.g. <script>, <iframe>, <style>) and try again.',
+    },
+    documentTooLong: {
+      it: 'Il documento convertito supera 1 MB di testo: dividilo in parti più piccole.',
+      en: 'The converted document is over 1 MB of text: split it into smaller parts.',
     },
     documentTooLarge: {
       it: 'Documento troppo grande: massimo 20 MB.',

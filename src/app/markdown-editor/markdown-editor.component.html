@@ -24,7 +24,7 @@
           <span>{{translator.t('scanNotes')}}</span>
         </button>
 
-        <!-- Documento PDF, Word, LibreOffice, RTF o ePub convertito in Markdown dall'API -->
+        <!-- Documento (PDF, Office, LibreOffice, CSV, notebook, LaTeX...) convertito in Markdown dall'API -->
         <button mat-stroked-button type="button" class="header-btn" (click)="documentFileInput.click()">
           <mat-icon class="material-symbols-rounded">article</mat-icon>
           <span>{{translator.t('uploadDocument')}}</span>
@@ -65,9 +65,9 @@
       <input type="file" hidden accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain"
         (click)="markdownFileInput.value = ''" (change)="onMarkdownFileSelected($event)" #markdownFileInput>
 
-      <!-- Input nascosto: documento da convertire (PDF con Gemini, gli altri con pandoc) -->
+      <!-- Input nascosto: documento da convertire (PDF con Gemini, CSV e TSV sul server, gli altri con pandoc) -->
       <input type="file" hidden
-        accept=".pdf,.docx,.odt,.rtf,.epub,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,application/epub+zip"
+        accept=".pdf,.docx,.odt,.rtf,.epub,.xlsx,.csv,.tsv,.pptx,.ipynb,.tex,.typ,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,application/epub+zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.presentationml.presentation"
         (click)="documentFileInput.value = ''" (change)="onDocumentFileSelected($event)" #documentFileInput>
     </header>
 
