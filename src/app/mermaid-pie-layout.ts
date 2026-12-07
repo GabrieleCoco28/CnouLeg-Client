@@ -10,6 +10,8 @@
  * reale, così nulla viene più tagliato.
  */
 
+import { MermaidZoom, MermaidZoomLabel } from './mermaid-zoom';
+
 const PIE_SELECTOR = 'svg[aria-roledescription="pie"]';
 const PROCESSED_ATTR = 'data-pie-layout';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -26,9 +28,11 @@ const MIN_SIDE_TEXT_WIDTH = 160;
  * (ngx-markdown non attende mermaid.run(), quindi l'evento `ready` arriva prima
  * che gli SVG esistano): ri-impagina i grafici a torta e rende fluidi i
  * diagrammi a larghezza fissa (sequenza, timeline, git graph) e incornicia le
- * foglie delle mindmap. Restituisce una funzione di cleanup.
+ * foglie delle mindmap. Con `label` aggiunge anche zoom e trascinamento
+ * (mermaid-zoom.ts). Restituisce una funzione di cleanup.
  */
-export function observeMermaidDiagrams(host: HTMLElement): () => void {
+export function observeMermaidDiagrams(host: HTMLElement, label?: (key: MermaidZoomLabel) => string): () => void {
+  const zoom = label ? new MermaidZoom(label) : null;
   let scheduled = false;
   const schedule = () => {
     if (scheduled) return;
@@ -48,6 +52,8 @@ export function observeMermaidDiagrams(host: HTMLElement): () => void {
       layoutMermaidVerticalGitGraphs(host);
       layoutMermaidAgentFlows(host);
       layoutMermaidFluidDiagrams(host);
+      // Dopo la resa fluida, che fissa le dimensioni dei diagrammi
+      zoom?.attach(host);
     });
   };
 
@@ -55,7 +61,10 @@ export function observeMermaidDiagrams(host: HTMLElement): () => void {
   observer.observe(host, { childList: true, subtree: true });
   schedule();
 
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    zoom?.destroy();
+  };
 }
 
 /**

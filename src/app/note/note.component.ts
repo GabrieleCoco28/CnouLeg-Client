@@ -7,6 +7,7 @@ import {
   ViewChild,
   ChangeDetectionStrategy,
   inject,
+  NgZone,
 } from '@angular/core';
 import { NavigationHistoryService } from '../navigation-history.service';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
@@ -19,6 +20,7 @@ import {
 import {
   getObsidianMermaidOptions,
   observeMermaidTheme,
+  whenMermaidIdle,
 } from '../mermaid-obsidian-config';
 import { MermaidAPI } from 'ngx-markdown';
 import {
@@ -36,6 +38,11 @@ import { AccessDialogComponent } from '../access-dialog/access-dialog.component'
 import { isAuthError } from '../api-error.interceptor';
 import { MediaItem, MediaViewerComponent } from '../media-viewer/media-viewer.component';
 
+/** Attesa massima del rendering completo prima di mostrare comunque la nota */
+const RENDER_TIMEOUT_MS = 10_000;
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
 @Component({
   selector: 'app-note',
   templateUrl: './note.component.html',
@@ -45,6 +52,7 @@ import { MediaItem, MediaViewerComponent } from '../media-viewer/media-viewer.co
 })
 export class NoteComponent implements OnInit, OnDestroy {
   private nav = inject(NavigationHistoryService);
+  private zone = inject(NgZone);
   @ViewChild('markdownContainer', { read: ElementRef })
   markdownContainer?: ElementRef;
 
@@ -56,7 +64,8 @@ export class NoteComponent implements OnInit, OnDestroy {
     this.translator.calloutTitle(type)
   );
 
-  public readyCalls = 0;
+  /** Nota già mostrata (id): i rendering successivi non la nascondono né la riportano in cima */
+  private shownNoteId?: string;
 
   public imagesPath: string[] = [];
 
@@ -193,7 +202,10 @@ export class NoteComponent implements OnInit, OnDestroy {
   }
 
   ngAfterViewInit() {
-    this.stopDiagramObserver = observeMermaidDiagrams(this.elementRef.nativeElement);
+    // Fuori da Angular: trascinamento e zoom non devono avviare il change detection a ogni movimento
+    this.stopDiagramObserver = this.zone.runOutsideAngular(() =>
+      observeMermaidDiagrams(this.elementRef.nativeElement, (key) => this.translator.t(key))
+    );
     this.stopAnchorLinks = observeAnchorLinks(this.elementRef.nativeElement);
     // Nuovo oggetto di opzioni = ngx-markdown ridisegna i diagrammi col tema giusto
     this.stopThemeObserver = observeMermaidTheme((theme) => {
@@ -210,24 +222,63 @@ export class NoteComponent implements OnInit, OnDestroy {
     this.stopThemeObserver?.();
   }
 
-  load() {
+  async load() {
     // Ridisegno per cambio tema: niente scroll in cima né altri effetti del primo caricamento
     if (this.themeRerender) {
       this.themeRerender = false;
-      if (this.readyCalls >= 2) return;
+      if (this.shownNoteId) return;
     }
-    this.readyCalls++;
-    if (this.readyCalls >= 2) {
-      this.el.nativeElement.querySelector('.noteElementRoot').style.display =
-        'block';
-      this.spinner.hide();
-      window.scrollTo(0, 0);
-    }
+    // ngx-markdown emette ready anche per i rendering vuoti, a volte più d'uno, prima
+    // che la nota arrivi dal server: conta solo quello con il testo della nota
+    const id = this.noteInfo?._id;
+    if (!id || id === this.shownNoteId || !this.isNoteContentRendered()) return;
+    this.shownNoteId = id;
+
+    // La nota resta nascosta sotto lo spinner finché non è disegnata del tutto
+    await this.whenRendered();
+    this.el.nativeElement.querySelector('.noteElementRoot').style.visibility = '';
+    this.spinner.hide();
+    window.scrollTo(0, 0);
+  }
+
+  /** Il markdown nella pagina è quello della nota (e non un rendering vuoto precedente) */
+  private isNoteContentRendered(): boolean {
+    if (!this.noteInfo.markdown?.trim()) return true;
+    const container: HTMLElement | undefined = this.markdownContainer?.nativeElement;
+    return !!container && container.childElementCount > 0;
   }
 
   renderKatex(): void {
-    this.load();
     renderMath(this.markdownContainer?.nativeElement);
+    this.load();
+  }
+
+  /**
+   * Attende diagrammi, formule, font e immagini della nota, al massimo
+   * RENDER_TIMEOUT_MS: oltre la nota si mostra comunque (es. immagine lentissima)
+   */
+  private async whenRendered(): Promise<void> {
+    const container: HTMLElement | undefined = this.markdownContainer?.nativeElement;
+    const rendered = async () => {
+      // ngx-markdown emette ready prima che Mermaid abbia finito
+      await whenMermaidIdle();
+      // KaTeX (renderMath, in un setTimeout) e le sistemazioni dei diagrammi
+      // (observeMermaidDiagrams, in un requestAnimationFrame)
+      await new Promise((resolve) => setTimeout(resolve));
+      await nextFrame();
+      await nextFrame();
+      const images = [...(container?.querySelectorAll('img') ?? [])]
+        .filter((img) => !img.complete && img.loading !== 'lazy')
+        .map(
+          (img) =>
+            new Promise((resolve) => {
+              img.addEventListener('load', resolve, { once: true });
+              img.addEventListener('error', resolve, { once: true });
+            })
+        );
+      await Promise.all([document.fonts?.ready, ...images]);
+    };
+    await Promise.race([rendered(), new Promise((resolve) => setTimeout(resolve, RENDER_TIMEOUT_MS))]);
   }
 
   comment(e: Event) {

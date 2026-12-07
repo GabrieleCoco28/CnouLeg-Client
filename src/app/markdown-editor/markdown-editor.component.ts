@@ -6,6 +6,7 @@ import {
   OnDestroy,
   ViewChild,
   inject,
+  NgZone,
 } from '@angular/core';
 import { TranslatorService } from '../translator.service';
 import { NavigationHistoryService } from '../navigation-history.service';
@@ -89,6 +90,7 @@ interface EditorSnapshot {
 })
 export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   private nav = inject(NavigationHistoryService);
+  private zone = inject(NgZone);
   private snackBar = inject(MatSnackBar);
   @ViewChild('titleRef') titleRef!: ElementRef<HTMLInputElement>;
   @ViewChild('descriptionRef') descriptionRef!: ElementRef<HTMLTextAreaElement>;
@@ -378,7 +380,10 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.stopDiagramObserver = observeMermaidDiagrams(this.elementRef.nativeElement);
+    // Fuori da Angular: trascinamento e zoom non devono avviare il change detection a ogni movimento
+    this.stopDiagramObserver = this.zone.runOutsideAngular(() =>
+      observeMermaidDiagrams(this.elementRef.nativeElement, (key) => this.translator.t(key))
+    );
     // Link #titolo nell'anteprima: scorrono fin sotto la barra fissa dell'editor
     this.stopAnchorLinks = observeAnchorLinks(
       this.elementRef.nativeElement,
