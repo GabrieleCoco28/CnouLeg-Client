@@ -381,13 +381,27 @@ function registerTreeViewIcons(): void {
 /** Larghezza di schermo usata per disporre i C4, uguale su ogni dispositivo */
 const C4_LAYOUT_SCREEN_WIDTH = 1920;
 let mermaidRunsInProgress = 0;
+/** In attesa che Mermaid finisca tutti i diagrammi (whenMermaidIdle) */
+const idleWaiters: (() => void)[] = [];
+
+/**
+ * Si risolve quando Mermaid ha finito di disegnare tutti i diagrammi chiesti
+ * finora, anche se qualcuno è fallito. ngx-markdown non attende mermaid.run, ma lo
+ * avvia prima di emettere `ready`: da lì in poi questa promessa copre i diagrammi
+ * di quel rendering.
+ */
+export function whenMermaidIdle(): Promise<void> {
+  if (mermaidRunsInProgress === 0) return Promise.resolve();
+  return new Promise((resolve) => idleWaiters.push(resolve));
+}
 
 /**
  * Mermaid dispone gli elementi dei C4 entro screen.availWidth: su un telefono
  * (circa 400px) finiva un blocco per riga, con linee sovrapposte e testo schiacciato.
  * Durante mermaid.run lo schermo risulta largo C4_LAYOUT_SCREEN_WIDTH, così il C4
  * ha la stessa disposizione del desktop e su telefono si rimpicciolisce fino al
- * minimo e poi scorre, come gli altri diagrammi.
+ * minimo e poi scorre, come gli altri diagrammi. Conta anche i rendering in corso,
+ * per whenMermaidIdle.
  */
 export function patchMermaidC4Layout(): void {
   if (typeof mermaid === 'undefined' || typeof screen === 'undefined') return;
@@ -407,7 +421,10 @@ export function patchMermaidC4Layout(): void {
       return await run(options);
     } finally {
       // Torna il valore reale (la proprietà di Screen.prototype)
-      if (--mermaidRunsInProgress === 0) delete (screen as unknown as Record<string, unknown>)['availWidth'];
+      if (--mermaidRunsInProgress === 0) {
+        delete (screen as unknown as Record<string, unknown>)['availWidth'];
+        for (const resolve of idleWaiters.splice(0)) resolve();
+      }
     }
   };
 }

@@ -1,6 +1,7 @@
 <ngx-spinner bdColor="rgba(0, 0, 0, 0.2)" size="large" color="#fff" type="ball-atom" [fullScreen]="true"></ngx-spinner>
 
-<div style="display: none;" class="noteElementRoot">
+<!-- Nascosta ma impaginata: i diagrammi vanno misurati mentre si disegnano (vedi load) -->
+<div style="visibility: hidden;" class="noteElementRoot">
   <app-notes-header [data]="noteInfo"></app-notes-header>
 
   <div class="note-page-container">

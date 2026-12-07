@@ -789,6 +789,18 @@ export class TranslatorService {
       it: 'Impossibile leggere il documento: potrebbe essere danneggiato o protetto da password.',
       en: 'Could not read the document: it may be damaged or password-protected.',
     },
+    diagramZoomIn: {
+      it: 'Ingrandisci',
+      en: 'Zoom in',
+    },
+    diagramZoomOut: {
+      it: 'Riduci',
+      en: 'Zoom out',
+    },
+    diagramZoomReset: {
+      it: 'Ripristina la vista',
+      en: 'Reset view',
+    },
     attachmentsPreparing: {
       it: 'Ottimizzazione delle foto in corso…',
       en: 'Optimizing photos…',
