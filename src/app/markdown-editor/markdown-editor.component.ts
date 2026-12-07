@@ -30,7 +30,7 @@ import {
 } from '../mermaid-obsidian-config';
 import { MarkdownLinkDialogComponent } from '../markdown-link-dialog/markdown-link-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
-import { validateImage } from 'image-validator';
+import { ImageCompressionService } from '../image-compression/image-compression.service';
 import { CnouLegAPIService } from '../cnou-leg-api.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
@@ -44,6 +44,18 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 
 export type EditorViewMode = 'write' | 'split' | 'preview';
+
+/** Immagine allegata: finché la compressione non è finita file è l'originale e mancano gli indirizzi */
+interface ImageAttachment {
+  file: File;
+  /** Immagine intera, per il visualizzatore */
+  link?: string;
+  /** Miniatura dell'elenco (ritaglio quadrato leggero) */
+  thumb?: string;
+  /** Si risolve a compressione finita: false se il file non era un'immagine valida */
+  ready: Promise<boolean>;
+  abort: AbortController;
+}
 const VIEW_MODE_KEY = 'cnouleg-editor-view';
 /** Bozza della scheda, salvata lasciando la pagina e ripristinata tornando indietro */
 const DRAFT_KEY = 'cnouleg-editor-draft';
@@ -262,7 +274,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   public viewMode: EditorViewMode = MarkdownEditorComponent.loadViewMode();
   readonly minMarkdownChars = 100;
 
-  public loadedImages: any[] = [];
+  public loadedImages: ImageAttachment[] = [];
   public loadedVideos: File[] = [];
   public loadedDocuments: File[] = [];
   readonly maxImages = MAX_IMAGES;
@@ -289,6 +301,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     private spinner: NgxSpinnerService,
     public route: ActivatedRoute,
     private elementRef: ElementRef<HTMLElement>,
+    private imageCompression: ImageCompressionService,
   ) {
     // Nuova nota: si parte sempre dalla vista affiancata, anche da mobile, così
     // si vede subito l'anteprima. La preferenza salvata vale per le note esistenti
@@ -411,6 +424,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     this.stopThemeObserver?.();
     window.removeEventListener('pagehide', this.saveDraft);
     this.textareaResizeObserver?.disconnect();
+    this.loadedImages.forEach((image) => this.releaseImage(image));
   }
 
   /**
@@ -1477,22 +1491,61 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  async onChangeImage(event: Event) {
+  /**
+   * Le immagini scelte compaiono subito (con lo spinner) nell'ordine di
+   * selezione; intanto vengono compresse una alla volta fuori dalla pagina.
+   * Quelle che non si aprono vengono tolte con un avviso.
+   */
+  onChangeImage(event: Event) {
     const files = selectedFiles(event);
     if (!files.length) return;
-    // Controlla tutte le immagini scelte, mantenendo l'ordine di selezione
-    const checks = await Promise.all(files.map((file) => validateImage(file).catch(() => false)));
-    const valid = files.filter((_, i) => checks[i]);
-    const added = valid.slice(0, MAX_IMAGES - this.loadedImages.length);
-    for (const file of added) this.loadedImages.push({ file, link: URL.createObjectURL(file) });
+    const added = files.slice(0, Math.max(0, MAX_IMAGES - this.loadedImages.length));
+    if (added.length < files.length) this.showAttachmentNotice('attachmentsLimitImages');
 
-    if (valid.length < files.length) this.showAttachmentNotice('attachmentsInvalidImages');
-    else if (added.length < valid.length) this.showAttachmentNotice('attachmentsLimitImages');
+    const results = added.map((file) => this.addImage(file).ready);
+    Promise.all(results).then((ok) => {
+      if (ok.includes(false)) this.showAttachmentNotice('attachmentsInvalidImages');
+    });
+  }
+
+  private addImage(original: File): ImageAttachment {
+    const abort = new AbortController();
+    const image: ImageAttachment = { file: original, abort, ready: Promise.resolve(true) };
+    image.ready = this.imageCompression.prepare(original, abort.signal).then(
+      ({ file, thumb }) => {
+        if (abort.signal.aborted) return true;
+        image.file = file;
+        image.link = URL.createObjectURL(file);
+        image.thumb = thumb === file ? image.link : URL.createObjectURL(thumb);
+        return true;
+      },
+      () => {
+        // Tolta dall'utente mentre era in coda: niente avviso
+        if (abort.signal.aborted) return true;
+        this.removeImage(image);
+        return false;
+      },
+    );
+    this.loadedImages.push(image);
+    return image;
   }
 
   deleteImage(index: number) {
-    URL.revokeObjectURL(this.loadedImages[index].link);
-    this.loadedImages.splice(index, 1);
+    this.removeImage(this.loadedImages[index]);
+  }
+
+  private removeImage(image: ImageAttachment) {
+    const index = this.loadedImages.indexOf(image);
+    if (index >= 0) this.loadedImages.splice(index, 1);
+    this.releaseImage(image);
+  }
+
+  /** Ferma la compressione (se ancora in coda) e libera gli indirizzi locali */
+  private releaseImage(image: ImageAttachment) {
+    image.abort.abort();
+    if (image.thumb && image.thumb !== image.link) URL.revokeObjectURL(image.thumb);
+    if (image.link) URL.revokeObjectURL(image.link);
+    image.link = image.thumb = undefined;
   }
 
   onChangeVideo(event: Event) {
@@ -1519,8 +1572,12 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     if (this.wasAttachmentDragged(event)) return;
 
     if (type === 'image') {
-      const items: MediaItem[] = this.loadedImages.map((image) => ({ type, name: image.file.name, url: image.link }));
-      MediaViewerComponent.open(this.dialog, { items, index });
+      // Solo le immagini già pronte (le altre hanno ancora lo spinner)
+      const ready = this.loadedImages.filter((image) => image.link);
+      const start = ready.indexOf(this.loadedImages[index]);
+      if (start < 0) return;
+      const items: MediaItem[] = ready.map((image) => ({ type, name: image.file.name, url: image.link! }));
+      MediaViewerComponent.open(this.dialog, { items, index: start });
       return;
     }
     // I video restano File fino alla pubblicazione: indirizzi locali solo finché il viewer è aperto
@@ -1635,35 +1692,45 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
         error: (err) => this.onPublishError(err),
       });
     } else {
-      this.cnoulegAPIService.auth().subscribe({
-        next: () => {
-          const images = [];
-          for (let i = 0; i < this.loadedImages.length; i++) {
-            images.push(this.loadedImages[i].file);
-          }
-          this.cnoulegAPIService
-            .uploadNote(
-              images,
-              this.loadedVideos,
-              this.loadedDocuments,
-              this.titleRef.nativeElement.value.trim(),
-              this.subjectValue,
-              this.schoolValue,
-              this.tags,
-              this.descriptionRef.nativeElement.value.trim(),
-              this.markdownRef.nativeElement.value.trim()
-            )
-            .subscribe({
-              next: (res: any) => {
-                this.spinner.hide();
-                this.nav.leaveTo('/note/' + res.id);
-              },
-              error: (err) => this.onPublishError(err),
-            });
-        },
-        error: (err) => this.onPublishError(err),
+      // Si aspettano le immagini ancora in compressione (quelle non valide vengono tolte)
+      if (this.loadedImages.some((image) => !image.link)) this.showSpinner('attachmentsPreparing');
+      Promise.all(this.loadedImages.map((image) => image.ready)).then(() => {
+        this.spinnerMessage = '';
+        this.publishNewNote();
       });
     }
+  }
+
+  private publishNewNote() {
+    this.cnoulegAPIService.auth().subscribe({
+      next: () => {
+        const [images, videos, documents] = uniqueFileNames([
+          this.loadedImages.map((image) => image.file),
+          this.loadedVideos,
+          this.loadedDocuments,
+        ]);
+        this.cnoulegAPIService
+          .uploadNote(
+            images,
+            videos,
+            documents,
+            this.titleRef.nativeElement.value.trim(),
+            this.subjectValue,
+            this.schoolValue,
+            this.tags,
+            this.descriptionRef.nativeElement.value.trim(),
+            this.markdownRef.nativeElement.value.trim()
+          )
+          .subscribe({
+            next: (res: any) => {
+              this.spinner.hide();
+              this.nav.leaveTo('/note/' + res.id);
+            },
+            error: (err) => this.onPublishError(err),
+          });
+      },
+      error: (err) => this.onPublishError(err),
+    });
   }
 
   /**
@@ -1751,8 +1818,16 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
           return;
         }
         console.error('Scan conversion error:', err);
-        // Rete assente o timeout: messaggio specifico; altrimenti conversione fallita
-        this.showSnack(err?.status === 0 ? errorMessageKey(err) : 'scanFailed');
+        // Rete assente o timeout: messaggio specifico
+        if (err?.status === 0) return this.showSnack(errorMessageKey(err));
+        // Foto rifiutata dal server ("Image 2 is not a valid image..."): si dice quale
+        const reason = String(err?.error?.error ?? '');
+        const rejected = err?.status === 400 ? /^Image (\d+) /.exec(reason) : null;
+        if (/too large in total/i.test(reason)) this.showSnack('scanTooLargeTotal');
+        else if (rejected) {
+          const text = this.translator.t('scanImageRejected').replace('{n}', rejected[1]);
+          this.snackBar.open(text, undefined, { duration: 4000 });
+        } else this.showSnack('scanFailed');
       },
     });
   }
@@ -1931,6 +2006,26 @@ const MAX_DOCUMENTS = 5;
  * indirizzo locale avrebbero l'origine del sito e potrebbero eseguire script.
  */
 const INLINE_DOCUMENT_TYPES = /^(application\/pdf|text\/plain|image\/(png|jpeg|gif|webp|avif|bmp)|video\/|audio\/)/;
+
+/**
+ * Il server salva gli allegati di una nota nella stessa cartella con il loro
+ * nome: due "image.jpg" (come li chiama iOS) si sovrascriverebbero.
+ * I doppioni ricevono un suffisso: image.jpg, image-2.jpg, …
+ */
+function uniqueFileNames(groups: File[][]): File[][] {
+  const used = new Set<string>();
+  return groups.map((files) =>
+    files.map((file) => {
+      const dot = file.name.lastIndexOf('.');
+      const base = dot > 0 ? file.name.slice(0, dot) : file.name;
+      const extension = dot > 0 ? file.name.slice(dot) : '';
+      let name = file.name;
+      for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base}-${n}${extension}`;
+      used.add(name.toLowerCase());
+      return name === file.name ? file : new File([file], name, { type: file.type, lastModified: file.lastModified });
+    }),
+  );
+}
 
 /** File scelti in un input (anche più di uno), nell'ordine di selezione */
 function selectedFiles(event: Event): File[] {

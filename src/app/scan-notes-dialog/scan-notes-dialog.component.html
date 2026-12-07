@@ -16,10 +16,10 @@
       @if (!cropperReady) {
       <mat-spinner diameter="32" strokeWidth="3" class="cropper-spinner"></mat-spinner>
       }
-      <image-cropper [imageFile]="crop.file" [maintainAspectRatio]="false" [autoCrop]="true" output="blob"
-        format="jpeg" [imageQuality]="90" [resizeToWidth]="2560" [resizeToHeight]="2560" [onlyScaleDown]="true"
+      <image-cropper [imageFile]="crop.file" [maintainAspectRatio]="false" [autoCrop]="false" output="blob"
+        format="jpeg" [imageQuality]="95"
         [canvasRotation]="canvasRotation" [(transform)]="transform" alignImage="center"
-        [imageAltText]="translator.t('scanCropTitle')" (imageCropped)="onImageCropped($event)"
+        [imageAltText]="translator.t('scanCropTitle')"
         (cropperReady)="onCropperReady()" (loadImageFailed)="onCropLoadFailed()" class="scan-cropper">
       </image-cropper>
     </div>
@@ -38,7 +38,7 @@
 
   <mat-dialog-actions class="scan-actions">
     <button mat-button type="button" class="pill-btn" (click)="cancelCrop()">{{translator.t('cancel')}}</button>
-    <button mat-flat-button color="primary" type="button" class="pill-btn" [disabled]="!cropperReady"
+    <button mat-flat-button color="primary" type="button" class="pill-btn" [disabled]="!cropperReady || cropping"
       (click)="confirmCrop()">
       {{translator.t(crop.index === null ? 'scanUsePhoto' : 'scanApplyCrop')}}
     </button>
@@ -57,9 +57,20 @@
     </header>
 
     <div class="scan-grid">
-      @for (image of images; track image.url; let i = $index) {
+      @for (image of images; track image; let i = $index) {
       <figure class="scan-slot filled">
-        <img [src]="image.url" [alt]="(i + 1) + ' / ' + images.length">
+        @if (image.thumb) {
+        <img [src]="image.thumb" [alt]="(i + 1) + ' / ' + images.length">
+        } @else if (image.opaque) {
+        <!-- HEIC che il browser non sa mostrare: la converte il server -->
+        <div class="slot-opaque">
+          <mat-icon class="material-symbols-rounded">image</mat-icon>
+          <span>{{image.file.name}}</span>
+        </div>
+        } @else {
+        <mat-spinner diameter="28" strokeWidth="3" class="slot-spinner"
+          [attr.aria-label]="translator.t('attachmentsPreparing')"></mat-spinner>
+        }
         <span class="slot-index">{{i + 1}}</span>
         <div class="slot-actions">
           @if (images.length > 1) {
@@ -72,10 +83,12 @@
             <mat-icon class="material-symbols-rounded">chevron_right</mat-icon>
           </button>
           }
+          @if (!image.opaque) {
           <button type="button" class="slot-btn" (click)="editImage(i)" [attr.aria-label]="translator.t('scanCropTitle')"
             [matTooltip]="translator.t('scanCropTitle')">
             <mat-icon class="material-symbols-rounded">crop</mat-icon>
           </button>
+          }
           <button type="button" class="slot-btn" (click)="remove(i)" [attr.aria-label]="translator.t('delete')"
             [matTooltip]="translator.t('delete')">
             <mat-icon class="material-symbols-rounded">delete</mat-icon>
@@ -125,9 +138,13 @@
 
   <mat-dialog-actions class="scan-actions">
     <button mat-button type="button" class="pill-btn" (click)="close()">{{translator.t('cancel')}}</button>
-    <button mat-flat-button color="primary" type="button" class="pill-btn" [disabled]="!images.length"
+    <button mat-flat-button color="primary" type="button" class="pill-btn" [disabled]="!images.length || converting"
       (click)="convert()">
+      @if (converting) {
+      <mat-spinner diameter="18" strokeWidth="2.5" class="button-spinner"></mat-spinner>
+      } @else {
       <mat-icon class="material-symbols-rounded">auto_awesome</mat-icon>
+      }
       {{translator.t('scanConvert')}}
     </button>
   </mat-dialog-actions>
