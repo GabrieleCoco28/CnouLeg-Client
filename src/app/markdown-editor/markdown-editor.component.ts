@@ -1734,12 +1734,21 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Pubblicazione non riuscita: la nota resta nell'editor. Il messaggio lo
-   * mostra l'intercettore; con la sessione scaduta si chiede di accedere.
+   * Pubblicazione non riuscita: la nota resta nell'editor. Con la sessione
+   * scaduta si chiede di accedere. Gli errori 400 li gestisce l'editor: se il
+   * server non riesce a rendere sicuro l'HTML scritto nel markdown lo si dice
+   * con un messaggio specifico; gli altri li mostra l'intercettore.
    */
   private onPublishError(err: unknown): void {
     this.spinner.hide();
-    if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
+    if (isAuthError(err)) {
+      this.dialog.open(AccessDialogComponent);
+      return;
+    }
+    if (!(err instanceof HttpErrorResponse) || err.status !== 400) return;
+    const reason = String(err.error?.error ?? '');
+    const key = /could not be made safe/i.test(reason) ? 'noteUnsafeHtml' : errorMessageKey(err);
+    this.snackBar.open(this.translator.t(key), undefined, { duration: 7000 });
   }
 
   updateTitleErrorMessage() {
@@ -1876,8 +1885,9 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
   /**
    * Invia il documento scelto all'API e ne aggiunge il Markdown in fondo
-   * all'editor. Word, LibreOffice, RTF ed ePub vengono convertiti da pandoc in
-   * pochi secondi; i PDF (max 10 pagine) da Gemini, che può metterci un minuto.
+   * all'editor. Word, LibreOffice, RTF, ePub, Excel, CSV, PowerPoint, notebook
+   * Jupyter, LaTeX e Typst vengono convertiti in pochi secondi; i PDF (max 10 pagine)
+   * da Gemini, che può metterci un minuto.
    */
   onDocumentFileSelected(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
@@ -1919,17 +1929,19 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
           return;
         }
         console.error('Document conversion error:', err);
-        this.showDocumentError(err);
+        this.showDocumentError(err, isPdf);
       },
     });
   }
 
   /**
-   * 400: file rifiutato (formato, dimensione o, per i PDF, troppe pagine);
-   * 422: file illeggibile; 500: Gemini non è riuscito a convertire il PDF;
-   * 502: pandoc non raggiungibile; 0: rete assente o timeout
+   * 400: file rifiutato (formato, dimensione, Markdown risultante oltre 1 MB o,
+   * per i PDF, troppe pagine o file che non è davvero un PDF);
+   * 422: file illeggibile; 500: Gemini non è riuscito a convertire il PDF
+   * (o errore del server su CSV/TSV); 502: pandoc non raggiungibile;
+   * 0: rete assente o timeout
    */
-  private showDocumentError(err: HttpErrorResponse): void {
+  private showDocumentError(err: HttpErrorResponse, isPdf: boolean): void {
     const error: string = err?.error?.error ?? '';
     switch (err?.status) {
       case 400: {
@@ -1940,6 +1952,11 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
           this.showSnack('pdfTooLarge');
         } else if (/Document too large/.test(error)) {
           this.showSnack('documentTooLarge');
+        } else if (/Converted document too long/.test(error)) {
+          this.showSnack('documentTooLong');
+        } else if (/not a valid PDF/.test(error)) {
+          // Estensione .pdf ma contenuto diverso (es. file rinominato)
+          this.showSnack('documentConvertFailed');
         } else {
           this.showSnack('documentUnsupported');
         }
@@ -1949,7 +1966,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
         this.showSnack('documentConvertFailed');
         break;
       case 500:
-        this.showSnack('pdfConvertFailed');
+        this.showSnack(isPdf ? 'pdfConvertFailed' : 'documentConvertFailed');
         break;
       case 0:
         this.showSnack(errorMessageKey(err));
@@ -1989,8 +2006,8 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 }
 
-/** Documenti convertibili dall'API: pandoc per i primi quattro, Gemini per i PDF */
-const DOCUMENT_EXTENSIONS = /\.(docx|odt|rtf|epub|pdf)$/i;
+/** Documenti convertibili dall'API: Gemini per i PDF, il server per CSV e TSV, pandoc per gli altri */
+const DOCUMENT_EXTENSIONS = /\.(pdf|docx|odt|rtf|epub|xlsx|csv|tsv|pptx|ipynb|tex|typ)$/i;
 /** Limite dell'API per un documento */
 const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
 /** Limite dell'API per un PDF (inviato a Gemini in base64); le pagine le controlla il server */
@@ -2033,9 +2050,10 @@ function selectedFiles(event: Event): File[] {
 }
 
 /**
- * Pandoc lascia le immagini del documento come link a file interni
- * (es. `![](media/image1.png)`) che non esistono qui: si tolgono, mantenendo
- * quelle con un indirizzo web o incorporate.
+ * Pandoc lascia le immagini del documento come link a file interni che non
+ * esistono qui (es. `![](media/image1.png)` da Word e PowerPoint, le figure di
+ * \includegraphics in LaTeX, gli output grafici dei notebook): si tolgono,
+ * mantenendo quelle con un indirizzo web o incorporate.
  */
 function stripLocalImages(markdown: string): string {
   return markdown

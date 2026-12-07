@@ -248,7 +248,8 @@ export class CnouLegAPIService {
     formData.append("school", school);
     formData.append("description", description);
     formData.append("markdown", markdown);
-    return this.http.post<{ status: number; id: string }>(url, formData, { context: errorContext([], UPLOAD_TIMEOUT_MS) });
+    // 400 (es. HTML non sanificabile nel markdown): messaggio specifico nell'editor
+    return this.http.post<{ status: number; id: string }>(url, formData, { context: errorContext([400], UPLOAD_TIMEOUT_MS) });
   }
 
   updateNote(title: string, subject: string, school: string, tags: string[], description: string, markdown: string, noteId: string) {
@@ -263,7 +264,8 @@ export class CnouLegAPIService {
     formData.append("description", description);
     formData.append("markdown", markdown);
     formData.append("note_id", noteId);
-    return this.http.put(url, formData);
+    // 400 (es. HTML non sanificabile nel markdown): messaggio specifico nell'editor
+    return this.http.put(url, formData, { context: errorContext([400]) });
   }
 
   deleteNote(id: string) {
@@ -296,7 +298,7 @@ export class CnouLegAPIService {
     return this.http.post<geminiResponse>(url, formData, { context: errorContext(true, AI_TIMEOUT_MS) });
   }
 
-  /** Converte in Markdown un documento .pdf (Gemini), .docx, .odt, .rtf o .epub (pandoc), campo "document" */
+  /** Converte in Markdown un documento (campo "document"): .pdf con Gemini, .csv e .tsv sul server, .docx, .odt, .rtf, .epub, .xlsx, .pptx, .ipynb, .tex e .typ con pandoc */
   convertDocument(document: File) {
     const url = this.apiUrl + "/api/convert";
     const formData = new FormData();
