@@ -1,22 +1,35 @@
-import { ChangeDetectionStrategy, Component, Inject, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, OnDestroy, ViewChild } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { ImageCroppedEvent, ImageTransform } from 'ngx-image-cropper';
+import { ImageCropperComponent, ImageTransform } from 'ngx-image-cropper';
 import { TranslatorService } from '../translator.service';
+import { ImageCompressionService, isHeif } from '../image-compression/image-compression.service';
+import { SCAN_COMPRESSION } from '../image-compression/image-compression.core';
 
 /** Limiti dell'endpoint /api/gemini */
 export const SCAN_MAX_IMAGES = 4;
-export const SCAN_MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+/** Per file inviato (in pratica solo le HEIC, inviate così come sono, ci si avvicinano) */
+export const SCAN_MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+/** Per file scelto: le foto si riducono prima dell'invio, ma decodificarne di enormi bloccherebbe il telefono */
+const SCAN_MAX_SOURCE_BYTES = 50 * 1024 * 1024;
+/** Il server inoltra le foto a Gemini in base64 (+1/3), sotto i 19 MB in tutto */
+const SCAN_MAX_INLINE_BYTES = 19 * 1024 * 1024;
 
 export interface ScanNotesDialogData {
   maxImages?: number;
 }
 
 interface ScanImage {
-  /** File inviato al server (ritagliato, se l'utente l'ha fatto) */
+  /** File inviato al server: ritagliato (se l'utente l'ha fatto) e compresso */
   file: File;
   /** File originale: un nuovo ritaglio riparte sempre da qui */
   original: File;
-  url: string;
+  /** Miniatura; assente durante la compressione e per le HEIC che il browser non apre */
+  thumb?: string;
+  /** HEIC che il browser non sa aprire: inviata così com'è, senza anteprima né ritaglio */
+  opaque?: boolean;
+  /** Si risolve a compressione finita: false se l'immagine è stata scartata */
+  ready: Promise<boolean>;
+  abort: AbortController;
 }
 
 interface CropSession {
@@ -48,12 +61,18 @@ export class ScanNotesDialogComponent implements OnDestroy {
   readonly showCamera =
     typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-  private croppedBlob: Blob | null = null;
+  /** Ritaglio confermato, in codifica */
+  cropping = false;
+  /** In attesa delle compressioni prima di chiudere */
+  converting = false;
+
+  @ViewChild(ImageCropperComponent) private cropper?: ImageCropperComponent;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) data: ScanNotesDialogData | null,
     private dialogRef: MatDialogRef<ScanNotesDialogComponent, File[]>,
     public translator: TranslatorService,
+    private compression: ImageCompressionService,
   ) {
     this.maxImages = data?.maxImages ?? SCAN_MAX_IMAGES;
   }
@@ -102,29 +121,78 @@ export class ScanNotesDialogComponent implements OnDestroy {
 
   private accept(file: File): boolean {
     this.message = '';
-    if (!file.type.startsWith('image/')) {
+    // Su Windows le HEIC possono arrivare senza tipo
+    if (!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name)) {
       this.message = this.translator.t('scanNotAnImage');
       return false;
     }
-    if (file.size > SCAN_MAX_IMAGE_BYTES) {
-      this.message = this.translator.t('scanImageTooLarge').replace('{name}', file.name);
+    if (file.size > SCAN_MAX_SOURCE_BYTES) {
+      this.tooLarge(file);
       return false;
     }
     return true;
+  }
+
+  private tooLarge(file: File): void {
+    this.message = this.translator.t('scanImageTooLarge').replace('{name}', file.name);
   }
 
   private limitMessage(): string {
     return this.translator.t('scanLimitReached').replace('{n}', String(this.maxImages));
   }
 
-  private addImage(file: File, original: File): void {
-    this.images.push({ file, original, url: URL.createObjectURL(file) });
+  /**
+   * Aggiunge un'immagine (o sostituisce quella in posizione index) e la
+   * comprime fuori dalla pagina: intanto la casella mostra lo spinner.
+   */
+  private addImage(source: File, original: File, index?: number): void {
+    const abort = new AbortController();
+    const image: ScanImage = { file: source, original, abort, ready: Promise.resolve(true) };
+    image.ready = this.compression.prepare(source, abort.signal, SCAN_COMPRESSION).then(
+      ({ file, thumb }) => {
+        if (abort.signal.aborted) return true;
+        if (file.size > SCAN_MAX_IMAGE_BYTES) return this.discard(image, () => this.tooLarge(source));
+        image.file = file;
+        image.thumb = URL.createObjectURL(thumb);
+        return true;
+      },
+      async () => {
+        if (abort.signal.aborted) return true;
+        if (!(await isHeif(source))) return this.discard(image, () => (this.message = this.translator.t('scanNotAnImage')));
+        if (source.size > SCAN_MAX_IMAGE_BYTES) return this.discard(image, () => this.tooLarge(source));
+        image.opaque = true;
+        return true;
+      },
+    );
+
+    if (index === undefined) {
+      this.images.push(image);
+    } else {
+      this.release(this.images[index]);
+      this.images[index] = image;
+    }
+  }
+
+  /** Toglie un'immagine non utilizzabile spiegando il motivo */
+  private discard(image: ScanImage, explain: () => void): false {
+    if (this.images.includes(image)) {
+      this.remove(this.images.indexOf(image));
+      explain();
+    }
+    return false;
   }
 
   remove(index: number): void {
     const [removed] = this.images.splice(index, 1);
-    if (removed) URL.revokeObjectURL(removed.url);
+    if (removed) this.release(removed);
     this.message = '';
+  }
+
+  /** Ferma la compressione (se ancora in coda) e libera la miniatura */
+  private release(image: ScanImage): void {
+    image.abort.abort();
+    if (image.thumb) URL.revokeObjectURL(image.thumb);
+    image.thumb = undefined;
   }
 
   /** Sposta un'immagine di una posizione (l'ordine è quello inviato a Gemini) */
@@ -144,12 +212,7 @@ export class ScanNotesDialogComponent implements OnDestroy {
     this.crop = { file, index };
     this.canvasRotation = 0;
     this.transform = {};
-    this.croppedBlob = null;
     this.cropperReady = false;
-  }
-
-  onImageCropped(event: ImageCroppedEvent): void {
-    this.croppedBlob = event.blob ?? null;
   }
 
   onCropperReady(): void {
@@ -167,33 +230,49 @@ export class ScanNotesDialogComponent implements OnDestroy {
 
   cancelCrop(): void {
     this.crop = null;
-    this.croppedBlob = null;
+    this.cropping = false;
   }
 
-  confirmCrop(): void {
+  /**
+   * Il ritaglio si codifica una sola volta, alla conferma, a piena risoluzione
+   * e in JPEG 95: la riduzione e la compressione le fa poi il worker, senza
+   * sommare due perdite di qualità sulla scrittura.
+   */
+  async confirmCrop(): Promise<void> {
     const session = this.crop;
-    if (!session) return;
+    if (!session || this.cropping) return;
+    this.cropping = true;
+    const blob = (await this.cropper?.crop('blob')?.catch(() => null))?.blob;
+    if (this.crop !== session) return; // annullato nel frattempo
 
     const name = session.file.name.replace(/\.[^.]+$/, '') + '.jpg';
-    const cropped = this.croppedBlob
-      ? new File([this.croppedBlob], name, { type: 'image/jpeg' })
-      : session.file;
+    const cropped = blob ? new File([blob], name, { type: 'image/jpeg' }) : session.file;
 
     if (session.index === null) {
       this.addImage(cropped, session.file);
     } else {
-      const item = this.images[session.index];
-      URL.revokeObjectURL(item.url);
-      this.images[session.index] = { file: cropped, original: item.original, url: URL.createObjectURL(cropped) };
+      this.addImage(cropped, this.images[session.index].original, session.index);
     }
     this.cancelCrop();
   }
 
   // ---------------------------------------------------------------- chiusura
 
-  convert(): void {
+  /** Aspetta le compressioni ancora in corso e restituisce i file da inviare */
+  async convert(): Promise<void> {
+    if (!this.images.length || this.converting) return;
+    this.converting = true;
+    await Promise.all(this.images.map((image) => image.ready));
+    this.converting = false;
     if (!this.images.length) return;
-    this.dialogRef.close(this.images.map((i) => i.file));
+
+    // Con le foto compresse non succede; può succedere con più HEIC inviate così come sono
+    const total = this.images.reduce((sum, image) => sum + Math.ceil(image.file.size / 3) * 4, 0);
+    if (total > SCAN_MAX_INLINE_BYTES) {
+      this.message = this.translator.t('scanTooLargeTotal');
+      return;
+    }
+    this.dialogRef.close(this.images.map((image) => image.file));
   }
 
   close(): void {
@@ -201,6 +280,6 @@ export class ScanNotesDialogComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.images.forEach((i) => URL.revokeObjectURL(i.url));
+    this.images.forEach((image) => this.release(image));
   }
 }

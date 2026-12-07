@@ -101,6 +101,41 @@
     }
 }
 
+.scan-slot.filled {
+    .slot-spinner {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+    }
+
+    .slot-opaque {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 0 12px 36px;
+        box-sizing: border-box;
+        font-size: 0.75rem;
+        opacity: 0.75;
+
+        span {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+}
+
+/* Come l'icona che sostituisce: stesso spazio nel pulsante */
+.button-spinner {
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
 .slot-index {
     position: absolute;
     top: 8px;

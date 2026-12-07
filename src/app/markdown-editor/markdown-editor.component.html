@@ -493,10 +493,15 @@
             <div class="attachment-item" cdkDrag cdkDragLockAxis="x" cdkDragPreviewContainer="parent"
               [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
               <div class="attachment-thumb">
-                <img [src]="item.link" [alt]="translator.t('imageAlt')" class="content-icon is-photo attachment-preview"
+                @if (item.thumb) {
+                <img [src]="item.thumb" [alt]="translator.t('imageAlt')" class="content-icon is-photo attachment-preview"
                   role="button" tabindex="0" (pointerdown)="onAttachmentPointerDown($event)"
                   (click)="openAttachmentViewer('image', i, $event)"
                   (keydown.enter)="openAttachmentViewer('image', i)">
+                } @else {
+                <mat-spinner diameter="28" strokeWidth="3" class="attachment-spinner"
+                  [attr.aria-label]="translator.t('attachmentsPreparing')"></mat-spinner>
+                }
                 <button type="button" class="remove-attachment-btn" (click)="deleteImage(i)">
                   <mat-icon class="material-symbols-rounded">close</mat-icon>
                 </button>

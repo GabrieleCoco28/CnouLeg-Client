@@ -781,6 +781,10 @@ export class TranslatorService {
       it: 'Impossibile leggere il documento: potrebbe essere danneggiato o protetto da password.',
       en: 'Could not read the document: it may be damaged or password-protected.',
     },
+    attachmentsPreparing: {
+      it: 'Ottimizzazione delle foto in corso…',
+      en: 'Optimizing photos…',
+    },
     attachmentsLimitImages: {
       it: 'Puoi allegare al massimo 10 foto: quelle in più non sono state aggiunte.',
       en: 'You can attach up to 10 photos: the extra ones were not added.',
@@ -906,8 +910,16 @@ export class TranslatorService {
       en: 'The selected file is not a valid image.',
     },
     scanImageTooLarge: {
-      it: '"{name}" supera i 10 MB e non è stata aggiunta.',
-      en: '"{name}" is larger than 10 MB and was not added.',
+      it: '"{name}" è troppo grande e non è stata aggiunta.',
+      en: '"{name}" is too large and was not added.',
+    },
+    scanTooLargeTotal: {
+      it: 'Le foto sono troppo pesanti in tutto: rimuovine una.',
+      en: 'The photos are too large in total: remove one.',
+    },
+    scanImageRejected: {
+      it: "La foto {n} non è stata accettata: prova con un'altra immagine.",
+      en: 'Photo {n} was not accepted: try another image.',
     },
     scanLimitReached: {
       it: 'Puoi aggiungere al massimo {n} foto per volta.',
