@@ -1101,6 +1101,14 @@ export class TranslatorService {
       it: 'Immagine del profilo',
       en: 'Profile picture',
     },
+    profileStep: {
+      it: 'Profilo',
+      en: 'Profile',
+    },
+    profilePictureHint: {
+      it: 'Facoltativa, potrai cambiarla dal tuo profilo',
+      en: 'Optional, you can change it from your profile',
+    },
   };
 
   /** Titoli predefiniti dei callout di Obsidian ([!TIPO] senza titolo) */

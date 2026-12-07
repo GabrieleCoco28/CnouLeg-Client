@@ -53,61 +53,8 @@
     margin: 0.5rem 0 1.75rem;
 }
 
-.avatar-wrapper {
-    position: relative;
-    width: 116px;
-    height: 116px;
+.profile-avatar {
     margin-bottom: 0.9rem;
-    border-radius: 50%;
-    overflow: hidden;
-    border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
-
-    &.is-editing {
-        border-color: color-mix(in srgb, currentColor 32%, transparent);
-    }
-}
-
-#avatar {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-    display: block;
-}
-
-/* Overlay circolare integrato sull'avatar in modalità modifica */
-.avatar-edit-overlay {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: rgba(18, 19, 22, 0.42);
-    backdrop-filter: blur(1px);
-    color: #fff;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-
-    mat-icon {
-        font-size: 26px;
-        width: 26px;
-        height: 26px;
-        line-height: 26px;
-        transition: transform 0.15s ease;
-    }
-
-    &:hover {
-        background-color: rgba(18, 19, 22, 0.58);
-
-        mat-icon {
-            transform: scale(1.08);
-        }
-    }
 }
 
 .profile-username {
@@ -381,25 +328,6 @@ mat-card.profile-info-card {
 .note-menu-btn {
     flex-shrink: 0;
     margin: -6px -8px -6px 0;
-}
-
-/* Cropper immagine */
-.cropper-container[hidden] {
-    display: none !important;
-}
-
-.cropper-toolbar {
-    padding: 0 0.75rem;
-    z-index: 10;
-    background: transparent !important;
-    color: inherit !important;
-    --mat-toolbar-container-background-color: transparent;
-    --mat-toolbar-container-text-color: inherit;
-
-    .cropper-save-btn {
-        margin-left: 0.5rem;
-        border-radius: 9999px !important;
-    }
 }
 
 @media (max-width: 600px) {

@@ -1,7 +1,7 @@
-import { Component, ElementRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, map, merge } from 'rxjs';
+import { Observable, catchError, map, merge, of, switchMap } from 'rxjs';
 import { TranslatorService } from '../translator.service';
 import { StepperOrientation } from '@angular/cdk/stepper';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -10,6 +10,7 @@ import { CnouLegAPIService, RegistrationData } from '../cnou-leg-api.service';
 import { MatSelect } from '@angular/material/select';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { MatStepper } from '@angular/material/stepper';
+import { DEFAULT_AVATAR_URL } from '../avatar-picker/avatar-picker.component';
 
 @Component({
   selector: 'app-register',
@@ -18,7 +19,7 @@ import { MatStepper } from '@angular/material/stepper';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnDestroy {
   @ViewChild('usernameRef') usernameRef!: ElementRef<HTMLInputElement>;
   @ViewChild('birthRef') birthRef!: ElementRef<HTMLInputElement>;
   public genderValue = '';
@@ -66,6 +67,14 @@ export class RegisterComponent {
   });
 
   public stepperOrientation: Observable<StepperOrientation>;
+
+  /** Immagine del profilo facoltativa, già ritagliata (JPEG 256×256) */
+  avatarBlob: Blob | null = null;
+  avatarUrl: string | null = null;
+  readonly defaultAvatarUrl = DEFAULT_AVATAR_URL;
+  avatarMessage = '';
+  /** Registrazione in corso: il pulsante resta disattivato */
+  registering = false;
 
   constructor(
     public translator: TranslatorService,
@@ -177,14 +186,16 @@ export class RegisterComponent {
       bio: this.bioRef.nativeElement.value.trim(),
       subject: this.subjectRef.nativeElement.value.trim(),
     };
+    if (this.registering) return;
+    this.registering = true;
+
     this.cnoulegAPIService.sendRegistrationData(data).subscribe({
-      next: () => {
-        this.router.navigateByUrl('/registrationDone', { replaceUrl: true });
-        this.login();
-      },
+      // L'account esiste: accesso e immagine del profilo non lo devono più bloccare
+      next: () => this.loginAndUploadAvatar(data),
       // 409: email registrata nel frattempo, si torna al passo dell'email.
       // Gli altri errori li segnala l'intercettore e i dati restano nel form
       error: (err) => {
+        this.registering = false;
         if (err?.status === 409) {
           this.email.setErrors({ exists: true });
           this.updateEmailErrorMessage();
@@ -194,42 +205,51 @@ export class RegisterComponent {
     });
   }
 
-  login() {
-    if (this.passwordRef.nativeElement.value.trim().length <= 0 || this.emailRef.nativeElement.value.trim().length <= 0) return;
+  /**
+   * Accesso con le credenziali appena create e, se scelta, caricamento
+   * dell'immagine del profilo (il server la accetta solo da un utente autenticato).
+   * Se uno dei due fallisce si prosegue comunque: l'account è già creato e
+   * l'immagine si può caricare in seguito dal profilo.
+   */
+  private loginAndUploadAvatar(data: RegistrationData): void {
+    const avatar = this.avatarBlob;
     this.cnoulegAPIService
-      .getJWT(
-        this.emailRef.nativeElement.value,
-        this.passwordRef.nativeElement.value
+      .getJWT(data.email, data.password)
+      .pipe(
+        switchMap((jwt) => {
+          localStorage.setItem('access_token', jwt.token);
+          if (!avatar) return of(null);
+          return this.cnoulegAPIService.updateUser(
+            avatar,
+            data.username,
+            data.bio,
+            data.birthdate,
+            // La modifica del profilo riscrive il ruolo: vuoto diventerebbe "", non "other"
+            data.role || 'other',
+            data.school,
+            data.subject,
+            data.gender,
+            false
+          );
+        }),
+        catchError(() => of(null))
       )
-      .subscribe({
-        next: (v) => {
-          localStorage.setItem('access_token', v.token);
-        },
-        error: (err) => {
-          if (
-            err.status === 404 &&
-            this.emailRef.nativeElement.value.trim().length > 0
-          )
-            this.email.setErrors({ doesntExist: true });
-          else {
-            this.email.setErrors({ doesntExist: null });
-            this.email.updateValueAndValidity();
-          }
-
-          if (
-            err.status === 401 &&
-            this.passwordRef.nativeElement.value.trim().length > 0
-          )
-            this.password.setErrors({ doesntExist: true });
-          else {
-            this.password.setErrors({ doesntExist: null });
-            this.password.updateValueAndValidity();
-          }
-
-          this.updateEmailErrorMessage();
-          this.updatePasswordErrorMessage();
-        },
+      .subscribe(() => {
+        this.router.navigateByUrl('/registrationDone', { replaceUrl: true });
       });
+  }
+
+  // ------------------------------------------------------ immagine del profilo
+
+  setAvatar(blob: Blob | null): void {
+    if (this.avatarUrl) URL.revokeObjectURL(this.avatarUrl);
+    this.avatarBlob = blob;
+    this.avatarUrl = blob ? URL.createObjectURL(blob) : null;
+    this.avatarMessage = '';
+  }
+
+  ngOnDestroy(): void {
+    if (this.avatarUrl) URL.revokeObjectURL(this.avatarUrl);
   }
 
   setGender(gender: string) {

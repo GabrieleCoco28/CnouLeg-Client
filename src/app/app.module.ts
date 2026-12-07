@@ -25,6 +25,8 @@ import { CommentCardComponent } from './comment-card/comment-card.component';
 import { MediaViewerComponent } from './media-viewer/media-viewer.component';
 import { NoteCardComponent } from './note-card/note-card.component';
 import { ScanNotesDialogComponent } from './scan-notes-dialog/scan-notes-dialog.component';
+import { AvatarCropDialogComponent } from './avatar-crop-dialog/avatar-crop-dialog.component';
+import { AvatarPickerComponent } from './avatar-picker/avatar-picker.component';
 import { NoteNotFoundComponent } from './note-not-found/note-not-found.component';
 import { SearchHeaderComponent } from './search-header/search-header.component';
 import { RegisterComponent } from './register/register.component';
@@ -101,6 +103,8 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         MediaViewerComponent,
         NoteCardComponent,
         ScanNotesDialogComponent,
+        AvatarCropDialogComponent,
+        AvatarPickerComponent,
         NoteNotFoundComponent,
         SearchHeaderComponent,
         RegisterComponent,
