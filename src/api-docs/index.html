@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+  <meta charset="utf-8">
+  <title>CnouLeg API</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Documentazione OpenAPI delle API di CnouLeg">
+  <link rel="icon" type="image/x-icon" href="/assets/ColoredLogo.ico">
+  <link rel="stylesheet" href="/api/swagger-ui.css">
+  <script src="/api/theme.js"></script>
+  <style>
+    body {
+      margin: 0;
+    }
+
+    html:not(.dark-mode) body {
+      background: #fafafa;
+    }
+
+    /* Pulsante del tema, in alto a destra come nell'app (scorre via con l'intestazione) */
+    #theme-toggle {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #3b4151;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    #theme-toggle:hover {
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    #theme-toggle:focus-visible {
+      outline: 2px solid #49cc90;
+      outline-offset: 2px;
+    }
+
+    #theme-toggle svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
+
+    .dark-mode #theme-toggle {
+      color: #e4e6e6;
+    }
+
+    .dark-mode #theme-toggle:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+
+<body>
+  <button type="button" id="theme-toggle"></button>
+  <div id="swagger-ui"></div>
+  <script src="/api/swagger-ui-bundle.js"></script>
+  <script src="/api/swagger-init.js"></script>
+</body>
+
+</html>

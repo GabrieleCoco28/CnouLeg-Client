@@ -35,6 +35,16 @@
                 "output": ".well-known"
               },
               {
+                "glob": "**/*",
+                "input": "src/api-docs",
+                "output": "api"
+              },
+              {
+                "glob": "{swagger-ui.css,swagger-ui-bundle.js}",
+                "input": "node_modules/swagger-ui-dist",
+                "output": "api"
+              },
+              {
                 "glob": "*.min.css",
                 "input": "node_modules/prismjs/themes",
                 "output": "assets/prism-themes"

@@ -2,6 +2,13 @@
   "hosting": {
     "public": "dist/cnou-leg-client/browser",
     "ignore": ["firebase.json", "**/node_modules/**"],
+    "redirects": [
+      {
+        "source": "/api",
+        "destination": "/api/",
+        "type": 301
+      }
+    ],
     "rewrites": [
       {
         "source": "**",
@@ -32,6 +39,12 @@
         "headers": [
           { "key": "Content-Type", "value": "application/json" },
           { "key": "Cache-Control", "value": "public, max-age=3600" }
+        ]
+      },
+      {
+        "source": "/api/**",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
         ]
       },
       {
