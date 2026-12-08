@@ -1,0 +1,9 @@
+<div
+    style="margin: 0; padding: 0; width: 100%; text-align: center; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+    <h1 style="font-size: 3em;">{{translator.t('accountSuccessfullyDeleted')}}</h1>
+    <br>
+    <a mat-fab extended href="/" (click)="$event.preventDefault(); goHome()">
+        <mat-icon class="material-symbols-rounded">home</mat-icon>
+        {{translator.t('backToHome')}}
+    </a>
+</div>

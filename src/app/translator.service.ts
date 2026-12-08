@@ -961,6 +961,138 @@ export class TranslatorService {
       it: 'Accedi per continuare.',
       en: 'Log in to continue.',
     },
+    securitySection: {
+      it: 'Accesso e sicurezza',
+      en: 'Sign-in and security',
+    },
+    loginEmail: {
+      it: 'Email di accesso',
+      en: 'Sign-in email',
+    },
+    loginEmailDescription: {
+      it: "L'indirizzo che usi per accedere. Per cambiarlo serve la password attuale.",
+      en: 'The address you use to sign in. You need your current password to change it.',
+    },
+    passwordDescription: {
+      it: 'Dopo il cambio resterai connesso su questo dispositivo, mentre sugli altri dovrai accedere di nuovo.',
+      en: "After changing it you'll stay signed in on this device, but you'll have to sign in again on the others.",
+    },
+    changeEmail: {
+      it: 'Cambia email',
+      en: 'Change email',
+    },
+    changePassword: {
+      it: 'Cambia password',
+      en: 'Change password',
+    },
+    changeEmailDialogText: {
+      it: 'Inserisci il nuovo indirizzo e la password attuale per confermare.',
+      en: 'Enter the new address and your current password to confirm.',
+    },
+    changePasswordDialogText: {
+      it: 'Gli altri dispositivi verranno disconnessi; su questo resterai connesso.',
+      en: "Your other devices will be signed out; you'll stay signed in on this one.",
+    },
+    newEmail: {
+      it: 'Nuova email',
+      en: 'New email',
+    },
+    currentPassword: {
+      it: 'Password attuale',
+      en: 'Current password',
+    },
+    newPassword: {
+      it: 'Nuova password',
+      en: 'New password',
+    },
+    currentPasswordRequired: {
+      it: 'Inserisci la password attuale',
+      en: 'Enter your current password',
+    },
+    newPasswordRequired: {
+      it: 'Inserisci la nuova password',
+      en: 'Enter the new password',
+    },
+    samePassword: {
+      it: 'La nuova password deve essere diversa da quella attuale',
+      en: 'The new password must be different from the current one',
+    },
+    saveChanges: {
+      it: 'Salva',
+      en: 'Save',
+    },
+    savingChanges: {
+      it: 'Salvataggio…',
+      en: 'Saving…',
+    },
+    emailChanged: {
+      it: 'Email aggiornata',
+      en: 'Email updated',
+    },
+    passwordChanged: {
+      it: 'Password aggiornata. Gli altri dispositivi sono stati disconnessi.',
+      en: 'Password updated. Your other devices have been signed out.',
+    },
+    dangerZone: {
+      it: 'Zona pericolosa',
+      en: 'Danger zone',
+    },
+    deleteAccount: {
+      it: 'Elimina account',
+      en: 'Delete account',
+    },
+    deleteAccountDescription: {
+      it: "Il tuo profilo verrà eliminato definitivamente insieme a tutte le tue note, compresi i loro allegati, le valutazioni e i commenti ricevuti. Verranno eliminati anche i commenti, i like e le valutazioni che hai lasciato. L'operazione è irreversibile.",
+      en: "Your profile will be permanently deleted along with all your notes, including their attachments and the ratings and comments they received. The comments, likes and ratings you left will be deleted too. This can't be undone.",
+    },
+    deleteAccountConfirm: {
+      it: 'Vuoi davvero eliminare il tuo account? Il profilo, le note, i commenti, i like e le valutazioni verranno eliminati e non potranno essere recuperati.',
+      en: "Do you really want to delete your account? Your profile, notes, comments, likes and ratings will be deleted and can't be recovered.",
+    },
+    typeUsernameToConfirm: {
+      it: 'Per confermare, scrivi il tuo username: {username}',
+      en: 'To confirm, type your username: {username}',
+    },
+    deletingAccount: {
+      it: 'Eliminazione…',
+      en: 'Deleting…',
+    },
+    accountSuccessfullyDeleted: {
+      it: 'Account eliminato con successo!',
+      en: 'Account successfully deleted!',
+    },
+    backToHome: {
+      it: 'Torna alla home',
+      en: 'Back to home',
+    },
+    errorForbidden: {
+      it: 'Non hai i permessi per farlo.',
+      en: "You don't have permission to do that.",
+    },
+    commentMenu: {
+      it: 'Altre azioni',
+      en: 'More actions',
+    },
+    reportComment: {
+      it: 'Segnala',
+      en: 'Report',
+    },
+    reportComingSoon: {
+      it: 'La segnalazione dei commenti arriverà presto.',
+      en: 'Reporting comments is coming soon.',
+    },
+    deleteCommentConfirm: {
+      it: 'Eliminare questo commento? Non si potrà recuperare.',
+      en: "Delete this comment? It can't be recovered.",
+    },
+    deleteCommentWithRepliesConfirm: {
+      it: 'Eliminare questo commento e le sue risposte? Non si potranno recuperare.',
+      en: "Delete this comment and its replies? They can't be recovered.",
+    },
+    commentDeleted: {
+      it: 'Commento eliminato',
+      en: 'Comment deleted',
+    },
     errorSessionExpired: {
       it: 'Sessione scaduta: accedi di nuovo.',
       en: 'Session expired: please log in again.',

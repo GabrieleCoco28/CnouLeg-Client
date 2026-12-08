@@ -2,10 +2,13 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  EventEmitter,
   Input,
   OnInit,
+  Output,
   ViewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  inject,
 } from '@angular/core';
 import {
   CnouLegAPIService,
@@ -17,6 +20,9 @@ import { TranslatorService } from '../translator.service';
 import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
 import { isAuthError } from '../api-error.interceptor';
+import { HttpErrorResponse } from '@angular/common/http';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 
 @Component({
     selector: 'app-comment-card',
@@ -27,6 +33,15 @@ import { isAuthError } from '../api-error.interceptor';
 })
 export class CommentCardComponent implements OnInit {
   @Input() data!: Comment;
+  /** Autore della nota: può eliminare anche i commenti degli altri */
+  @Input() noteAuthorId?: string;
+  /** Commento principale eliminato (con le sue risposte): la nota lo toglie dalla lista */
+  @Output() deleted = new EventEmitter<string>();
+  private snackBar = inject(MatSnackBar);
+  /** Utente collegato (dal token), per decidere quali azioni mostrare */
+  private currentUserId?: string;
+  /** Eliminazioni in corso, per non mandare due volte la stessa richiesta */
+  private deleting = new Set<string>();
   @ViewChild("likeLabel") likeLabel!: ElementRef<HTMLElement>;
   public subcommentsIdsLoaded: string[] = [];
   public subcommentsInfo: Comment[] = [{} as Comment];
@@ -42,6 +57,7 @@ export class CommentCardComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.currentUserId = this.cnoulegAPIService.getUserIdFromJWT();
     this.loadComment();
     this.loadSubComments();
   }
@@ -153,6 +169,60 @@ export class CommentCardComponent implements OnInit {
           },
         });
     }
+  }
+
+  /** Elimina: chi ha scritto il commento o l'autore della nota (lo stesso controllo del server) */
+  canDelete(comment: Comment): boolean {
+    const user = this.currentUserId;
+    return !!user && !!comment?._id && (comment.user_id === user || this.noteAuthorId === user);
+  }
+
+  /** Segnala: i commenti degli altri, anche senza aver fatto l'accesso */
+  canReport(comment: Comment): boolean {
+    return !!comment?._id && comment.user_id !== this.currentUserId;
+  }
+
+  confirmDelete(comment: Comment, isReply: boolean): void {
+    const withReplies = !isReply && this.subcommentsInfo.some((reply) => reply._id);
+    ConfirmDialogComponent.ask(this.dialog, {
+      message: this.translator.t(withReplies ? 'deleteCommentWithRepliesConfirm' : 'deleteCommentConfirm'),
+      confirm: this.translator.t('delete'),
+      destructive: true,
+    }).subscribe((confirmed) => {
+      if (confirmed) this.deleteComment(comment, isReply);
+    });
+  }
+
+  private deleteComment(comment: Comment, isReply: boolean): void {
+    if (this.deleting.has(comment._id)) return;
+    this.deleting.add(comment._id);
+    const remove = () => {
+      if (isReply) this.subcommentsInfo = this.subcommentsInfo.filter((reply) => reply._id !== comment._id);
+      else this.deleted.emit(comment._id);
+    };
+    this.cnoulegAPIService.deleteComment(comment._id).subscribe({
+      next: () => {
+        this.deleting.delete(comment._id);
+        remove();
+        this.snackBar.open(this.translator.t('commentDeleted'), undefined, { duration: 3000 });
+      },
+      error: (err) => {
+        this.deleting.delete(comment._id);
+        // Già eliminato (es. dall'autore della nota in un'altra scheda): sparisce e basta
+        if (err instanceof HttpErrorResponse && err.status === 404) remove();
+        // Gli altri messaggi sono dell'intercettore
+        else if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
+      },
+    });
+  }
+
+  /** Da implementare: per ora solo un avviso */
+  report(): void {
+    if (!localStorage.getItem('access_token')) {
+      this.dialog.open(AccessDialogComponent);
+      return;
+    }
+    this.snackBar.open(this.translator.t('reportComingSoon'), undefined, { duration: 3000 });
   }
 
   auth() {

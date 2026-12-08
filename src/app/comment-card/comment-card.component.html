@@ -95,6 +95,8 @@
                 </button>
               </div>
             </div>
+
+            <ng-container *ngTemplateOutlet="menuButton; context: { $implicit: subcomment, reply: true }"></ng-container>
           </div>
           }
         </div>
@@ -102,4 +104,33 @@
       }
     </mat-accordion>
   </div>
+
+  <ng-container *ngTemplateOutlet="menuButton; context: { $implicit: data, reply: false }"></ng-container>
 </div>
+
+<!-- Pulsante ⋮ del commento o di una risposta: solo se c'è almeno un'azione -->
+<ng-template #menuButton let-comment let-reply="reply">
+  @if (canDelete(comment) || canReport(comment)) {
+  <button mat-icon-button type="button" class="comment-menu-btn" [matMenuTriggerFor]="commentMenu"
+    [matMenuTriggerData]="{ comment: comment, reply: reply }" [attr.aria-label]="translator.t('commentMenu')">
+    <mat-icon class="material-symbols-rounded">more_vert</mat-icon>
+  </button>
+  }
+</ng-template>
+
+<mat-menu #commentMenu xPosition="before">
+  <ng-template matMenuContent let-comment="comment" let-reply="reply">
+    @if (canReport(comment)) {
+    <button mat-menu-item (click)="report()">
+      <mat-icon class="material-symbols-rounded">flag</mat-icon>
+      <span>{{translator.t('reportComment')}}</span>
+    </button>
+    }
+    @if (canDelete(comment)) {
+    <button mat-menu-item class="delete-item" (click)="confirmDelete(comment, reply)">
+      <mat-icon class="material-symbols-rounded">delete</mat-icon>
+      <span>{{translator.t('delete')}}</span>
+    </button>
+    }
+  </ng-template>
+</mat-menu>

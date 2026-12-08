@@ -281,6 +281,11 @@ export class NoteComponent implements OnInit, OnDestroy {
     await Promise.race([rendered(), new Promise((resolve) => setTimeout(resolve, RENDER_TIMEOUT_MS))]);
   }
 
+  /** Commento eliminato dal suo menu (con le sue risposte) */
+  onCommentDeleted(id: string): void {
+    this.comments = this.comments.filter((comment) => comment._id !== id);
+  }
+
   comment(e: Event) {
     e.preventDefault();
     if (localStorage.getItem('access_token') === null) {

@@ -1,0 +1,24 @@
+<div class="confirm-dialog-shell" role="alertdialog" [attr.aria-label]="data.message">
+  <p class="confirm-dialog-text">{{data.message}}</p>
+  @if (data.typeToConfirm) {
+  <div class="field-group">
+    <div class="field-header">
+      <label class="field-label" for="confirm-dialog-input">{{data.typeToConfirm.label}}</label>
+    </div>
+    <mat-form-field appearance="fill" class="modern-field no-subscript">
+      <input matInput id="confirm-dialog-input" autocomplete="off" autocapitalize="off" spellcheck="false"
+        cdkFocusInitial [placeholder]="data.typeToConfirm.text" #typedInput
+        (input)="typed = typedInput.value" (keydown.enter)="close(true)">
+    </mat-form-field>
+  </div>
+  }
+  <div class="confirm-dialog-actions">
+    <button mat-stroked-button type="button" class="pill-btn" (click)="close(false)">
+      {{translator.t('cancel')}}
+    </button>
+    <button mat-flat-button type="button" class="pill-btn" [class.destructive]="data.destructive"
+      [disabled]="!canConfirm" (click)="close(true)">
+      {{data.confirm}}
+    </button>
+  </div>
+</div>

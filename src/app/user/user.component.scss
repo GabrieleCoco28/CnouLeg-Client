@@ -330,6 +330,83 @@ mat-card.profile-info-card {
     margin: -6px -8px -6px 0;
 }
 
+/* Zona pericolosa (modifica del profilo): eliminazione dell'account */
+.settings-zone {
+    margin: 0 0 1.25rem;
+    padding: 1.1rem 1.4rem 0.4rem;
+    border-radius: 16px;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.danger-zone {
+    --danger: #d93025;
+    margin-bottom: 2rem;
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+    background-color: color-mix(in srgb, var(--danger) 5%, transparent);
+}
+
+:host-context(body.dark-theme) .danger-zone {
+    --danger: #f28b82;
+}
+
+.danger-label {
+    color: var(--danger);
+    opacity: 1;
+}
+
+/* Una riga per impostazione: testo a sinistra, pulsante a destra */
+.zone-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem 0;
+
+    & + & {
+        border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+    }
+}
+
+.zone-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.zone-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.zone-description {
+    margin: 0.25rem 0 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    opacity: 0.75;
+}
+
+.zone-btn {
+    flex-shrink: 0;
+    border-radius: 9999px !important;
+
+    mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+    }
+
+    mat-spinner {
+        display: inline-block;
+        margin-right: 0.4rem;
+        vertical-align: middle;
+        --mat-progress-spinner-active-indicator-color: currentColor;
+    }
+}
+
+.danger-btn {
+    --mat-button-outlined-label-text-color: var(--danger);
+    --mat-button-outlined-outline-color: color-mix(in srgb, var(--danger) 60%, transparent);
+    --mat-button-outlined-state-layer-color: var(--danger);
+}
+
 @media (max-width: 600px) {
     .edit-fields-grid {
         grid-template-columns: 1fr;
@@ -338,5 +415,14 @@ mat-card.profile-info-card {
 
     mat-card.profile-info-card {
         padding: 1rem 1.05rem;
+    }
+
+    .settings-zone {
+        padding: 1rem 1.05rem 0.35rem;
+    }
+
+    .zone-row {
+        flex-direction: column;
+        align-items: stretch;
     }
 }

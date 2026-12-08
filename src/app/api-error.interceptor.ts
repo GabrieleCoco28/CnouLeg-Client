@@ -37,7 +37,9 @@ export const HANDLED_ERRORS = new HttpContextToken<number[] | true>(() => []);
  * - risposte HTTP 200 con `{ status >= 400, error }` nel corpo (Gemini)
  *   trasformate in errori con quello status;
  * - con un token non più valido (401/403) il token viene cancellato, così
- *   l'app torna allo stato "non loggato".
+ *   l'app torna allo stato "non loggato". Un 403 con `{ error }` nel corpo è
+ *   invece un permesso negato (es. eliminare il commento di un altro): la
+ *   sessione resta valida.
  */
 @Injectable()
 export class ApiErrorInterceptor implements HttpInterceptor {
@@ -79,7 +81,7 @@ export class ApiErrorInterceptor implements HttpInterceptor {
   private report(request: HttpRequest<unknown>, error: HttpErrorResponse): void {
     const hadToken = request.headers.has('Authorization');
     const sessionExpired =
-      hadToken && (error.status === 401 || error.status === 403) && !request.url.endsWith('/api/login');
+      hadToken && isAuthError(error) && !request.url.endsWith('/api/login');
     if (sessionExpired) localStorage.removeItem('access_token');
 
     const handled = request.context.get(HANDLED_ERRORS);
@@ -100,7 +102,7 @@ export function errorMessageKey(error: HttpErrorResponse): string {
     case 401:
       return 'errorLoginRequired';
     case 403:
-      return 'errorSessionExpired';
+      return isPermissionDenied(error) ? 'errorForbidden' : 'errorSessionExpired';
     case 404:
       return 'errorNotFound';
     case 422:
@@ -117,5 +119,14 @@ export function errorMessageKey(error: HttpErrorResponse): string {
 /** true se l'errore chiede di accedere di nuovo (token mancante, scaduto o non valido) */
 export function isAuthError(error: unknown): boolean {
   const status = (error as HttpErrorResponse | null)?.status;
-  return status === 401 || status === 403;
+  return status === 401 || (status === 403 && !isPermissionDenied(error));
+}
+
+/**
+ * 403 per un permesso mancante, con il token valido: il server lo manda con
+ * `{ status, error }` nel corpo, mentre per un token non valido risponde solo "Forbidden"
+ */
+export function isPermissionDenied(error: unknown): boolean {
+  const response = error as HttpErrorResponse | null;
+  return response?.status === 403 && typeof response.error?.error === 'string';
 }
