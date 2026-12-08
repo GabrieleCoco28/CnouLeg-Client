@@ -1,27 +1,110 @@
-# CnouLegClient
+# CnouLeg
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+CnouLeg è una piattaforma per condividere appunti universitari. Gli studenti pubblicano note in
+Markdown, con formule, diagrammi e allegati, e le cercano per materia, corso e tag. Le note si
+possono valutare e commentare.
 
-## Development server
+Questo repository contiene il client web, scritto in Angular. Il server (API REST, MongoDB, SQL
+Server e conversione dei documenti) è in
+[CnouLeg-Docker](https://github.com/GabrieleCoco28/CnouLeg-Docker).
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- **Sito:** <https://cnouleg.web.app>
+- **Documentazione delle API:** <https://cnouleg.web.app/api>
 
-## Code scaffolding
+## Funzionalità
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+- **Ricerca** delle note per testo, materia, corso, tag e valutazione minima.
+- **Note in Markdown**, con:
+  - formule LaTeX (KaTeX);
+  - diagrammi Mermaid, con zoom e spostamento;
+  - codice con evidenziazione della sintassi (Prism) e pulsante per copiarlo;
+  - foto, video e documenti allegati, aperti in un visualizzatore.
+- **Editor** con anteprima, barra degli strumenti e modelli di diagrammi. Mantiene
+  l'indentazione come un editor di codice.
+- **Conversione in Markdown:**
+  - foto di appunti scritti a mano, trascritte da Gemini;
+  - documenti PDF, Word, OpenDocument, EPUB, Excel, PowerPoint, notebook Jupyter, LaTeX,
+    Typst e CSV.
+- **Commenti e risposte**, con like e dislike. Un commento può essere eliminato da chi l'ha
+  scritto o dall'autore della nota.
+- **Valutazioni** delle note da 1 a 5 stelle.
+- **Profili** con immagine, bio, scuola e materia.
+- **Gestione dell'account:**
+  - cambio di email e password; dopo un cambio password gli altri dispositivi vengono
+    disconnessi;
+  - eliminazione dell'account con tutti i suoi dati.
+- **Interfaccia** in italiano e in inglese, con tema chiaro e scuro.
+- **Immagini compresse nel browser** prima del caricamento.
 
-## Build
+## Tecnologie
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+- **Angular 22** con Angular Material.
+- **Markdown:** ngx-markdown e marked, con KaTeX, Mermaid e Prism.
+- **Hosting:** Firebase Hosting.
+- **Documentazione delle API:** Swagger UI.
 
-## Running unit tests
+## Sviluppo
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+Serve Node.js con npm.
 
-## Running end-to-end tests
+```bash
+npm install --legacy-peer-deps
+npm start
+```
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+`--legacy-peer-deps` serve per un conflitto tra le dipendenze di `@coreui/angular` e
+Angular Material.
 
-## Further help
+L'app si apre su <http://localhost:4200>. Per provarla da un telefono nella stessa rete, usa
+`npx ng serve --host 0.0.0.0 --ssl`.
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+L'indirizzo del server è in `apiUrl`, in
+[`src/app/cnou-leg-api.service.ts`](src/app/cnou-leg-api.service.ts), e di default punta al
+server di produzione. Per lavorare con un server locale avviato con Docker Compose, cambialo in
+`https://localhost`.
+
+### Comandi
+
+| Comando | Cosa fa |
+|---|---|
+| `npm start` | Server di sviluppo con ricaricamento automatico |
+| `npm run build` | Build di produzione in `dist/cnou-leg-client/browser` |
+| `npm test` | Test unitari |
+| `node scripts/generate-treeview-icons.mjs` | Rigenera le icone dei file per i diagrammi Mermaid `treeView` |
+
+## Pubblicazione
+
+```bash
+npm run build
+firebase deploy --only hosting
+```
+
+La configurazione è in [`firebase.json`](firebase.json). Tutti i percorsi vengono serviti
+dall'app Angular, tranne i file statici, come la documentazione delle API in `/api/` e
+`/.well-known/assetlinks.json`.
+
+## Documentazione delle API
+
+La pagina `/api/` mostra con Swagger UI il file [`src/api-docs/openapi.yaml`](src/api-docs/openapi.yaml).
+Questo file è una copia di `docs/openapi.yaml` del repository del server: quando le API cambiano,
+va ricopiato qui prima della pubblicazione.
+
+Swagger UI è incluso nella build, quindi la pagina non carica niente da servizi esterni. Segue il
+tema chiaro o scuro scelto nell'app.
+
+## Struttura
+
+```
+src/
+├── app/                 componenti, servizi e stili dell'app
+│   ├── cnou-leg-api.service.ts   chiamate al server
+│   ├── api-error.interceptor.ts  gestione degli errori e delle sessioni scadute
+│   ├── translator.service.ts     testi in italiano e in inglese
+│   ├── markdown-editor/          editor delle note
+│   ├── note/                     pagina di una nota
+│   ├── search/                   ricerca
+│   └── user/                     profilo e impostazioni dell'account
+├── api-docs/            pagina della documentazione delle API (servita in /api/)
+├── assets/              loghi, icone e temi
+└── .well-known/         assetlinks.json per l'app Android
+```
