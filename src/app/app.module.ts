@@ -32,8 +32,11 @@ import { SearchHeaderComponent } from './search-header/search-header.component';
 import { RegisterComponent } from './register/register.component';
 import { LoginRegisterHeaderComponent } from './login-register-header/login-register-header.component';
 import { SuccessfulRegistrationComponent } from './successful-registration/successful-registration.component';
+import { AccountDeletedComponent } from './account-deleted/account-deleted.component';
 import { LoginComponent } from './login/login.component';
 import { AccessDialogComponent } from './access-dialog/access-dialog.component';
+import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.component';
+import { CredentialsDialogComponent } from './credentials-dialog/credentials-dialog.component';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatDivider } from '@angular/material/divider';
@@ -110,8 +113,11 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         RegisterComponent,
         LoginRegisterHeaderComponent,
         SuccessfulRegistrationComponent,
+        AccountDeletedComponent,
         LoginComponent,
         AccessDialogComponent,
+        ConfirmDialogComponent,
+        CredentialsDialogComponent,
         UserComponent,
         UserNotFoundComponent,
         SnackBarCopiedToClipboardComponent,

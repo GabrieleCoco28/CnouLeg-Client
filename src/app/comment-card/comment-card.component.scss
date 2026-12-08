@@ -335,3 +335,64 @@
         pointer-events: none;
     }
 }
+/* Pulsante ⋮ con Segnala ed Elimina, in alto a destra del commento */
+.comment-menu-btn {
+    flex-shrink: 0;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    padding: 0 !important;
+    margin: -0.2rem -0.35rem 0 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    color: inherit !important;
+    --mat-icon-button-state-layer-size: 32px;
+    --mat-icon-button-touch-target-size: 32px;
+
+    mat-icon {
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+        line-height: 20px;
+        opacity: 0.7;
+    }
+
+    &:hover mat-icon,
+    &[aria-expanded="true"] mat-icon {
+        opacity: 1;
+    }
+}
+
+/* Col mouse compare passando sul commento (come su YouTube); sui touch è sempre visibile */
+@media (hover: hover) {
+    .comment-item > .comment-menu-btn,
+    .subcomment-item > .comment-menu-btn {
+        opacity: 0;
+        transition: opacity 0.15s ease;
+    }
+
+    .comment-item:hover > .comment-menu-btn,
+    .subcomment-item:hover > .comment-menu-btn,
+    .comment-item > .comment-menu-btn:focus-visible,
+    .subcomment-item > .comment-menu-btn:focus-visible,
+    .comment-item > .comment-menu-btn[aria-expanded="true"],
+    .subcomment-item > .comment-menu-btn[aria-expanded="true"] {
+        opacity: 1;
+    }
+}
+
+/* Il commento principale mostra il suo ⋮ solo passando sulla sua parte, non sulle risposte */
+@media (hover: hover) {
+    .comment-item:has(.subcomment-item:hover) > .comment-menu-btn:not([aria-expanded="true"]) {
+        opacity: 0;
+    }
+}
+
+.delete-item {
+    color: #d93025;
+
+    mat-icon {
+        color: inherit;
+    }
+}

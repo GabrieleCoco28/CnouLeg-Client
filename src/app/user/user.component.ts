@@ -11,6 +11,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
 import { isAuthError } from '../api-error.interceptor';
 import { DEFAULT_AVATAR_URL } from '../avatar-picker/avatar-picker.component';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import { CredentialsChange, CredentialsDialogComponent } from '../credentials-dialog/credentials-dialog.component';
 
 @Component({
     selector: 'app-user',
@@ -47,6 +49,8 @@ export class UserComponent {
   private pendingAvatarUrl: string | null = null;
 
   public noteInfo: Note[] = [{} as Note];
+  /** Eliminazione dell'account in corso: pulsante disattivato */
+  public deletingAccount = false;
   
   constructor(
     public route: ActivatedRoute,
@@ -221,6 +225,58 @@ export class UserComponent {
       },
       // La nota resta in lista; il messaggio è dell'intercettore
       error: (err) => {
+        if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
+      },
+    });
+  }
+
+  /**
+   * Accesso e sicurezza: cambio di email o password in un dialog, subito e a parte
+   * rispetto al salvataggio del profilo. Con la password il dialog salva già il token nuovo
+   */
+  changeCredentials(mode: CredentialsChange) {
+    if (!this.isCurrentUser) return;
+    CredentialsDialogComponent.open(this.dialog, mode).subscribe((changed) => {
+      if (changed) {
+        this.snackBar.open(this.translator.t(changed === 'email' ? 'emailChanged' : 'passwordChanged'), undefined, { duration: 4000 });
+      } else if (!localStorage.getItem('access_token')) {
+        // Chiuso perché la sessione non vale più (l'intercettore ha tolto il token)
+        this.dialog.open(AccessDialogComponent);
+      }
+    });
+  }
+
+  /**
+   * Zona pericolosa: elimina l'account dopo una conferma in cui va scritto lo
+   * username. Poi la sessione finisce e si torna alla pagina iniziale
+   */
+  confirmDeleteAccount() {
+    if (!this.isCurrentUser || this.deletingAccount) return;
+    const username = this.userInfo?.username?.trim();
+    ConfirmDialogComponent.ask(this.dialog, {
+      message: this.translator.t('deleteAccountConfirm'),
+      confirm: this.translator.t('deleteAccount'),
+      destructive: true,
+      typeToConfirm: username
+        ? { text: username, label: this.translator.t('typeUsernameToConfirm').replace('{username}', username) }
+        : undefined,
+    }).subscribe((confirmed) => {
+      if (confirmed) this.deleteAccount();
+    });
+  }
+
+  private deleteAccount() {
+    this.deletingAccount = true;
+    this.cnoulegAPIService.deleteAccount().subscribe({
+      next: () => {
+        localStorage.removeItem('access_token');
+        // Un eventuale errore di un tentativo precedente non ha più senso
+        this.snackBar.dismiss();
+        this.router.navigateByUrl('/accountDeleted', { replaceUrl: true });
+      },
+      // L'account resta; il messaggio è dell'intercettore
+      error: (err) => {
+        this.deletingAccount = false;
         if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
       },
     });

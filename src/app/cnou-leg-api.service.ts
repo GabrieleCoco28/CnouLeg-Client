@@ -170,6 +170,17 @@ export class CnouLegAPIService {
     return this.http.post(this.apiUrl + "/api/comments", {text, post_id, parent_id});
   }
 
+  /**
+   * Elimina un commento (con tutte le sue risposte) o una risposta. Può farlo chi
+   * l'ha scritto o l'autore della nota. 404 = già eliminato: lo gestisce il chiamante
+   */
+  public deleteComment(comment_id: string): Observable<{ status: number; deleted: number }> {
+    return this.http.delete<{ status: number; deleted: number }>(this.apiUrl + "/api/comments", {
+      body: { comment_id },
+      context: errorContext([404]),
+    });
+  }
+
   /** Registrazione: il 409 (email già registrata) lo gestisce il form */
   public sendRegistrationData(data: RegistrationData): Observable<any> {
     return this.http.post(this.apiUrl + "/api/user", data, { context: errorContext([409]) });
@@ -207,6 +218,31 @@ export class CnouLegAPIService {
       const claims = atob(localStorage.getItem('access_token')?.split('.')[1] as string);
       return JSON.parse(claims).id;
     }
+  }
+
+  /**
+   * Cambia la password. Il server invalida tutte le sessioni e restituisce un token
+   * nuovo per questa. 403 (password attuale errata) lo gestisce il dialog
+   */
+  public changePassword(current_password: string, new_password: string): Observable<{ status: number; token: string }> {
+    return this.http.put<{ status: number; token: string }>(this.apiUrl + "/api/user/password",
+      { current_password, new_password }, { context: errorContext([403]) });
+  }
+
+  /** Cambia l'email di accesso. 403 (password errata) e 409 (email già usata) li gestisce il dialog */
+  public changeEmail(email: string, password: string): Observable<{ status: number; email: string }> {
+    return this.http.put<{ status: number; email: string }>(this.apiUrl + "/api/user/email",
+      { email, password }, { context: errorContext([403, 409]) });
+  }
+
+  /**
+   * Elimina l'account della sessione (quello del token) con note, commenti, like,
+   * valutazioni e immagine. Timeout lungo: con tante note il server ci mette un po'
+   */
+  public deleteAccount(): Observable<{ status: number; deleted: Record<string, number> }> {
+    return this.http.delete<{ status: number; deleted: Record<string, number> }>(this.apiUrl + "/api/user", {
+      context: errorContext([], UPLOAD_TIMEOUT_MS),
+    });
   }
 
   public updateUser(imageData: Blob | null, username: string, bio: string, birthdate: string, role: string, school: string, subject: string, gender: string, pic_deleted: boolean ) {

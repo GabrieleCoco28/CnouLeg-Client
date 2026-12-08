@@ -229,6 +229,54 @@
 }
 </mat-card>
 
+<!-- Accesso e sicurezza e zona pericolosa: solo modificando il proprio profilo.
+     Si applicano subito, a parte rispetto al salvataggio del profilo -->
+@if (isCurrentUser && isEditMode) {
+<section class="settings-zone" aria-labelledby="security-zone-title">
+  <h2 class="section-label" id="security-zone-title">{{translator.t('securitySection')}}</h2>
+  <div class="zone-row">
+    <div class="zone-text">
+      <span class="zone-title">{{translator.t('loginEmail')}}</span>
+      <p class="zone-description">{{translator.t('loginEmailDescription')}}</p>
+    </div>
+    <button mat-stroked-button type="button" class="zone-btn" (click)="changeCredentials('email')">
+      <mat-icon class="material-symbols-rounded">mail</mat-icon>
+      <span>{{translator.t('changeEmail')}}</span>
+    </button>
+  </div>
+  <div class="zone-row">
+    <div class="zone-text">
+      <span class="zone-title">Password</span>
+      <p class="zone-description">{{translator.t('passwordDescription')}}</p>
+    </div>
+    <button mat-stroked-button type="button" class="zone-btn" (click)="changeCredentials('password')">
+      <mat-icon class="material-symbols-rounded">password</mat-icon>
+      <span>{{translator.t('changePassword')}}</span>
+    </button>
+  </div>
+</section>
+
+<section class="settings-zone danger-zone" aria-labelledby="danger-zone-title">
+  <h2 class="section-label danger-label" id="danger-zone-title">{{translator.t('dangerZone')}}</h2>
+  <div class="zone-row">
+    <div class="zone-text">
+      <span class="zone-title">{{translator.t('deleteAccount')}}</span>
+      <p class="zone-description">{{translator.t('deleteAccountDescription')}}</p>
+    </div>
+    <button mat-stroked-button type="button" class="zone-btn danger-btn" [disabled]="deletingAccount"
+      (click)="confirmDeleteAccount()">
+      <!-- Un solo elemento per ramo: così mat-icon va nello spazio dell'icona del pulsante -->
+      @if (deletingAccount) {
+      <mat-spinner diameter="16"></mat-spinner>
+      } @else {
+      <mat-icon class="material-symbols-rounded">delete_forever</mat-icon>
+      }
+      <span>{{translator.t(deletingAccount ? 'deletingAccount' : 'deleteAccount')}}</span>
+    </button>
+  </div>
+</section>
+}
+
 <!-- Lista note pubblicate -->
 <div class="notes-section" [hidden]="isEditMode">
   <div class="notes-section-header">
