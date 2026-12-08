@@ -1,0 +1,1191 @@
+openapi: 3.1.0
+info:
+  title: CnouLeg API
+  version: 1.0.0
+  description: |
+    API di CnouLeg, la piattaforma per condividere appunti universitari: account e sessioni,
+    note con allegati, commenti, valutazioni, like, file e conversione in Markdown di foto
+    e documenti.
+
+    ## Autenticazione
+    Gli endpoint protetti richiedono l'header `Authorization: Bearer <token>`, con il token
+    restituito da `POST /api/login` (o da `PUT /api/user/password`). Il token è un JWT firmato
+    dal server con payload `{ id, ver }`:
+    - `id`: id dell'account; è l'unico modo in cui gli endpoint sanno chi fa la richiesta;
+    - `ver`: versione dei token dell'account. A ogni cambio password aumenta, e i token con
+      una versione precedente smettono di valere. I token emessi prima dell'introduzione di
+      `ver` valgono come versione 0.
+
+    A ogni richiesta il server controlla la firma, che l'account esista ancora e che `ver`
+    sia quella attuale.
+
+    ## Convenzioni sugli errori
+    - `401` (corpo `Unauthorized`): token mancante, account eliminato o token superato da un
+      cambio password. Il client deve far accedere di nuovo l'utente.
+    - `403` senza corpo JSON (corpo `Forbidden`): token non valido (firma errata o malformato).
+      Anche in questo caso il client deve far accedere di nuovo l'utente.
+    - `403` con `{ status, error }`: permesso negato con una sessione valida (per esempio la
+      password attuale è sbagliata, o la risorsa appartiene a un altro utente). Il client
+      mostra l'errore senza far uscire l'utente.
+    - Gli altri errori hanno, dove indicato, il corpo `{ status, error }`.
+
+    ## Risposte lunghe (Gemini)
+    `POST /api/gemini` e `POST /api/convert` per i PDF possono durare oltre un minuto. Il server
+    invia subito lo status HTTP 200 e poi uno spazio ogni 5 secondi per tenere aperta la
+    connessione; alla fine invia il JSON. Per questo un errore di Gemini arriva con HTTP 200 e
+    `{ status: 500, error }` nel corpo: va controllato il campo `status`.
+servers:
+  - url: https://cochome.ddns.net
+    description: Server
+  - url: https://localhost
+    description: Sviluppo locale (Docker Compose)
+
+tags:
+  - name: Account
+    description: Registrazione, login, sessioni, credenziali ed eliminazione dell'account
+  - name: Utenti
+    description: Profili pubblici e modifica del proprio profilo
+  - name: Note
+    description: Ricerca, pubblicazione, modifica ed eliminazione delle note
+  - name: Commenti
+    description: Commenti alle note e risposte ai commenti
+  - name: Valutazioni e like
+    description: Voti alle note (1-5 stelle) e like/dislike ai commenti
+  - name: File
+    description: Immagini di profilo e allegati delle note
+  - name: Conversioni
+    description: Trascrizione di foto di appunti e conversione di documenti in Markdown
+
+paths:
+  # ---------------------------------------------------------------------------
+  # Account
+  # ---------------------------------------------------------------------------
+  /api/validate_email:
+    get:
+      tags: [Account]
+      summary: Controlla se un'email è già registrata
+      description: Usato dalla registrazione prima di creare l'account.
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema: { type: string, maxLength: 255 }
+          description: Viene normalizzata (spazi rimossi, minuscolo) prima del controllo.
+      responses:
+        "200":
+          description: Esito del controllo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [exists]
+                properties:
+                  exists: { type: boolean }
+        "400":
+          $ref: "#/components/responses/SimpleError"
+        "500":
+          $ref: "#/components/responses/PlainServerError"
+
+  /api/user:
+    post:
+      tags: [Account]
+      summary: Registra un nuovo account
+      description: |
+        Crea il profilo in MongoDB e le credenziali in MSSQL (password salvata con bcrypt).
+        Non restituisce un token: dopo la registrazione il client chiama `POST /api/login`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, username, birthdate]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+                password:
+                  type: string
+                  minLength: 1
+                  description: bcrypt considera solo i primi 72 byte.
+                username:
+                  {
+                    type: string,
+                    maxLength: 30,
+                    description: Troncato a 30 caratteri.,
+                  }
+                birthdate: { type: string, example: "2000-01-31" }
+                gender: { type: string, enum: [male, female, other] }
+                role: { type: string, default: other }
+                school: { type: string, maxLength: 40 }
+                bio: { type: string, maxLength: 500 }
+                subject: { type: string, maxLength: 40 }
+      responses:
+        "200":
+          description: Account creato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  insertedId: { $ref: "#/components/schemas/ObjectId" }
+                  result:
+                    {
+                      description: "Dati interni di MSSQL, senza valore per il client.",
+                    }
+        "400":
+          $ref: "#/components/responses/SimpleError"
+        "409":
+          description: Email già registrata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SimpleError" }
+              example: { error: Email already registered. }
+        "500":
+          description: Errore interno, anche se manca `username`
+    put:
+      tags: [Utenti]
+      summary: Modifica il proprio profilo
+      description: |
+        Aggiorna il profilo dell'utente autenticato. L'immagine di profilo cambia solo se viene
+        caricata (`avatar`) o rimossa (`pic_deleted`); viene convertita dal server in un JPEG
+        256×256. Il genere cambia solo se è uno dei valori previsti.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [username, birthdate]
+              properties:
+                username: { type: string, maxLength: 30 }
+                birthdate: { type: string }
+                gender: { type: string, enum: [male, female, other] }
+                role: { type: string }
+                school: { type: string, maxLength: 40 }
+                bio: { type: string, maxLength: 500 }
+                subject: { type: string, maxLength: 40 }
+                pic_deleted:
+                  type: string
+                  description: Se presente e non vuoto, rimuove l'immagine di profilo.
+                avatar:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG, WebP, GIF o AVIF; max 5 MB e 24 megapixel.
+      responses:
+        "200":
+          $ref: "#/components/responses/StatusOk"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+        "500":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags: [Account]
+      summary: Elimina il proprio account
+      description: |
+        Basta la sessione, senza body. Elimina, nell'ordine:
+        - le note dell'utente con valutazioni, commenti (e i loro like) e allegati;
+        - i suoi commenti sulle note degli altri: un commento principale insieme a tutte le
+          risposte, una risposta da sola;
+        - i like e le valutazioni che ha dato, ricalcolando i totali di commenti e note;
+        - immagine e profilo in MongoDB e, per ultime, le credenziali in MSSQL.
+
+        Se l'operazione si interrompe, l'utente può ancora autenticarsi e riprovare. Dopo
+        l'eliminazione il token riceve `401`.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Account eliminato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, const: 200 }
+                  deleted:
+                    type: object
+                    description: Quanti elementi sono stati cancellati
+                    properties:
+                      notes: { type: integer }
+                      comments: { type: integer }
+                      likes: { type: integer }
+                      ratings: { type: integer }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+        "500":
+          $ref: "#/components/responses/Error"
+
+  /api/login:
+    post:
+      tags: [Account]
+      summary: Accede e ottiene un token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Credenziali corrette
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token: { type: string, description: "JWT con `{ id, ver }`." }
+        "400":
+          $ref: "#/components/responses/SimpleError"
+        "401":
+          description: Password sbagliata (corpo `Unauthorized`)
+        "404":
+          description: Nessun account con questa email (corpo `Not Found`)
+        "500":
+          $ref: "#/components/responses/PlainServerError"
+
+  /api/auth:
+    get:
+      tags: [Account]
+      summary: Verifica la sessione
+      description: Risponde 200 se il token è valido, l'account esiste e la versione è attuale.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Sessione valida
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { $ref: "#/components/schemas/ObjectId" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/user/password:
+    put:
+      tags: [Account]
+      summary: Cambia la password
+      description: |
+        Richiede la password attuale. Incrementa la versione dei token: tutte le sessioni
+        aperte, compreso il vecchio token del dispositivo corrente, smettono di valere. Il
+        token nella risposta va salvato al posto di quello vecchio.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string }
+                new_password: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Password cambiata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, token]
+                properties:
+                  status: { type: integer, const: 200 }
+                  token:
+                    {
+                      type: string,
+                      description: "Nuovo JWT, con la versione aggiornata.",
+                    }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          $ref: "#/components/responses/WrongPasswordOrInvalidToken"
+        "500":
+          $ref: "#/components/responses/Error"
+
+  /api/user/email:
+    put:
+      tags: [Account]
+      summary: Cambia l'email di accesso
+      description: Richiede la password attuale. Le sessioni aperte restano valide.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+                password: { type: string, description: Password attuale. }
+      responses:
+        "200":
+          description: Email cambiata (o già uguale a quella attuale)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, const: 200 }
+                  email:
+                    {
+                      type: string,
+                      description: "Email salvata, normalizzata (minuscolo, senza spazi).",
+                    }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          $ref: "#/components/responses/WrongPasswordOrInvalidToken"
+        "409":
+          description: Email già usata da un altro account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { status: 409, error: Email already registered. }
+        "500":
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Utenti
+  # ---------------------------------------------------------------------------
+  /api/users/:
+    get:
+      tags: [Utenti]
+      summary: Profili pubblici
+      description: |
+        Senza parametri restituisce tutti i profili; con `include_id` solo quelli indicati
+        (gli id non validi vengono ignorati).
+      parameters:
+        - name: include_id[]
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items: { $ref: "#/components/schemas/ObjectId" }
+          description: Id dei profili da restituire. È accettato anche un singolo `include_id`.
+      responses:
+        "200":
+          description: Profili trovati
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: "#/components/schemas/UserProfile" }
+        "500":
+          $ref: "#/components/responses/SimpleError"
+
+  # ---------------------------------------------------------------------------
+  # Note
+  # ---------------------------------------------------------------------------
+  /api/notes:
+    get:
+      tags: [Note]
+      summary: Cerca le note, o ne legge una
+      description: |
+        Tre modi, in ordine di precedenza:
+        1. `id`: restituisce la nota (corpo vuoto se non esiste);
+        2. `user_id`: tutte le note di un autore, dalla più recente;
+        3. altrimenti ricerca con i filtri, al massimo 100 note, dalla più recente.
+
+        Il percorso `/api/notes/`, con la barra finale, è equivalente.
+      parameters:
+        - {
+            name: id,
+            in: query,
+            schema: { $ref: "#/components/schemas/ObjectId" },
+            description: "Id della nota. Un id non valido dà 500.",
+          }
+        - {
+            name: user_id,
+            in: query,
+            schema: { $ref: "#/components/schemas/ObjectId" },
+            description: Id dell'autore.,
+          }
+        - {
+            name: text,
+            in: query,
+            schema: { type: string },
+            description: Testo cercato nel titolo (senza distinzione tra maiuscole e minuscole).,
+          }
+        - {
+            name: rating,
+            in: query,
+            schema: { type: number, minimum: 0, maximum: 5 },
+            description: Media minima delle valutazioni.,
+          }
+        - name: tags[]
+          in: query
+          style: form
+          explode: true
+          schema: { type: array, items: { type: string } }
+          description: La nota deve avere tutti i tag indicati (corrispondenza parziale).
+        - {
+            name: subject,
+            in: query,
+            schema: { type: string, default: all },
+            description: "Materia; `all` per non filtrare.",
+          }
+        - {
+            name: school,
+            in: query,
+            schema: { type: string, default: all },
+            description: "Scuola o corso (campo `class`); `all` per non filtrare.",
+          }
+      responses:
+        "200":
+          description: Con `id` la nota (o corpo vuoto); negli altri casi `{ notes }`.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Note"
+                  - type: object
+                    properties:
+                      notes:
+                        type: array
+                        items: { $ref: "#/components/schemas/Note" }
+        "500":
+          description: Id non valido
+    post:
+      tags: [Note]
+      summary: Pubblica una nota
+      description: |
+        Il markdown viene sanitizzato: l'HTML pericoloso (script, eventi, link `javascript:`,
+        CSS di posizionamento...) viene rimosso, il resto resta invariato. Le foto allegate
+        vengono convertite in WebP quando conviene.
+
+        **Attenzione:** la risposta ha HTTP 200 anche se nel corpo `status` vale 201.
+
+        **Problema noto:** se `markdown` è più corto di 100 caratteri, o `title` o
+        `description` sono vuoti, il server non risponde e la richiesta resta in attesa.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/NoteForm" }
+            encoding:
+              images: { contentType: "image/*" }
+              videos: { contentType: "video/*" }
+      responses:
+        "200":
+          description: Nota pubblicata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, const: 201 }
+                  id: { $ref: "#/components/schemas/ObjectId" }
+        "400":
+          description: |
+            Markdown con HTML che non si riesce a rendere sicuro, o foto oltre i 200 megapixel.
+            Gli allegati già caricati vengono cancellati.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                {
+                  status: 400,
+                  error: "The note contains HTML that could not be made safe: remove the raw HTML and try again.",
+                }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+        "500":
+          $ref: "#/components/responses/Error"
+    put:
+      tags: [Note]
+      summary: Modifica una propria nota
+      description: |
+        Aggiorna titolo, materia, scuola, tag, descrizione e markdown (sanitizzato come in
+        pubblicazione).
+
+        **Problemi noti:** se la nota appartiene a un altro utente o non esiste, il server non
+        risponde; gli allegati inviati con la modifica non vengono collegati alla nota.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/NoteForm"
+                - type: object
+                  required: [note_id]
+                  properties:
+                    note_id: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "200":
+          $ref: "#/components/responses/StatusOk"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+    delete:
+      tags: [Note]
+      summary: Elimina una propria nota
+      description: Elimina la nota con valutazioni, commenti (risposte e like compresi) e allegati.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note_id]
+              properties:
+                note_id: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "200":
+          $ref: "#/components/responses/StatusOk"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          $ref: "#/components/responses/PermissionDeniedOrInvalidToken"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Commenti
+  # ---------------------------------------------------------------------------
+  /api/comments:
+    get:
+      tags: [Commenti]
+      summary: Commenti di una nota, o risposte a un commento
+      description: |
+        Con `post_id` i commenti principali della nota, dal più recente; con `parent_id` le
+        risposte al commento. Con un token valido ogni commento ha anche `user_like`, il voto
+        dato dall'utente (le risposte arrivano allora dalla più recente invece che dalla più
+        vecchia). Un token non valido o superato viene trattato come quello di un ospite.
+
+        Il percorso `/api/comments/`, con la barra finale, è equivalente.
+      security: [{}, { bearerAuth: [] }]
+      parameters:
+        - {
+            name: post_id,
+            in: query,
+            schema: { $ref: "#/components/schemas/ObjectId" },
+            description: Id della nota.,
+          }
+        - {
+            name: parent_id,
+            in: query,
+            schema: { $ref: "#/components/schemas/ObjectId" },
+            description: Id del commento principale.,
+          }
+      responses:
+        "200":
+          description: Commenti trovati
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  comments:
+                    type: array
+                    items: { $ref: "#/components/schemas/Comment" }
+        "500":
+          description: Id non valido
+    post:
+      tags: [Commenti]
+      summary: Commenta una nota o risponde a un commento
+      description: |
+        Per un commento principale si invia `post_id`, per una risposta `parent_id` (con
+        `post_id` null): le risposte hanno un solo livello. Il testo viene troncato a 500
+        caratteri.
+
+        **Problema noto:** con un testo vuoto il server non risponde.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 500 }
+                post_id:
+                  {
+                    oneOf:
+                      [
+                        { $ref: "#/components/schemas/ObjectId" },
+                        { type: "null" },
+                      ],
+                  }
+                parent_id:
+                  {
+                    oneOf:
+                      [
+                        { $ref: "#/components/schemas/ObjectId" },
+                        { type: "null" },
+                      ],
+                  }
+      responses:
+        "200":
+          description: Commento creato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  insertedId: { $ref: "#/components/schemas/ObjectId" }
+                  uploadDate: { type: string, example: "2026-12-08 10:15:00" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+    delete:
+      tags: [Commenti]
+      summary: Elimina un commento
+      description: |
+        Può farlo chi ha scritto il commento o l'autore della nota. Un commento principale
+        viene eliminato con tutte le sue risposte; una risposta da sola, e se era l'ultima il
+        commento principale torna ad avere `has_children: false`. Vengono eliminati anche i
+        like dei commenti cancellati.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment_id]
+              properties:
+                comment_id: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "200":
+          description: Commento eliminato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, const: 200 }
+                  deleted:
+                    {
+                      type: integer,
+                      description: "Commenti cancellati, risposte comprese.",
+                    }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          $ref: "#/components/responses/PermissionDeniedOrInvalidToken"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Valutazioni e like
+  # ---------------------------------------------------------------------------
+  /api/rate/:
+    get:
+      tags: [Valutazioni e like]
+      summary: Voto dato dall'utente a una nota
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - {
+            name: note_id,
+            in: query,
+            required: true,
+            schema: { $ref: "#/components/schemas/ObjectId" },
+          }
+      responses:
+        "200":
+          description: Voto trovato
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Rating" }
+        "404":
+          description: L'utente non ha valutato la nota (corpo vuoto)
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+    post:
+      tags: [Valutazioni e like]
+      summary: Valuta una nota, o toglie il voto
+      description: |
+        Un voto per utente: se l'utente aveva già votato, il voto viene sostituito. Con
+        `rating` 0 il voto viene tolto. La media della nota viene ricalcolata.
+
+        **Problema noto:** il valore non viene controllato (dovrebbe essere da 1 a 5), e
+        togliere un voto mai dato fa fallire la richiesta.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note_id, rating]
+              properties:
+                note_id: { $ref: "#/components/schemas/ObjectId" }
+                rating:
+                  {
+                    type: integer,
+                    minimum: 0,
+                    maximum: 5,
+                    description: "1-5 per votare, 0 per togliere il voto.",
+                  }
+      responses:
+        "200":
+          description: Media aggiornata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rating: { type: number, description: Nuova media della nota. }
+                  numberOfRatings: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+
+  /api/like/:
+    post:
+      tags: [Valutazioni e like]
+      summary: Mette like o dislike a un commento, o lo toglie
+      description: |
+        Un voto per utente e commento: viene sostituito se c'era già. Conta solo il segno di
+        `value`. Il totale `likes` del commento viene aggiornato.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment_id, value]
+              properties:
+                comment_id: { $ref: "#/components/schemas/ObjectId" }
+                value:
+                  {
+                    type: integer,
+                    enum: [-1, 0, 1],
+                    description: "1 like, -1 dislike, 0 toglie il voto.",
+                  }
+      responses:
+        "200":
+          $ref: "#/components/responses/StatusOk"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+
+  # ---------------------------------------------------------------------------
+  # File
+  # ---------------------------------------------------------------------------
+  /profile_pics/{file}:
+    get:
+      tags: [File]
+      summary: Immagine di profilo
+      description: Il nome del file è il campo `profile_pic_url` del profilo.
+      parameters:
+        - {
+            name: file,
+            in: path,
+            required: true,
+            schema: { type: string, example: "6650f1a2c3d4e5f6a7b8c9d0.jpeg" },
+          }
+      responses:
+        "200":
+          description: Immagine JPEG
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "400":
+          {
+            description: Percorso non valido (fuori dalla cartella delle immagini),
+          }
+        "403": { description: Il percorso è una cartella }
+        "404": { description: File inesistente }
+
+  /content/{noteId}/{file}:
+    get:
+      tags: [File]
+      summary: Allegato di una nota
+      description: |
+        Il nome del file è il campo `path` dell'allegato in `contents`. I video supportano le
+        richieste parziali (`Range`) per la riproduzione. HTML, SVG e XML vengono sempre
+        scaricati come `application/octet-stream`, mai mostrati nel browser.
+      parameters:
+        - {
+            name: noteId,
+            in: path,
+            required: true,
+            schema: { $ref: "#/components/schemas/ObjectId" },
+          }
+        - {
+            name: file,
+            in: path,
+            required: true,
+            schema: { type: string, example: "schema.webp" },
+          }
+        - {
+            name: Range,
+            in: header,
+            required: false,
+            schema: { type: string, example: "bytes=0-1048575" },
+            description: Solo per i video.,
+          }
+      responses:
+        "200":
+          description: File, con il Content-Type ricavato dall'estensione
+          content:
+            "*/*":
+              schema: { type: string, format: binary }
+        "206":
+          description: Parte del video richiesta con `Range`
+          content:
+            "video/*":
+              schema: { type: string, format: binary }
+        "400":
+          {
+            description: Percorso non valido (fuori dalla cartella degli allegati),
+          }
+        "403": { description: Il percorso è una cartella }
+        "404": { description: File inesistente }
+
+  # ---------------------------------------------------------------------------
+  # Conversioni
+  # ---------------------------------------------------------------------------
+  /api/gemini:
+    post:
+      tags: [Conversioni]
+      summary: Trascrive in Markdown foto di appunti
+      description: |
+        Da 1 a 4 foto, trascritte nell'ordine di invio in un unico testo Markdown, con formule
+        LaTeX e diagrammi Mermaid. Il server riduce le foto prima di inviarle a Gemini.
+
+        Risposta lunga: lo status HTTP 200 arriva subito, il JSON alla fine (vedi
+        l'introduzione). Un errore di Gemini arriva con HTTP 200 e `status: 500` nel corpo.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [images]
+              properties:
+                images:
+                  type: array
+                  minItems: 1
+                  maxItems: 4
+                  items: { type: string, format: binary }
+                  description: JPEG, PNG, WebP, HEIC, GIF o AVIF; max 20 MB e 200 megapixel per foto.
+      responses:
+        "200":
+          $ref: "#/components/responses/MarkdownOrGeminiError"
+        "400":
+          description: |
+            Nessuna foto, più di 4 foto, foto troppo grande o non valida (il messaggio indica
+            quale, es. `Image 2 is not a valid image...`), o foto troppo grandi in totale.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                {
+                  status: 400,
+                  error: "Image 2 is not a valid image: send JPEG, PNG, WebP, HEIC, GIF or AVIF images.",
+                }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+
+  /api/convert:
+    post:
+      tags: [Conversioni]
+      summary: Converte un documento in Markdown
+      description: |
+        Il formato si ricava dall'estensione del file:
+
+        | Estensioni | Conversione |
+        |---|---|
+        | `.pdf` | Gemini (max 10 pagine e 14 MB); risposta lunga come `/api/gemini` |
+        | `.docx`, `.odt`, `.epub`, `.rtf`, `.xlsx`, `.pptx`, `.ipynb`, `.tex`, `.typ` | pandoc |
+        | `.csv`, `.tsv` | server: tabella Markdown (separatore e codifica riconosciuti da soli) |
+
+        Il Markdown risultante non può superare 1 MB, il limite di una nota.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [document]
+              properties:
+                document:
+                  type: string
+                  format: binary
+                  description: Un solo file, max 20 MB (14 MB per i PDF).
+      responses:
+        "200":
+          $ref: "#/components/responses/MarkdownOrGeminiError"
+        "400":
+          description: |
+            Nessun file, formato non supportato, file troppo grande, PDF non valido o con più di
+            10 pagine, Markdown risultante oltre 1 MB.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                formato:
+                  value:
+                    {
+                      status: 400,
+                      error: "Unsupported format: allowed .docx, .odt, .epub, .rtf, .xlsx, .pptx, .ipynb, .tex, .typ, .csv, .tsv, .pdf.",
+                    }
+                pagine:
+                  value:
+                    {
+                      status: 400,
+                      error: "PDF too long: 12 pages, max 10 allowed.",
+                    }
+                lunghezza:
+                  value:
+                    {
+                      status: 400,
+                      error: "Converted document too long: max 1 MB of Markdown, split the file into smaller parts.",
+                    }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+        "422":
+          description: Documento illeggibile (danneggiato, cifrato o non del formato indicato)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502":
+          description: Servizio di conversione (pandoc) non raggiungibile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT con payload `{ id, ver }`, ottenuto da `POST /api/login`.
+
+  schemas:
+    ObjectId:
+      type: string
+      pattern: "^[0-9a-fA-F]{24}$"
+      example: 6650f1a2c3d4e5f6a7b8c9d0
+
+    Error:
+      type: object
+      required: [status, error]
+      properties:
+        status: { type: integer }
+        error: { type: string }
+
+    SimpleError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+
+    UserProfile:
+      type: object
+      description: Profilo pubblico (MongoDB). Email e password non ne fanno parte.
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        username: { type: string }
+        birthdate: { type: string }
+        gender: { type: string, enum: [male, female, other] }
+        role: { type: string }
+        school: { type: string }
+        bio: { type: string }
+        subject: { type: string }
+        profile_pic_url:
+          type: string
+          description: Nome del file in `/profile_pics/`, vuoto se non c'è un'immagine.
+
+    NoteContent:
+      type: object
+      properties:
+        type: { type: string, enum: [image, video, document] }
+        path:
+          {
+            type: string,
+            description: "Nome del file in `/content/{noteId}/`.",
+          }
+
+    Note:
+      type: object
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        title: { type: string, maxLength: 60 }
+        author_id: { $ref: "#/components/schemas/ObjectId" }
+        subject: { type: string }
+        class: { type: string, description: Scuola o corso. }
+        tags: { type: array, maxItems: 5, items: { type: string } }
+        description: { type: string, maxLength: 500 }
+        data_upload: { type: string, example: "2026-12-08 10:15:00" }
+        data_last_modified: { type: string, example: "2026-12-08 10:15:00" }
+        avg_rating: { type: number, minimum: 0, maximum: 5 }
+        no_of_ratings: { type: integer }
+        markdown:
+          {
+            type: string,
+            description: "Contenuto della nota, già sanitizzato.",
+          }
+        contents:
+          type: array
+          items: { $ref: "#/components/schemas/NoteContent" }
+
+    NoteForm:
+      type: object
+      required: [title, subject, school, description, markdown]
+      properties:
+        title:
+          {
+            type: string,
+            minLength: 1,
+            maxLength: 60,
+            description: Troncato a 60 caratteri.,
+          }
+        subject: { type: string, description: "Vuoto diventa `other`." }
+        school:
+          {
+            type: string,
+            description: "Vuoto diventa `other`; salvato nel campo `class`.",
+          }
+        tags:
+          type: array
+          maxItems: 5
+          items: { type: string }
+          description: Si può ripetere il campo; oltre 5 vengono ignorati.
+        description: { type: string, minLength: 1, maxLength: 500 }
+        markdown:
+          type: string
+          minLength: 100
+          description: Contenuto della nota, max 1 MB. Viene sanitizzato prima del salvataggio.
+        images:
+          type: array
+          maxItems: 10
+          items: { type: string, format: binary }
+          description: Foto, max 200 megapixel; convertite in WebP quando conviene.
+        videos:
+          type: array
+          maxItems: 5
+          items: { type: string, format: binary }
+        documents:
+          type: array
+          maxItems: 5
+          items: { type: string, format: binary }
+
+    Comment:
+      type: object
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        text: { type: string, maxLength: 500 }
+        post_id:
+          description: Id della nota per i commenti principali, null per le risposte.
+          oneOf: [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }]
+        parent_id:
+          description: Id del commento principale per le risposte, null per i commenti principali.
+          oneOf: [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }]
+        user_id: { $ref: "#/components/schemas/ObjectId" }
+        likes: { type: integer, description: Like meno dislike. }
+        date: { type: string, example: "2026-12-08 10:15:00" }
+        has_children:
+          { type: boolean, description: true se il commento ha risposte. }
+        user_like:
+          type: integer
+          enum: [-1, 0, 1]
+          description: Solo con un token valido; voto dato dall'utente al commento.
+
+    Rating:
+      type: object
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        note_id: { $ref: "#/components/schemas/ObjectId" }
+        user_id: { $ref: "#/components/schemas/ObjectId" }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+
+  responses:
+    StatusOk:
+      description: Operazione riuscita
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, const: 200 }
+
+    Error:
+      description: Errore con `{ status, error }`
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+    SimpleError:
+      description: Errore con `{ error }`
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SimpleError" }
+
+    PlainServerError:
+      description: Errore interno (corpo `Internal Server Error`)
+
+    Unauthorized:
+      description: |
+        Token mancante, account eliminato o token superato da un cambio password
+        (corpo `Unauthorized`). Il client deve far accedere di nuovo l'utente.
+
+    InvalidToken:
+      description: |
+        Token non valido (corpo `Forbidden`, senza JSON). Il client deve far accedere di nuovo
+        l'utente.
+
+    PermissionDeniedOrInvalidToken:
+      description: |
+        Con `{ status, error }`: la risorsa appartiene a un altro utente (permesso negato, la
+        sessione resta valida). Senza JSON (corpo `Forbidden`): token non valido.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { status: 403, error: You can only delete your own notes. }
+
+    WrongPasswordOrInvalidToken:
+      description: |
+        Con `{ status, error }`: password attuale sbagliata (la sessione resta valida, il client
+        non deve far uscire l'utente). Senza JSON (corpo `Forbidden`): token non valido.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { status: 403, error: Wrong password. }
+
+    MarkdownOrGeminiError:
+      description: |
+        Conversione terminata. Controllare `status` nel corpo: 200 con il Markdown in
+        `response`, oppure 500 con l'errore di Gemini (risposte lunghe con HTTP 200 già inviato).
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - type: object
+                required: [status, response]
+                properties:
+                  status: { type: integer, const: 200 }
+                  response: { type: string, description: Markdown risultante. }
+              - type: object
+                required: [status, error]
+                properties:
+                  status: { type: integer, const: 500 }
+                  error: { type: string }
