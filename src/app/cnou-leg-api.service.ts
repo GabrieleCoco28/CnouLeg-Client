@@ -1,7 +1,7 @@
-import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpEventType, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, of, switchMap, throwError } from 'rxjs';
+import { Observable, filter, map, of, switchMap, tap, throwError } from 'rxjs';
 import { AI_TIMEOUT_MS, HANDLED_ERRORS, REQUEST_TIMEOUT, UPLOAD_TIMEOUT_MS } from './api-error.interceptor';
 
 export interface Note {
@@ -46,6 +46,23 @@ export interface Content {
   type: string,
   path: string
 }
+
+/** Risposta della modifica di una nota: la lista completa e aggiornata degli allegati */
+export interface AttachmentsResponse {
+  status: number;
+  contents: Content[];
+}
+
+/** Allegati cambiati nella modifica di una nota: file nuovi e path da eliminare */
+export interface AttachmentChanges {
+  images: File[];
+  videos: File[];
+  documents: File[];
+  removed: string[];
+}
+
+/** Avanzamento dell'invio di un form, da 0 a 1 */
+export type UploadProgress = (fraction: number) => void;
 
 export interface User {
   _id: string,
@@ -264,44 +281,46 @@ export class CnouLegAPIService {
     return this.http.put(url, formData, { context: errorContext([], UPLOAD_TIMEOUT_MS) });
   }
 
-  public uploadNote(images: File[], videos: File[], documents: File[], title: string, subject: string, school: string, tags: string[], description: string, markdown: string): Observable<{ status: number; id: string }> {
-    const url = this.apiUrl + "/api/notes";
-    let formData = new FormData();
-    for(let i = 0; i < images.length; i++) {
-      formData.append('images', images[i]);
-    }
-    for(let i = 0; i < videos.length; i++) {
-      formData.append('videos', videos[i]);
-    }
-    for(let i = 0; i < documents.length; i++) {
-      formData.append('documents', documents[i]);
-    }
-    for(let i = 0; i < tags.length; i++) {
-      formData.append('tags', tags[i]);
-    }
-    formData.append("title", title);
-    formData.append("subject", subject);
-    formData.append("school", school);
-    formData.append("description", description);
-    formData.append("markdown", markdown);
+  public uploadNote(images: File[], videos: File[], documents: File[], title: string, subject: string, school: string, tags: string[], description: string, markdown: string, onProgress?: UploadProgress): Observable<{ status: number; id: string }> {
+    const formData = noteForm(title, subject, school, tags, description, markdown);
+    appendFiles(formData, { images, videos, documents });
     // 400 (es. HTML non sanificabile nel markdown): messaggio specifico nell'editor
-    return this.http.post<{ status: number; id: string }>(url, formData, { context: errorContext([400], UPLOAD_TIMEOUT_MS) });
+    return this.sendForm<{ status: number; id: string }>('POST', this.apiUrl + "/api/notes", formData,
+      errorContext([400], UPLOAD_TIMEOUT_MS), onProgress);
   }
 
-  updateNote(title: string, subject: string, school: string, tags: string[], description: string, markdown: string, noteId: string) {
-    const url = this.apiUrl + "/api/notes";
-    let formData = new FormData();
-    for(let i = 0; i < tags.length; i++) {
-      formData.append('tags', tags[i]);
-    }
-    formData.append("title", title);
-    formData.append("subject", subject);
-    formData.append("school", school);
-    formData.append("description", description);
-    formData.append("markdown", markdown);
+  /** Indirizzo di un allegato già sul server (il nome può contenere # o ?) */
+  public contentUrl(noteId: string, path: string): string {
+    return `${this.apiUrl}/content/${encodeURIComponent(noteId)}/${encodeURIComponent(path)}`;
+  }
+
+  /**
+   * Salva la modifica di una propria nota insieme agli allegati: i file nuovi e
+   * quelli da eliminare (path di contents) vanno in un'unica richiesta, applicata
+   * tutta o per niente. Il server può rinominare i file nuovi (doppioni,
+   * compressione in WebP) e in quel caso aggiorna i riferimenti nel markdown.
+   * 400 (HTML non sanificabile, limiti, file troppo grandi) e 409 (nota
+   * modificata nel frattempo) li gestisce l'editor
+   */
+  updateNote(title: string, subject: string, school: string, tags: string[], description: string, markdown: string, noteId: string, attachments: AttachmentChanges, onProgress?: UploadProgress): Observable<AttachmentsResponse> {
+    const formData = noteForm(title, subject, school, tags, description, markdown);
     formData.append("note_id", noteId);
-    // 400 (es. HTML non sanificabile nel markdown): messaggio specifico nell'editor
-    return this.http.put(url, formData, { context: errorContext([400]) });
+    appendFiles(formData, attachments);
+    attachments.removed.forEach((path) => formData.append('removed', path));
+    return this.sendForm<AttachmentsResponse>('PUT', this.apiUrl + "/api/notes", formData,
+      errorContext([400, 409], UPLOAD_TIMEOUT_MS), onProgress);
+  }
+
+  /** Invia un form; con onProgress riceve l'avanzamento dell'invio (file grandi) */
+  private sendForm<T>(method: 'POST' | 'PUT', url: string, formData: FormData, context: HttpContext, onProgress?: UploadProgress): Observable<T> {
+    const request = new HttpRequest<FormData>(method, url, formData, { context, reportProgress: !!onProgress });
+    return this.http.request<T>(request).pipe(
+      tap((event) => {
+        if (event.type === HttpEventType.UploadProgress && event.total) onProgress?.(event.loaded / event.total);
+      }),
+      filter((event): event is HttpResponse<T> => event.type === HttpEventType.Response),
+      map((response) => response.body as T),
+    );
   }
 
   deleteNote(id: string) {
@@ -363,4 +382,23 @@ export interface ConvertResponse {
   status: number;
   response?: string;
   error?: string;
+}
+
+/** Campi di testo comuni a pubblicazione e modifica di una nota */
+function noteForm(title: string, subject: string, school: string, tags: string[], description: string, markdown: string): FormData {
+  const formData = new FormData();
+  tags.forEach((tag) => formData.append('tags', tag));
+  formData.append("title", title);
+  formData.append("subject", subject);
+  formData.append("school", school);
+  formData.append("description", description);
+  formData.append("markdown", markdown);
+  return formData;
+}
+
+/** Allegati nei campi images, videos e documents: il campo decide il tipo */
+function appendFiles(formData: FormData, files: Pick<AttachmentChanges, 'images' | 'videos' | 'documents'>): void {
+  files.images.forEach((file) => formData.append('images', file));
+  files.videos.forEach((file) => formData.append('videos', file));
+  files.documents.forEach((file) => formData.append('documents', file));
 }

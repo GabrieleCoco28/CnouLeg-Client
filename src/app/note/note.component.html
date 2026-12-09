@@ -51,7 +51,7 @@
         @for (item of imagesPath; track $index; let i = $index) {
         <button type="button" class="attachment-item" (click)="openMediaViewer('image', i)">
           <span class="attachment-thumb">
-            <img [src]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item" [alt]="translator.t('imageAlt')"
+            <img [src]="cnoulegAPIService.contentUrl(noteInfo._id, item)" [alt]="translator.t('imageAlt')"
               class="content-icon is-photo">
           </span>
           <span class="attachment-name">{{item | truncate}}</span>
@@ -94,7 +94,7 @@
 
       <div class="scroll-container">
         @for (item of documentsPath; track $index; let i = $index) {
-        <a class="attachment-item" [href]="cnoulegAPIService.apiUrl + '/content/' + noteInfo._id + '/' + item"
+        <a class="attachment-item" [href]="cnoulegAPIService.contentUrl(noteInfo._id, item)"
           target="_blank" rel="noopener noreferrer">
           <div class="attachment-thumb">
             <img src="assets/notes-placeholder/file.svg" [alt]="translator.t('documentAlt')" class="content-icon">

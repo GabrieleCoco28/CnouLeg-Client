@@ -82,6 +82,97 @@
     min-width: 0;
 }
 
+/* Immagini già allegate alla nota: un clic le inserisce nel testo */
+.attachment-choices {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding: 2px 2px 0.35rem;
+
+    &::-webkit-scrollbar {
+        height: 4px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border-radius: 9999px;
+        background-color: color-mix(in srgb, currentColor 22%, transparent);
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    @supports (-moz-appearance: none) {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, currentColor 22%, transparent) transparent;
+    }
+}
+
+.attachment-choice {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: color-mix(in srgb, currentColor 5%, transparent);
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.12s ease;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    &:hover {
+        border-color: color-mix(in srgb, currentColor 40%, transparent);
+        transform: translateY(-1px);
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 1px;
+    }
+}
+
+/* Immagine dal dispositivo, sopra all'URL */
+.upload-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+
+    .upload-btn {
+        height: 46px;
+        border-radius: 14px !important;
+        font-weight: 500;
+    }
+
+    .upload-hint {
+        font-size: 0.78rem;
+        line-height: 1.4;
+        opacity: 0.6;
+        padding-left: 0.15rem;
+    }
+}
+
+.or-separator {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.78rem;
+    opacity: 0.55;
+
+    &::before,
+    &::after {
+        content: '';
+        flex: 1;
+        border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    }
+}
+
 .field-label {
     font-size: 0.78rem;
     font-weight: 600;

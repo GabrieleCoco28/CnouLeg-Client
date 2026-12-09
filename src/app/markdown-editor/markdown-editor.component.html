@@ -291,10 +291,11 @@
 
         <div class="editor-body">
           <!-- Area di scrittura (sempre nel DOM: la usano tutti i comandi della toolbar) -->
-          <div class="markdown-input-area" [hidden]="viewMode === 'preview'">
+          <div class="markdown-input-area" [hidden]="viewMode === 'preview'" [class.is-drop-target]="textDropActive">
             <mat-form-field appearance="fill" class="editor-textarea-field">
               <textarea matInput style="resize: none;" rows="12" autocomplete="off" (input)="onMarkdownInput()"
-                (keydown)="onMarkdownKeydown($event)" (pointerup)="selectionChange($event)"
+                (keydown)="onMarkdownKeydown($event)" (paste)="onMarkdownPaste($event)"
+                (dragover)="onMarkdownDragOver($event)" (dragleave)="onMarkdownDragLeave()" (drop)="onMarkdownDrop($event)" (pointerup)="selectionChange($event)"
                 (pointercancel)="selectionChange($event)" (mouseup)="selectionChange($event)"
                 (click)="selectionChange($event); setCursorPosition($event)"
                 (keyup)="setCursorPosition($event); selectionChange($event)" (touchend)="setCursorPosition($event)"
@@ -467,13 +468,20 @@
       </div>
     </section>
 
-    <!-- 3. Allegati (solo in creazione) -->
-    @if (!(parameters && parameters['id'])) {
+    <!-- 3. Allegati: file locali fino a "Pubblica" o "Aggiorna", che li invia insieme
+         alla nota. In modifica prima quelli già sul server -->
+    @if (!isEditing || noteContentsLoaded) {
     <section class="editor-section">
       <div class="section-heading">
         <h2 class="section-title">{{translator.t('attachments')}}</h2>
         <span class="section-badge">{{translator.t('optional')}}</span>
       </div>
+      @if (isEditing && hasUnsavedAttachments) {
+      <p class="attachments-live-note">
+        <mat-icon class="material-symbols-rounded" aria-hidden="true">info</mat-icon>
+        <span>{{translator.t('attachmentsSavedOnUpdate')}}</span>
+      </p>
+      }
 
       <div class="attachments-card">
         <!-- Immagini -->
@@ -481,16 +489,45 @@
           <div class="attachment-header">
             <mat-icon class="material-symbols-rounded attachment-type-icon">image</mat-icon>
             <span class="attachment-title">{{translator.t('images')}}</span>
-            <span class="attachment-count">{{loadedImages.length}}/{{maxImages}}</span>
+            <span class="attachment-count">{{attachmentCount('image')}}/{{maxImages}}</span>
             @if (loadedImages.length > 1) {
-            <span class="attachment-hint">{{translator.t('reorder_hint')}}</span>
+            <span class="attachment-hint">{{translator.t('imagesReorderDragHint')}}</span>
+            } @else if (attachmentCount('image') > 0) {
+            <span class="attachment-hint">{{translator.t('imagesDragHint')}}</span>
             }
           </div>
 
+          <!-- Le immagini si trascinano anche nel testo, che le richiama nel punto in cui vengono lasciate -->
           <div class="scroll-container imagesList" cdkDropList cdkDropListOrientation="horizontal"
-            (cdkDropListDropped)="moveAttachment(loadedImages, $event)">
+            (cdkDropListDropped)="onImageDropped($event)">
+            <!-- Già sulla nota (modifica): rimossi solo salvando, fino ad allora si ripristinano -->
+            @for (item of contentsOf('image'); track item.path) {
+            <div class="attachment-item" [class.is-removed]="isRemoved(item)" [draggable]="!isRemoved(item)"
+              (dragstart)="onContentDragStart(item, $event)" (dragend)="textDropActive = false">
+              <div class="attachment-thumb">
+                <button type="button" class="attachment-open" (click)="openNoteContent(item)">
+                  <img [src]="contentUrl(item.path)" [alt]="translator.t('imageAlt')" loading="lazy"
+                    class="content-icon is-photo">
+                </button>
+                @if (isRemoved(item)) {
+                <button type="button" class="remove-attachment-btn restore-attachment-btn" (click)="restoreContent(item)"
+                  [attr.aria-label]="translator.t('attachmentRestore').replace('{name}', item.path)"
+                  [title]="translator.t('attachmentRestore').replace('{name}', item.path)">
+                  <mat-icon class="material-symbols-rounded">undo</mat-icon>
+                </button>
+                } @else {
+                <button type="button" class="remove-attachment-btn" (click)="removeContent(item)"
+                  [attr.aria-label]="translator.t('attachmentDelete').replace('{name}', item.path)">
+                  <mat-icon class="material-symbols-rounded">close</mat-icon>
+                </button>
+                }
+              </div>
+              <span class="attachment-name" [title]="item.path">{{item.path | truncate}}</span>
+            </div>
+            }
+
             @for (item of loadedImages; track item; let i = $index) {
-            <div class="attachment-item" cdkDrag cdkDragLockAxis="x" cdkDragPreviewContainer="parent"
+            <div class="attachment-item" cdkDrag [cdkDragData]="item" (cdkDragMoved)="onImageDragMoved($event)"
               [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
               <div class="attachment-thumb">
                 @if (item.thumb) {
@@ -510,8 +547,8 @@
             </div>
             }
 
-            @if (loadedImages.length < maxImages) {
-            <div class="attachment-item" [class.imageAddButton]="loadedImages.length > 0" (click)="imageInput.click()">
+            @if (attachmentCount('image') < maxImages) {
+            <div class="attachment-item" [class.imageAddButton]="attachmentCount('image') > 0" (click)="imageInput.click()">
               <div class="attachment-add-tile">
                 <mat-icon class="material-symbols-rounded add-plus-icon">add</mat-icon>
               </div>
@@ -527,7 +564,7 @@
           <div class="attachment-header">
             <mat-icon class="material-symbols-rounded attachment-type-icon">movie</mat-icon>
             <span class="attachment-title">{{translator.t('videos')}}</span>
-            <span class="attachment-count">{{loadedVideos.length}}/{{maxVideos}}</span>
+            <span class="attachment-count">{{attachmentCount('video')}}/{{maxVideos}}</span>
             @if (loadedVideos.length > 1) {
             <span class="attachment-hint">{{translator.t('reorder_hint')}}</span>
             }
@@ -535,6 +572,30 @@
 
           <div class="scroll-container videosList" cdkDropList cdkDropListOrientation="horizontal"
             (cdkDropListDropped)="moveAttachment(loadedVideos, $event)">
+            <!-- Già sulla nota (modifica): rimossi solo salvando, fino ad allora si ripristinano -->
+            @for (item of contentsOf('video'); track item.path) {
+            <div class="attachment-item" [class.is-removed]="isRemoved(item)">
+              <div class="attachment-thumb">
+                <button type="button" class="attachment-open" (click)="openNoteContent(item)">
+                  <img src="assets/notes-placeholder/video.svg" [alt]="translator.t('videoAlt')" class="content-icon">
+                </button>
+                @if (isRemoved(item)) {
+                <button type="button" class="remove-attachment-btn restore-attachment-btn" (click)="restoreContent(item)"
+                  [attr.aria-label]="translator.t('attachmentRestore').replace('{name}', item.path)"
+                  [title]="translator.t('attachmentRestore').replace('{name}', item.path)">
+                  <mat-icon class="material-symbols-rounded">undo</mat-icon>
+                </button>
+                } @else {
+                <button type="button" class="remove-attachment-btn" (click)="removeContent(item)"
+                  [attr.aria-label]="translator.t('attachmentDelete').replace('{name}', item.path)">
+                  <mat-icon class="material-symbols-rounded">close</mat-icon>
+                </button>
+                }
+              </div>
+              <span class="attachment-name" [title]="item.path">{{item.path | truncate}}</span>
+            </div>
+            }
+
             @for (item of loadedVideos; track item; let i = $index) {
             <div class="attachment-item" cdkDrag cdkDragLockAxis="x" cdkDragPreviewContainer="parent"
               [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
@@ -551,8 +612,8 @@
             </div>
             }
 
-            @if (loadedVideos.length < maxVideos) {
-            <div class="attachment-item" [class.videoAddButton]="loadedVideos.length > 0" (click)="videoInput.click()">
+            @if (attachmentCount('video') < maxVideos) {
+            <div class="attachment-item" [class.videoAddButton]="attachmentCount('video') > 0" (click)="videoInput.click()">
               <div class="attachment-add-tile">
                 <mat-icon class="material-symbols-rounded add-plus-icon">add</mat-icon>
               </div>
@@ -568,7 +629,7 @@
           <div class="attachment-header">
             <mat-icon class="material-symbols-rounded attachment-type-icon">description</mat-icon>
             <span class="attachment-title">{{translator.t('documents')}}</span>
-            <span class="attachment-count">{{loadedDocuments.length}}/{{maxDocuments}}</span>
+            <span class="attachment-count">{{attachmentCount('document')}}/{{maxDocuments}}</span>
             @if (loadedDocuments.length > 1) {
             <span class="attachment-hint">{{translator.t('reorder_hint')}}</span>
             }
@@ -576,6 +637,30 @@
 
           <div class="scroll-container" cdkDropList cdkDropListOrientation="horizontal"
             (cdkDropListDropped)="moveAttachment(loadedDocuments, $event)">
+            <!-- Già sulla nota (modifica): rimossi solo salvando, fino ad allora si ripristinano -->
+            @for (item of contentsOf('document'); track item.path) {
+            <div class="attachment-item" [class.is-removed]="isRemoved(item)">
+              <div class="attachment-thumb">
+                <a class="attachment-open" [href]="contentUrl(item.path)" target="_blank" rel="noopener noreferrer">
+                  <img src="assets/notes-placeholder/file.svg" [alt]="translator.t('documentAlt')" class="content-icon">
+                </a>
+                @if (isRemoved(item)) {
+                <button type="button" class="remove-attachment-btn restore-attachment-btn" (click)="restoreContent(item)"
+                  [attr.aria-label]="translator.t('attachmentRestore').replace('{name}', item.path)"
+                  [title]="translator.t('attachmentRestore').replace('{name}', item.path)">
+                  <mat-icon class="material-symbols-rounded">undo</mat-icon>
+                </button>
+                } @else {
+                <button type="button" class="remove-attachment-btn" (click)="removeContent(item)"
+                  [attr.aria-label]="translator.t('attachmentDelete').replace('{name}', item.path)">
+                  <mat-icon class="material-symbols-rounded">close</mat-icon>
+                </button>
+                }
+              </div>
+              <span class="attachment-name" [title]="item.path">{{item.path | truncate}}</span>
+            </div>
+            }
+
             @for (item of loadedDocuments; track item; let i = $index) {
             <div class="attachment-item" cdkDrag cdkDragLockAxis="x" cdkDragPreviewContainer="parent"
               [cdkDragStartDelay]="{ touch: 250, mouse: 0 }">
@@ -592,8 +677,8 @@
             </div>
             }
 
-            @if (loadedDocuments.length < maxDocuments) {
-            <div class="attachment-item" [class.documentAddButton]="loadedDocuments.length > 0"
+            @if (attachmentCount('document') < maxDocuments) {
+            <div class="attachment-item" [class.documentAddButton]="attachmentCount('document') > 0"
               (click)="documentInput.click()">
               <div class="attachment-add-tile">
                 <mat-icon class="material-symbols-rounded add-plus-icon">add</mat-icon>

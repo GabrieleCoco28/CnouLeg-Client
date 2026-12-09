@@ -7,14 +7,40 @@
         </span>
         <div class="header-text">
           <h2 class="dialog-title">{{translator.t(isImage ? 'insertImageDialog' : 'insertLinkDialog')}}</h2>
-          <p class="dialog-subtitle">{{translator.t(isImage ? 'insertImageHint' : 'insertLinkTitle')}}</p>
+          <p class="dialog-subtitle">{{translator.t(attachmentChoices.length ? 'insertImageAttachmentsHint' : canUpload ? 'insertImageUploadHint' : isImage ? 'insertImageHint' : 'insertLinkTitle')}}</p>
         </div>
       </header>
+
+      @if (attachmentChoices.length) {
+      <div class="field-group">
+        <span class="field-label">{{translator.t('fromAttachments')}}</span>
+        <div class="attachment-choices">
+          @for (choice of attachmentChoices; track choice.name) {
+          <button type="button" class="attachment-choice" (click)="chooseAttachment(choice.name)" [title]="choice.name"
+            [attr.aria-label]="translator.t('insertAttachment').replace('{name}', choice.name)">
+            <img [src]="choice.thumb" alt="" loading="lazy">
+          </button>
+          }
+        </div>
+      </div>
+      }
+
+      @if (canUpload) {
+      <div class="upload-group">
+        <button mat-stroked-button type="button" class="upload-btn" (click)="fileInput.click()">
+          <mat-icon class="material-symbols-rounded">upload</mat-icon>
+          {{translator.t('uploadFromDevice')}}
+        </button>
+        <input #fileInput type="file" accept="image/*" multiple hidden (change)="onFilesSelected($event)">
+        <span class="upload-hint">{{translator.t('uploadFromDeviceHint')}}</span>
+      </div>
+      <div class="or-separator" role="separator"><span>{{translator.t('orSeparator')}}</span></div>
+      }
 
       <div class="field-group">
         <span class="field-label">{{translator.t(isImage ? 'imageUrl' : 'link')}}</span>
         <mat-form-field appearance="fill" class="modern-field">
-          <input matInput name="link" type="url" inputmode="url" autocomplete="off" cdkFocusInitial
+          <input matInput name="link" type="url" inputmode="url" autocomplete="off" [attr.cdkFocusInitial]="canUpload ? null : ''" 
             [(ngModel)]="data.link" placeholder="https://…">
         </mat-form-field>
       </div>

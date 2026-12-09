@@ -29,20 +29,27 @@ import {
   getObsidianMermaidOptions,
   observeMermaidTheme,
 } from '../mermaid-obsidian-config';
-import { MarkdownLinkDialogComponent } from '../markdown-link-dialog/markdown-link-dialog.component';
+import { AttachmentChoice, LinkDialogData, MarkdownLinkDialogComponent } from '../markdown-link-dialog/markdown-link-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
 import { ImageCompressionService } from '../image-compression/image-compression.service';
-import { CnouLegAPIService } from '../cnou-leg-api.service';
+import { CnouLegAPIService, Content } from '../cnou-leg-api.service';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
 import { MediaItem, MediaViewerComponent } from '../media-viewer/media-viewer.component';
+import {
+  UPLOAD_PLACEHOLDER_PATTERN,
+  attachmentReference,
+  isAttachmentReferenced,
+  setAttachmentResolver,
+} from '../markdown-attachments';
 import { errorMessageKey, isAuthError } from '../api-error.interceptor';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkDragDrop, CdkDragMove, moveItemInArray } from '@angular/cdk/drag-drop';
 
 export type EditorViewMode = 'write' | 'split' | 'preview';
 
@@ -57,6 +64,15 @@ interface ImageAttachment {
   ready: Promise<boolean>;
   abort: AbortController;
 }
+/** Tipo di un allegato sul server */
+type ContentType = 'image' | 'video' | 'document';
+
+/** Immagine nel testo in preparazione: ![Caricamento di foto.png…](#uploading-3) */
+interface InlineImage {
+  placeholder: string;
+  alt: string;
+}
+
 const VIEW_MODE_KEY = 'cnouleg-editor-view';
 /** Bozza della scheda, salvata lasciando la pagina e ripristinata tornando indietro */
 const DRAFT_KEY = 'cnouleg-editor-draft';
@@ -302,6 +318,24 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   readonly maxVideos = MAX_VIDEOS;
   readonly maxDocuments = MAX_DOCUMENTS;
 
+  /**
+   * Modifica di una nota esistente: allegati già sul server. Le modifiche
+   * (file nuovi nei loaded* qui sopra, eliminazioni qui sotto) restano locali
+   * e partono tutte insieme con "Aggiorna"
+   */
+  noteContents: Content[] = [];
+  /** La nota è dell'utente ed è stata caricata: si possono mostrare e modificare gli allegati */
+  noteContentsLoaded = false;
+  /** Allegati del server da eliminare salvando (path): si possono ripristinare fino ad allora */
+  readonly removedContents = new Set<string>();
+  /** Modifica di una nota esistente (/editor/:id) o nota nuova (/editor) */
+  readonly isEditing: boolean;
+  /** Numero progressivo dei segnaposto delle immagini nel testo */
+  private nextPlaceholderId = 0;
+  /** Dopo ngOnDestroy: caricamenti annullati e compressioni finite non toccano più il testo */
+  private destroyed = false;
+  private stopAttachmentResolver?: () => void;
+
   public parameters: any;
 
   private stopDiagramObserver?: () => void;
@@ -331,6 +365,19 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     }
     this.restoredDraft = this.takeDraft();
     if (this.restoredDraft) this.applyDraft(this.restoredDraft);
+
+    // Anteprima: ![](schema.webp) mostra l'allegato della nota. Prima le immagini
+    // aggiunte e non ancora salvate (indirizzo locale), poi quelle già sul server
+    // che non sono state rimosse
+    const noteId = this.route.snapshot.paramMap.get('id');
+    this.isEditing = !!noteId;
+    this.stopAttachmentResolver = setAttachmentResolver((name) => {
+      const local = this.loadedImages.find((image) => image.link && image.file.name === name)?.link;
+      if (local) return local;
+      return noteId && this.noteContents.some((content) => content.path === name && !this.removedContents.has(name))
+        ? this.cnoulegAPIService.contentUrl(noteId, name)
+        : null;
+    });
 
     merge(this.titleControl.statusChanges, this.titleControl.valueChanges)
       .pipe(takeUntilDestroyed())
@@ -379,6 +426,9 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
                   this.history = [{ value: markdown, start: 0, end: 0 }];
                   this.historyIndex = 0;
                   this.tags.splice(0, this.tags.length, ...(draft?.tags ?? note.tags));
+                  // Gli allegati non fanno parte della bozza: sono già salvati
+                  this.noteContents = note.contents ?? [];
+                  this.noteContentsLoaded = true;
                   setTimeout(() => {
                     this.autoResizeDescription();
                     this.autoResizeTextarea(
@@ -427,6 +477,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     }
 
     window.addEventListener('pagehide', this.saveDraft);
+    window.addEventListener('beforeunload', this.warnUnsavedAttachments);
 
     // L'altezza dipende dalla larghezza: va ricalcolata quando questa cambia
     // (cambio di vista con l'animazione della larghezza, finestra, rotazione)
@@ -443,11 +494,14 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.stopAttachmentResolver?.();
     this.stopDiagramObserver?.();
     this.stopAnchorLinks?.();
     this.stopThemeObserver?.();
     window.removeEventListener('pagehide', this.saveDraft);
     this.textareaResizeObserver?.disconnect();
+    window.removeEventListener('beforeunload', this.warnUnsavedAttachments);
     this.loadedImages.forEach((image) => this.releaseImage(image));
   }
 
@@ -462,7 +516,8 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
       path: location.pathname,
       savedAt: Date.now(),
       viewMode: this.viewMode,
-      markdown: this.markdownControl.value ?? '',
+      // Le immagini in caricamento non sopravvivono alla pagina: niente segnaposto orfani
+      markdown: withoutUploadPlaceholders(this.markdownControl.value ?? ''),
       title: this.titleControl.value ?? '',
       description: this.descriptionControl.value ?? '',
       subject: this.subjectValue,
@@ -474,6 +529,16 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
       return;
     }
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  };
+
+  /**
+   * Ricaricando o chiudendo la pagina i file aggiunti e non ancora salvati si
+   * perderebbero (la bozza conserva solo il testo): il browser chiede conferma
+   */
+  private readonly warnUnsavedAttachments = (event: BeforeUnloadEvent): void => {
+    if (!this.hasUnsavedAttachments) return;
+    event.preventDefault();
+    event.returnValue = '';
   };
 
   /**
@@ -1536,41 +1601,269 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     const { start, end } = this.getSelectionRange();
     const selectedText = textarea.value.substring(start, end).trim();
 
-    const dialogRef = this.linkDialog.open(MarkdownLinkDialogComponent, {
-      data: { text: selectedText || this.text, link: this.link, mode: 'image' },
-    });
+    const dialogData: LinkDialogData = {
+      text: selectedText || this.text,
+      link: this.link,
+      mode: 'image',
+      upload: this.canInsertImageFiles,
+      attachments: this.insertableImages(),
+    };
+    const dialogRef = this.linkDialog.open(MarkdownLinkDialogComponent, { data: dialogData });
 
-    dialogRef.afterClosed().subscribe((data) => {
+    dialogRef.afterClosed().subscribe((data?: LinkDialogData) => {
       if (!data) return;
       const altText = (data.text || selectedText || '').trim();
+      if (data.files?.length) {
+        this.insertImageFiles(data.files, altText, { start, end });
+        return;
+      }
+      if (data.attachment) {
+        this.insertAttachmentImage(data.attachment, { start, end }, altText);
+        return;
+      }
       const url = (data.link || '').trim();
       if (!url) return;
 
-      const currentVal = textarea.value;
-      const before = currentVal.substring(0, start);
-      const after = currentVal.substring(end);
-      const prefix =
-        before.length === 0
-          ? ''
-          : before.endsWith('\n\n')
-            ? ''
-            : before.endsWith('\n')
-              ? '\n'
-              : '\n\n';
-      const suffix = after.startsWith('\n\n')
-        ? ''
-        : after.startsWith('\n')
-          ? '\n'
-          : '\n\n';
-
-      const snippet = `${prefix}![${altText}](${url})${suffix}`;
-      const newValue = before + snippet + after;
-      const cursor = before.length + snippet.length;
-      this.applyTextareaUpdate(newValue, cursor, cursor);
+      this.insertBlock(`![${altText}](${url})`, start, end);
 
       this.text = '';
       this.link = '';
     });
+  }
+
+  /** Inserisce un blocco al posto della selezione, separato da righe vuote dal testo intorno */
+  private insertBlock(block: string, start: number, end: number) {
+    const currentVal = this.markdownRef.nativeElement.value;
+    const before = currentVal.substring(0, start);
+    const after = currentVal.substring(end);
+    const prefix =
+      before.length === 0
+        ? ''
+        : before.endsWith('\n\n')
+          ? ''
+          : before.endsWith('\n')
+            ? '\n'
+            : '\n\n';
+    const suffix = after.startsWith('\n\n')
+      ? ''
+      : after.startsWith('\n')
+        ? '\n'
+        : '\n\n';
+
+    const snippet = prefix + block + suffix;
+    const cursor = before.length + snippet.length;
+    this.applyTextareaUpdate(before + snippet + after, cursor, cursor);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Immagini nel testo: diventano allegati della nota e il testo le richiama per nome
+  // ---------------------------------------------------------------------------
+
+  /** In modifica serve la nota già caricata: nomi e limiti dipendono dai suoi allegati */
+  get canInsertImageFiles(): boolean {
+    return !this.route.snapshot.paramMap.has('id') || this.noteContentsLoaded;
+  }
+
+  /**
+   * Immagini scelte, incollate o trascinate nel testo: al cursore compare un
+   * segnaposto per ciascuna, sostituito con ![alt](nome) quando l'immagine è
+   * compressa e ha il suo nome definitivo, e tolto se non è valida. Diventano
+   * allegati della nota come quelli aggiunti dall'elenco (salvati con la nota).
+   */
+  insertImageFiles(files: File[], alt = '', range = this.getSelectionRange()) {
+    if (!files.length || !this.canInsertImageFiles) return;
+    const images = files.filter(isInlineImage);
+    if (images.length < files.length) this.showAttachmentNotice('inlineImagesOnly');
+
+    const added = images.slice(0, Math.max(0, MAX_IMAGES - this.attachmentCount('image')));
+    if (added.length < images.length) this.showAttachmentNotice('attachmentsLimitImages');
+    if (!added.length) return;
+
+    const inline = added.map((file): InlineImage => {
+      const label = this.translator.t('imageUploadPlaceholder').replace('{name}', file.name);
+      return {
+        placeholder: `![${altText(label)}](#uploading-${this.nextPlaceholderId++})`,
+        alt: altText(alt || fileBaseName(file.name)),
+      };
+    });
+    this.insertBlock(inline.map((image) => image.placeholder).join('\n\n'), range.start, range.end);
+
+    const results = added.map((file, i) => {
+      const image = this.addImage(file);
+      return image.ready.then((ok) => {
+        if (ok && image.link && this.loadedImages.includes(image)) {
+          this.replaceMarkdownText(inline[i].placeholder, `![${inline[i].alt}](${attachmentReference(image.file.name)})`);
+        } else {
+          this.removeUploadPlaceholder(inline[i].placeholder);
+        }
+        return ok;
+      });
+    });
+    Promise.all(results).then((ok) => {
+      if (ok.includes(false)) this.showAttachmentNotice('attachmentsInvalidImages');
+    });
+  }
+
+  /** Immagini incollate (screenshot, immagine copiata): se negli appunti c'è anche testo vince il testo */
+  onMarkdownPaste(event: ClipboardEvent) {
+    const files = Array.from(event.clipboardData?.files ?? []);
+    if (!files.length || !this.canInsertImageFiles) return;
+    if (event.clipboardData?.getData('text/plain')) return;
+    event.preventDefault();
+    this.insertImageFiles(files);
+  }
+
+  onMarkdownDragOver(event: DragEvent) {
+    const types = event.dataTransfer?.types ?? [];
+    const accepted = types.includes(ATTACHMENT_DRAG_TYPE) || (types.includes('Files') && this.canInsertImageFiles);
+    if (!accepted) return;
+    event.preventDefault();
+    event.dataTransfer!.dropEffect = 'copy';
+    this.textDropActive = true;
+  }
+
+  onMarkdownDragLeave() {
+    this.textDropActive = false;
+  }
+
+  /**
+   * File dal dispositivo o allegati della nota trascinati nel testo: vanno
+   * dove sono stati lasciati, se il browser sa dirlo
+   */
+  onMarkdownDrop(event: DragEvent) {
+    this.textDropActive = false;
+    const attachment = event.dataTransfer?.getData(ATTACHMENT_DRAG_TYPE);
+    if (attachment) {
+      event.preventDefault();
+      this.insertAttachmentImage(attachment, this.textRangeAt(event.clientX, event.clientY));
+      return;
+    }
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    if (!files.length || !this.canInsertImageFiles) return;
+    event.preventDefault();
+    this.insertImageFiles(files, '', this.textRangeAt(event.clientX, event.clientY));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Allegati già sulla nota richiamati nel testo (dialog e trascinamento)
+  // ---------------------------------------------------------------------------
+
+  /** Il testo è sotto un trascinamento: lo si evidenzia come zona di rilascio */
+  textDropActive = false;
+
+  /** Immagini che il testo può richiamare: sul server (non rimosse) e nuove già pronte */
+  private insertableImages(): AttachmentChoice[] {
+    const server = this.contentsOf('image')
+      .filter((content) => !this.isRemoved(content))
+      .map((content) => ({ name: content.path, thumb: this.contentUrl(content.path) }));
+    const local = this.loadedImages
+      .filter((image) => image.link)
+      .map((image) => ({ name: image.file.name, thumb: image.thumb ?? image.link! }));
+    return [...server, ...local];
+  }
+
+  /** Inserisce ![alt](nome) come blocco a sé; senza descrizione vale il nome del file */
+  private insertAttachmentImage(name: string, range: { start: number; end: number }, alt = '') {
+    this.insertBlock(`![${altText(alt || fileBaseName(name))}](${attachmentReference(name)})`, range.start, range.end);
+  }
+
+  /** Punto del testo sotto il puntatore; se il browser non sa dirlo, la selezione attuale */
+  private textRangeAt(x: number, y: number): { start: number; end: number } {
+    const textarea = this.markdownRef.nativeElement;
+    const caret = (document as any).caretPositionFromPoint?.(x, y) as
+      | { offsetNode: Node; offset: number }
+      | null
+      | undefined;
+    return caret?.offsetNode === textarea ? { start: caret.offset, end: caret.offset } : this.getSelectionRange();
+  }
+
+  /** Il punto è sopra l'area di scrittura (visibile) */
+  private isOverTextarea(x: number, y: number): boolean {
+    const textarea = this.markdownRef?.nativeElement;
+    if (!textarea || this.viewMode === 'preview') return false;
+    const rect = textarea.getBoundingClientRect();
+    return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+  }
+
+  /** Immagine già sulla nota trascinata dall'elenco (trascinamento del browser) */
+  onContentDragStart(content: Content, event: DragEvent) {
+    if (!event.dataTransfer) return;
+    event.dataTransfer.setData(ATTACHMENT_DRAG_TYPE, content.path);
+    // Fuori dall'editor (altre app) arriva il Markdown
+    event.dataTransfer.setData('text/plain', `![${altText(fileBaseName(content.path))}](${attachmentReference(content.path)})`);
+    event.dataTransfer.effectAllowed = 'copy';
+  }
+
+  /**
+   * Immagine nuova trascinata (con il trascinamento del riordino): sopra al
+   * testo lo si evidenzia
+   */
+  onImageDragMoved(event: CdkDragMove<ImageAttachment>) {
+    const over = this.isOverTextarea(event.pointerPosition.x, event.pointerPosition.y);
+    if (over !== this.textDropActive) this.textDropActive = over;
+  }
+
+  /** Rilasciata sul testo viene inserita lì; altrimenti è un riordino */
+  onImageDropped(event: CdkDragDrop<ImageAttachment[]>) {
+    this.textDropActive = false;
+    const { x, y } = event.dropPoint;
+    if (!this.isOverTextarea(x, y)) {
+      moveItemInArray(this.loadedImages, event.previousIndex, event.currentIndex);
+      return;
+    }
+    const image = event.item.data as ImageAttachment;
+    if (!image.link) {
+      this.showAttachmentNotice('attachmentNotReady');
+      return;
+    }
+    this.insertAttachmentImage(image.file.name, this.textRangeAt(x, y));
+  }
+
+  /**
+   * Sostituisce una parte del testo arrivata in un secondo momento (immagine
+   * pronta) senza spostare il focus né la selezione di chi sta scrivendo.
+   * Vale anche per la cronologia: annullando non torna il segnaposto.
+   */
+  private replaceMarkdownText(search: string, replacement: string): boolean {
+    const textarea = this.markdownRef?.nativeElement;
+    if (this.destroyed || !textarea) return false;
+
+    const replaceIn = (value: string, start: number, end: number) => {
+      const index = value.indexOf(search);
+      if (index < 0) return null;
+      const delta = replacement.length - search.length;
+      const shift = (pos: number) =>
+        pos <= index ? pos : pos >= index + search.length ? pos + delta : index + replacement.length;
+      return {
+        value: value.substring(0, index) + replacement + value.substring(index + search.length),
+        start: shift(start),
+        end: shift(end),
+        shift,
+      };
+    };
+
+    this.history = this.history.map((snap) => {
+      const replaced = replaceIn(snap.value, snap.start, snap.end);
+      return replaced ? { value: replaced.value, start: replaced.start, end: replaced.end } : snap;
+    });
+
+    const replaced = replaceIn(textarea.value, textarea.selectionStart ?? 0, textarea.selectionEnd ?? 0);
+    if (!replaced) return false;
+    const focused = document.activeElement === textarea;
+    this.markdownControl.setValue(replaced.value);
+    textarea.value = replaced.value;
+    if (focused) textarea.setSelectionRange(replaced.start, replaced.end);
+    this.mdSelection.start = replaced.shift(this.mdSelection.start);
+    this.mdSelection.end = replaced.shift(this.mdSelection.end);
+    this.cursorPosition = replaced.shift(this.cursorPosition);
+    this.checkMinMarkdownChars();
+    this.autoResizeTextarea(textarea, false);
+    return true;
+  }
+
+  /** Toglie il segnaposto di un'immagine non riuscita, con la riga vuota che lo separava */
+  private removeUploadPlaceholder(placeholder: string) {
+    [placeholder + '\n\n', '\n\n' + placeholder, placeholder].some((form) => this.replaceMarkdownText(form, ''));
   }
 
   insertLink() {
@@ -1610,7 +1903,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   onChangeImage(event: Event) {
     const files = selectedFiles(event);
     if (!files.length) return;
-    const added = files.slice(0, Math.max(0, MAX_IMAGES - this.loadedImages.length));
+    const added = files.slice(0, Math.max(0, MAX_IMAGES - this.attachmentCount('image')));
     if (added.length < files.length) this.showAttachmentNotice('attachmentsLimitImages');
 
     const results = added.map((file) => this.addImage(file).ready);
@@ -1625,8 +1918,9 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     image.ready = this.imageCompression.prepare(original, abort.signal).then(
       ({ file, thumb }) => {
         if (abort.signal.aborted) return true;
-        image.file = file;
-        image.link = URL.createObjectURL(file);
+        // Nome definitivo (dopo la compressione) e unico tra gli allegati: è quello richiamato dal testo
+        image.file = this.withUniqueName(file, image);
+        image.link = URL.createObjectURL(image.file);
         image.thumb = thumb === file ? image.link : URL.createObjectURL(thumb);
         return true;
       },
@@ -1660,7 +1954,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   onChangeVideo(event: Event) {
-    this.addFiles(selectedFiles(event), this.loadedVideos, MAX_VIDEOS, 'attachmentsLimitVideos');
+    this.addFiles(selectedFiles(event), this.loadedVideos, 'video');
   }
 
   deleteVideo(index: number) {
@@ -1668,7 +1962,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   onChangeDocument(event: Event) {
-    this.addFiles(selectedFiles(event), this.loadedDocuments, MAX_DOCUMENTS, 'attachmentsLimitDocuments');
+    this.addFiles(selectedFiles(event), this.loadedDocuments, 'document');
   }
 
   /** Punto in cui è iniziato il click su un allegato: se poi si è spostato era un trascinamento */
@@ -1728,11 +2022,32 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     return !!event && !!start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5;
   }
 
-  /** Aggiunge i file scelti fino al limite della lista e avvisa di quelli rimasti fuori */
-  private addFiles(files: File[], list: File[], max: number, limitKey: string) {
-    const added = files.slice(0, Math.max(0, max - list.length));
-    list.push(...added);
-    if (added.length < files.length) this.showAttachmentNotice(limitKey);
+  /** Aggiunge i file scelti fino al limite del tipo e avvisa di quelli rimasti fuori */
+  private addFiles(files: File[], list: File[], type: ContentType) {
+    const added = files.slice(0, Math.max(0, CONTENT_LIMITS[type].max - this.attachmentCount(type)));
+    added.forEach((file) => list.push(this.withUniqueName(file)));
+    if (added.length < files.length) this.showAttachmentNotice(CONTENT_LIMITS[type].limitKey);
+  }
+
+  /**
+   * Il file con un nome non ancora usato dagli allegati della nota (escluso
+   * `self`): il server li salva nella stessa cartella, e il testo li richiama
+   * per nome. Così il nome scritto nel testo è quello che verrà inviato.
+   * Contano anche gli allegati da rimuovere: il server non riusa i loro nomi.
+   * Le immagini ancora in compressione no: il nome definitivo lo controllano
+   * loro quando sono pronte
+   */
+  private withUniqueName(file: File, self?: ImageAttachment): File {
+    const used = new Set(
+      [
+        ...this.noteContents.map((content) => content.path),
+        ...this.loadedImages.filter((image) => image !== self && image.link).map((image) => image.file.name),
+        ...this.loadedVideos.map((video) => video.name),
+        ...this.loadedDocuments.map((doc) => doc.name),
+      ].map((name) => name.toLowerCase()),
+    );
+    const name = uniqueName(file.name, used);
+    return name === file.name ? file : new File([file], name, { type: file.type, lastModified: file.lastModified });
   }
 
   private showAttachmentNotice(key: string) {
@@ -1741,6 +2056,84 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
   deleteDocument(index: number) {
     this.loadedDocuments.splice(index, 1);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Allegati di una nota esistente (modifica)
+  // ---------------------------------------------------------------------------
+
+  contentsOf(type: ContentType): Content[] {
+    return this.noteContents.filter((content) => content.type === type);
+  }
+
+  /** Allegati del tipo dopo il salvataggio: quelli sul server non rimossi più quelli nuovi */
+  attachmentCount(type: ContentType): number {
+    const kept = this.contentsOf(type).filter((content) => !this.removedContents.has(content.path)).length;
+    const local = { image: this.loadedImages, video: this.loadedVideos, document: this.loadedDocuments }[type].length;
+    return kept + local;
+  }
+
+  /** Ci sono file aggiunti o allegati rimossi non ancora salvati */
+  get hasUnsavedAttachments(): boolean {
+    return (
+      this.loadedImages.length + this.loadedVideos.length + this.loadedDocuments.length > 0 ||
+      this.removedContents.size > 0
+    );
+  }
+
+  contentUrl(path: string): string {
+    return this.cnoulegAPIService.contentUrl(this.parameters['id'], path);
+  }
+
+  isRemoved(content: Content): boolean {
+    return this.removedContents.has(content.path);
+  }
+
+  /**
+   * Segna un allegato del server da eliminare salvando: resta nell'elenco,
+   * attenuato, e si può ripristinare. Se il testo lo richiama si chiede conferma
+   */
+  removeContent(content: Content) {
+    const markdown = this.markdownControl.value ?? '';
+    if (!isAttachmentReferenced(markdown, content.path)) {
+      this.markRemoved(content, true);
+      return;
+    }
+    ConfirmDialogComponent.ask(this.dialog, {
+      message: this.translator.t('attachmentRemoveReferenced').replace('{name}', content.path),
+      confirm: this.translator.t('attachmentRemoveConfirm'),
+      destructive: true,
+    }).subscribe((confirmed) => {
+      if (confirmed) this.markRemoved(content, true);
+    });
+  }
+
+  /** Annulla la rimozione, se c'è ancora posto (nel frattempo se ne possono essere aggiunti altri) */
+  restoreContent(content: Content) {
+    const type = content.type as ContentType;
+    if (this.attachmentCount(type) >= CONTENT_LIMITS[type].max) {
+      this.showAttachmentNotice(CONTENT_LIMITS[type].limitKey);
+      return;
+    }
+    this.markRemoved(content, false);
+  }
+
+  /** L'anteprima si ridisegna: le immagini di un allegato rimosso non vengono più mostrate */
+  private markRemoved(content: Content, removed: boolean) {
+    if (removed) this.removedContents.add(content.path);
+    else this.removedContents.delete(content.path);
+    this.mermaidOptions = { ...this.mermaidOptions };
+  }
+
+  /** Foto e video della nota nello stesso visualizzatore della pagina della nota */
+  openNoteContent(content: Content) {
+    if (content.type === 'document') return;
+    const type = content.type as MediaItem['type'];
+    const items = this.contentsOf(content.type as ContentType);
+    MediaViewerComponent.open(this.dialog, {
+      items: items.map((item) => ({ type, name: item.path, url: this.contentUrl(item.path) })),
+      index: items.indexOf(content),
+    });
   }
 
   /** Riordina un allegato trascinato: l'ordine della lista è quello di caricamento */
@@ -1779,62 +2172,89 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
       return;
     }
     this.spinner.show();
-    if (this.parameters['id']) {
-      this.cnoulegAPIService.auth().subscribe({
-        next: () => {
-          this.cnoulegAPIService
-            .updateNote(
-              this.titleRef.nativeElement.value.trim(),
-              this.subjectValue,
-              this.schoolValue,
-              this.tags,
-              this.descriptionRef.nativeElement.value.trim(),
-              this.markdownRef.nativeElement.value.trim(),
-              this.parameters['id']
-            )
-            .subscribe({
-              next: () => {
-                this.spinner.hide();
-                this.nav.leaveTo('/note/' + this.parameters['id']);
-              },
-              error: (err) => this.onPublishError(err),
-            });
-        },
-        error: (err) => this.onPublishError(err),
-      });
-    } else {
-      // Si aspettano le immagini ancora in compressione (quelle non valide vengono tolte)
-      if (this.loadedImages.some((image) => !image.link)) this.showSpinner('attachmentsPreparing');
-      Promise.all(this.loadedImages.map((image) => image.ready)).then(() => {
-        this.spinnerMessage = '';
-        this.publishNewNote();
-      });
-    }
+    // Si aspettano le immagini ancora in compressione (quelle non valide vengono tolte)
+    if (this.loadedImages.some((image) => !image.link)) this.showSpinner('attachmentsPreparing');
+    Promise.all(this.loadedImages.map((image) => image.ready)).then(() => {
+      this.spinnerMessage = '';
+      if (this.parameters['id']) this.saveExistingNote();
+      else this.publishNewNote();
+    });
   }
 
-  private publishNewNote() {
+  /** File aggiunti, nell'ordine dell'elenco, con nomi unici (sicurezza: lo sono già) */
+  private newAttachmentFiles(): { images: File[]; videos: File[]; documents: File[] } {
+    const [images, videos, documents] = uniqueFileNames([
+      this.loadedImages.map((image) => image.file),
+      this.loadedVideos,
+      this.loadedDocuments,
+    ]);
+    return { images, videos, documents };
+  }
+
+  /**
+   * Avanzamento sotto lo spinner, solo se si inviano file: la percentuale
+   * mentre partono, poi l'attesa del server (compressione, salvataggio)
+   */
+  private sendingProgress(files: { images: File[]; videos: File[]; documents: File[] }) {
+    if (!files.images.length && !files.videos.length && !files.documents.length) return undefined;
+    return (fraction: number) => {
+      this.spinnerMessage =
+        fraction < 1
+          ? this.translator.t('attachmentsSending').replace('{n}', String(Math.floor(fraction * 100)))
+          : this.translator.t('attachmentsSaving');
+    };
+  }
+
+  /** "Aggiorna": testo, file nuovi ed eliminazioni in un'unica richiesta, applicata tutta o per niente */
+  private saveExistingNote() {
+    const noteId = this.parameters['id'];
     this.cnoulegAPIService.auth().subscribe({
       next: () => {
-        const [images, videos, documents] = uniqueFileNames([
-          this.loadedImages.map((image) => image.file),
-          this.loadedVideos,
-          this.loadedDocuments,
-        ]);
+        const files = this.newAttachmentFiles();
         this.cnoulegAPIService
-          .uploadNote(
-            images,
-            videos,
-            documents,
+          .updateNote(
             this.titleRef.nativeElement.value.trim(),
             this.subjectValue,
             this.schoolValue,
             this.tags,
             this.descriptionRef.nativeElement.value.trim(),
-            this.markdownRef.nativeElement.value.trim()
+            withoutUploadPlaceholders(this.markdownRef.nativeElement.value).trim(),
+            noteId,
+            { ...files, removed: [...this.removedContents] },
+            this.sendingProgress(files)
+          )
+          .subscribe({
+            next: () => {
+              this.hideSpinner();
+              this.nav.leaveTo('/note/' + noteId);
+            },
+            error: (err) => this.onPublishError(err),
+          });
+      },
+      error: (err) => this.onPublishError(err),
+    });
+  }
+
+  private publishNewNote() {
+    this.cnoulegAPIService.auth().subscribe({
+      next: () => {
+        const files = this.newAttachmentFiles();
+        this.cnoulegAPIService
+          .uploadNote(
+            files.images,
+            files.videos,
+            files.documents,
+            this.titleRef.nativeElement.value.trim(),
+            this.subjectValue,
+            this.schoolValue,
+            this.tags,
+            this.descriptionRef.nativeElement.value.trim(),
+            withoutUploadPlaceholders(this.markdownRef.nativeElement.value).trim(),
+            this.sendingProgress(files)
           )
           .subscribe({
             next: (res: any) => {
-              this.spinner.hide();
+              this.hideSpinner();
               this.nav.leaveTo('/note/' + res.id);
             },
             error: (err) => this.onPublishError(err),
@@ -1845,20 +2265,31 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * Pubblicazione non riuscita: la nota resta nell'editor. Con la sessione
-   * scaduta si chiede di accedere. Gli errori 400 li gestisce l'editor: se il
-   * server non riesce a rendere sicuro l'HTML scritto nel markdown lo si dice
-   * con un messaggio specifico; gli altri li mostra l'intercettore.
+   * Pubblicazione o modifica non riuscita: la nota resta nell'editor, con i suoi
+   * allegati (il server non ha applicato niente). Con la sessione scaduta si
+   * chiede di accedere. 400 e 409 li gestisce l'editor con un messaggio
+   * specifico; gli altri li mostra l'intercettore.
    */
   private onPublishError(err: unknown): void {
-    this.spinner.hide();
+    this.hideSpinner();
     if (isAuthError(err)) {
       this.dialog.open(AccessDialogComponent);
       return;
     }
-    if (!(err instanceof HttpErrorResponse) || err.status !== 400) return;
+    if (!(err instanceof HttpErrorResponse)) return;
+    if (err.status === 409) {
+      this.snackBar.open(this.translator.t('noteChangedMeanwhile'), undefined, { duration: 8000 });
+      return;
+    }
+    if (err.status !== 400) return;
     const reason = String(err.error?.error ?? '');
-    const key = /could not be made safe/i.test(reason) ? 'noteUnsafeHtml' : errorMessageKey(err);
+    const key = /could not be made safe/i.test(reason)
+      ? 'noteUnsafeHtml'
+      : /too many/i.test(reason)
+        ? 'attachmentsTooMany'
+        : /too large|megapixel/i.test(reason)
+          ? 'attachmentsTooLarge'
+          : errorMessageKey(err);
     this.snackBar.open(this.translator.t(key), undefined, { duration: 7000 });
   }
 
@@ -2124,10 +2555,20 @@ const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
 /** Limite dell'API per un PDF (inviato a Gemini in base64); le pagine le controlla il server */
 const PDF_MAX_BYTES = 14 * 1024 * 1024;
 
+/** Tipo dei dati di un allegato della nota trascinato nel testo (il suo nome) */
+const ATTACHMENT_DRAG_TYPE = 'application/x-cnouleg-attachment';
+
 /** Allegati per nota: gli stessi limiti di /api/notes */
 const MAX_IMAGES = 10;
 const MAX_VIDEOS = 5;
 const MAX_DOCUMENTS = 5;
+
+/** Limite per tipo e avviso quando lo si supera */
+const CONTENT_LIMITS: Record<ContentType, { max: number; limitKey: string }> = {
+  image: { max: MAX_IMAGES, limitKey: 'attachmentsLimitImages' },
+  video: { max: MAX_VIDEOS, limitKey: 'attachmentsLimitVideos' },
+  document: { max: MAX_DOCUMENTS, limitKey: 'attachmentsLimitDocuments' },
+};
 
 /**
  * Documenti che il browser mostra da sé. Esclusi HTML e SVG: aperti da un
@@ -2144,16 +2585,47 @@ function uniqueFileNames(groups: File[][]): File[][] {
   const used = new Set<string>();
   return groups.map((files) =>
     files.map((file) => {
-      const dot = file.name.lastIndexOf('.');
-      const base = dot > 0 ? file.name.slice(0, dot) : file.name;
-      const extension = dot > 0 ? file.name.slice(dot) : '';
-      let name = file.name;
-      for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base}-${n}${extension}`;
+      const name = uniqueName(file.name, used);
       used.add(name.toLowerCase());
       return name === file.name ? file : new File([file], name, { type: file.type, lastModified: file.lastModified });
     }),
   );
 }
+
+/** `name` o, se già usato (in minuscolo in `used`), name-2, name-3, … prima dell'estensione */
+function uniqueName(name: string, used: Set<string>): string {
+  const dot = name.lastIndexOf('.');
+  const base = dot > 0 ? name.slice(0, dot) : name;
+  const extension = dot > 0 ? name.slice(dot) : '';
+  let candidate = name;
+  for (let n = 2; used.has(candidate.toLowerCase()); n++) candidate = `${base}-${n}${extension}`;
+  return candidate;
+}
+
+/** Immagini che si possono mostrare nel testo. Gli SVG no: il server li fa scaricare */
+function isInlineImage(file: File): boolean {
+  if (file.type) return file.type.startsWith('image/') && file.type !== 'image/svg+xml';
+  return /\.(png|jpe?g|gif|webp|avif|bmp|heic|heif)$/i.test(file.name);
+}
+
+/** Nome del file senza estensione: testo alternativo predefinito */
+function fileBaseName(name: string): string {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+/** Testo alternativo che non chiude le parentesi quadre né va a capo */
+function altText(text: string): string {
+  return text.replace(/[\[\]\\\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Testo da pubblicare: le immagini ancora in caricamento non ci finiscono */
+function withoutUploadPlaceholders(markdown: string): string {
+  return markdown.replace(PLACEHOLDER_BLOCK, '');
+}
+
+/** Un segnaposto con la riga vuota che lo precede (è inserito come blocco a sé) */
+const PLACEHOLDER_BLOCK = new RegExp(`(?:\\n\\n)?${UPLOAD_PLACEHOLDER_PATTERN.source}`, 'g');
 
 /** File scelti in un input (anche più di uno), nell'ordine di selezione */
 function selectedFiles(event: Event): File[] {
