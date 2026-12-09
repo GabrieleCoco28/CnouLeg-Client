@@ -291,11 +291,13 @@
 
         <div class="editor-body">
           <!-- Area di scrittura (sempre nel DOM: la usano tutti i comandi della toolbar) -->
-          <div class="markdown-input-area" [hidden]="viewMode === 'preview'" [class.is-drop-target]="textDropActive">
+          <!-- Tutta la colonna accetta immagini e file trascinati, anche dove la allunga l'anteprima -->
+          <div class="markdown-input-area" [hidden]="viewMode === 'preview'" [class.is-drop-target]="textDropActive"
+            (dragover)="onMarkdownDragOver($event)" (dragleave)="onMarkdownDragLeave($event)" (drop)="onMarkdownDrop($event)">
             <mat-form-field appearance="fill" class="editor-textarea-field">
               <textarea matInput style="resize: none;" rows="12" autocomplete="off" (input)="onMarkdownInput()"
                 (keydown)="onMarkdownKeydown($event)" (paste)="onMarkdownPaste($event)"
-                (dragover)="onMarkdownDragOver($event)" (dragleave)="onMarkdownDragLeave()" (drop)="onMarkdownDrop($event)" (pointerup)="selectionChange($event)"
+                (pointerup)="selectionChange($event)"
                 (pointercancel)="selectionChange($event)" (mouseup)="selectionChange($event)"
                 (click)="selectionChange($event); setCursorPosition($event)"
                 (keyup)="setCursorPosition($event); selectionChange($event)" (touchend)="setCursorPosition($event)"
@@ -499,11 +501,12 @@
 
           <!-- Le immagini si trascinano anche nel testo, che le richiama nel punto in cui vengono lasciate -->
           <div class="scroll-container imagesList" cdkDropList cdkDropListOrientation="horizontal"
+            [cdkDropListAutoScrollStep]="autoScrollStep"
             (cdkDropListDropped)="onImageDropped($event)">
             <!-- Già sulla nota (modifica): rimossi solo salvando, fino ad allora si ripristinano -->
             @for (item of contentsOf('image'); track item.path) {
             <div class="attachment-item" [class.is-removed]="isRemoved(item)" [draggable]="!isRemoved(item)"
-              (dragstart)="onContentDragStart(item, $event)" (dragend)="textDropActive = false">
+              (dragstart)="onContentDragStart(item, $event)" (dragend)="onContentDragEnd()">
               <div class="attachment-thumb">
                 <button type="button" class="attachment-open" (click)="openNoteContent(item)">
                   <img [src]="contentUrl(item.path)" [alt]="translator.t('imageAlt')" loading="lazy"
