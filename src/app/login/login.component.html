@@ -43,6 +43,18 @@
                     </mat-form-field>
                 </div>
 
+                @if (suspension) {
+                <div class="suspension-notice" role="alert">
+                    <mat-icon class="material-symbols-rounded">block</mat-icon>
+                    <div class="suspension-text">
+                        <strong>{{suspension.message}}</strong>
+                        @if (suspension.reason) {
+                        <span>{{translator.t('banReasonLabel')}}: {{suspension.reason}}</span>
+                        }
+                    </div>
+                </div>
+                }
+
                 <button mat-flat-button color="primary" class="submit-btn"
                     (click)="login($event); updateEmailErrorMessage(); updatePasswordErrorMessage()">
                     {{translator.t('login')}}

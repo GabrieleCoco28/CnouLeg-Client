@@ -1,0 +1,120 @@
+@if (targetId || actorId) {
+<div class="admin-filters">
+  @if (targetId) {
+  <span class="filter-chip">
+    {{translator.t('logFilterTarget')}}: <code>{{targetId}}</code>
+    <button mat-icon-button type="button" class="small-icon-btn" (click)="clearFilter('target_id')"
+      [attr.aria-label]="translator.t('removeFilter')">
+      <mat-icon class="material-symbols-rounded">close</mat-icon>
+    </button>
+  </span>
+  }
+  @if (actorId) {
+  <span class="filter-chip">
+    {{translator.t('logFilterActor')}}: <code>{{actorId}}</code>
+    <button mat-icon-button type="button" class="small-icon-btn" (click)="clearFilter('actor_id')"
+      [attr.aria-label]="translator.t('removeFilter')">
+      <mat-icon class="material-symbols-rounded">close</mat-icon>
+    </button>
+  </span>
+  }
+</div>
+}
+
+@if (loading && entries.length === 0) {
+<div class="admin-loading"><mat-spinner diameter="32"></mat-spinner></div>
+} @else if (entries.length === 0) {
+<div class="admin-empty">
+  <mat-icon class="material-symbols-rounded">history</mat-icon>
+  <p>{{translator.t('logEmpty')}}</p>
+</div>
+} @else {
+<div class="admin-card admin-table-card">
+  <table class="admin-table log-table">
+    <thead>
+      <tr>
+        <th>{{translator.t('logDate')}}</th>
+        <th>{{translator.t('logActionColumn')}}</th>
+        <th>{{translator.t('logActor')}}</th>
+        <th>{{translator.t('logTarget')}}</th>
+        <th>{{translator.t('moderationReason')}}</th>
+        <th><span class="visually-hidden">{{translator.t('showDetails')}}</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (entry of entries; track entry._id) {
+      <tr>
+        <td class="nowrap muted small">{{entry.created_at | date:'dd/MM/yyyy HH:mm'}}</td>
+        <td>
+          <span class="action-chip action-{{entry.action}}">{{actionLabel(entry.action)}}</span>
+          @if (detailsText(entry); as details) {
+          <div class="muted small">{{details}}</div>
+          }
+        </td>
+        <td>
+          <a class="author-link" [routerLink]="['/admin/users', entry.actor_id]">{{entry.actor_username ?? translator.t('deletedUser')}}</a>
+          <div class="inline-row">
+            <span class="role-chip role-{{entry.actor_role}}">{{translator.t('staffRole_' + entry.actor_role)}}</span>
+            <button mat-icon-button type="button" class="small-icon-btn" (click)="filterByActor(entry)"
+              [matTooltip]="translator.t('logOnlyThisActor')" [attr.aria-label]="translator.t('logOnlyThisActor')">
+              <mat-icon class="material-symbols-rounded">filter_alt</mat-icon>
+            </button>
+          </div>
+        </td>
+        <td class="log-target">
+          <span class="type-chip small">{{typeLabel(entry.target_type)}}</span>
+          @if (entry.snapshot) {
+          <app-snapshot [type]="entry.target_type"
+            [targetId]="entry.target_type === 'user' ? entry.target_id : null"
+            [snapshot]="entry.snapshot" [compact]="true"></app-snapshot>
+          }
+          @if (entry.target_type !== 'user' && entry.target_author_id) {
+          <div class="small inline-row">
+            <span class="muted">{{translator.t('author')}}</span>
+            <a class="author-link" [routerLink]="['/admin/users', entry.target_author_id]">{{entry.target_author_username ?? translator.t('deletedUser')}}</a>
+          </div>
+          }
+        </td>
+        <td class="log-reason">{{entry.reason || '—'}}</td>
+        <td class="log-toggle">
+          <button mat-icon-button type="button" class="small-icon-btn" (click)="toggle(entry)"
+            [attr.aria-expanded]="expanded.has(entry._id)"
+            [matTooltip]="translator.t(expanded.has(entry._id) ? 'hideDetails' : 'showDetails')"
+            [attr.aria-label]="translator.t(expanded.has(entry._id) ? 'hideDetails' : 'showDetails')">
+            <mat-icon class="material-symbols-rounded">{{expanded.has(entry._id) ? 'expand_less' : 'expand_more'}}</mat-icon>
+          </button>
+        </td>
+      </tr>
+      @if (expanded.has(entry._id)) {
+      <tr class="log-expanded">
+        <td colspan="6">
+          <div class="log-expanded-body">
+            @if (detailEntries(entry).length) {
+            <dl class="log-details">
+              @for (item of detailEntries(entry); track item.label) {
+              <dt>{{item.label}}</dt>
+              <dd>{{item.value}}</dd>
+              }
+            </dl>
+            }
+            @if (entry.snapshot) {
+            <app-snapshot [type]="entry.target_type"
+              [targetId]="entry.target_type === 'user' ? entry.target_id : null"
+              [snapshot]="entry.snapshot"></app-snapshot>
+            } @else {
+            <span class="muted small">{{translator.t('noSnapshot')}}</span>
+            }
+          </div>
+        </td>
+      </tr>
+      }
+      }
+    </tbody>
+  </table>
+</div>
+}
+
+@if (total > pageSize) {
+<mat-paginator class="admin-paginator" [length]="total" [pageSize]="pageSize" [pageIndex]="page - 1"
+  [hidePageSize]="true" [showFirstLastButtons]="true" (page)="goTo($event.pageIndex + 1)"></mat-paginator>
+}

@@ -1,5 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA, NgModule, inject, provideAppInitializer } from '@angular/core';
 import { NavigationHistoryService } from './navigation-history.service';
+import { SessionService } from './session.service';
 import { RouterModule } from '@angular/router';
 import { BrowserModule } from '@angular/platform-browser';
 import {
@@ -94,6 +95,8 @@ import { SnackBarCopiedToClipboardComponent } from './snack-bar-copied-to-clipbo
 import { MarkdownEditorComponent } from './markdown-editor/markdown-editor.component';
 import { MarkdownLinkDialogComponent } from './markdown-link-dialog/markdown-link-dialog.component';
 import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
+import { ReportDialogComponent } from './report-dialog/report-dialog.component';
+import { MatRadioModule } from '@angular/material/radio';
 
 @NgModule({
     declarations: [
@@ -123,7 +126,8 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         SnackBarCopiedToClipboardComponent,
         MarkdownEditorComponent,
         MarkdownLinkDialogComponent,
-        FilterDialogComponent
+        FilterDialogComponent,
+        ReportDialogComponent
     ],
     bootstrap: [AppComponent],
     schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [
@@ -162,7 +166,8 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
         MatMenuModule,
         ImageCropperComponent,
         FormsModule,
-        MatButtonToggleModule], providers: [
+        MatButtonToggleModule,
+        MatRadioModule], providers: [
             provideHttpClient(withInterceptorsFromDi()),
             provideMarkdown({
                 loader: HttpClient,
@@ -187,6 +192,10 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
             // Avviato prima della navigazione iniziale, per registrarla nella cronologia
             provideAppInitializer(() => {
                 inject(NavigationHistoryService);
+            }),
+            // Ruolo nello staff letto all'avvio (voce "Pannello" nei menu)
+            provideAppInitializer(() => {
+                inject(SessionService);
             }),
             provideAnimations(),
             provideNativeDateAdapter(),

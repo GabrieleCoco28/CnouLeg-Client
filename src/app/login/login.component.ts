@@ -7,6 +7,8 @@ import { Router } from '@angular/router';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
+import { SessionService } from '../session.service';
+import { Ban } from '../cnou-leg-api.service';
 
 @Component({
     selector: 'app-login',
@@ -17,6 +19,9 @@ import { merge } from 'rxjs';
 })
 export class LoginComponent {
   private nav = inject(NavigationHistoryService);
+  private session = inject(SessionService);
+  /** Account bloccato: messaggio con la scadenza (o "definitivo") e il motivo */
+  suspension: { message: string; reason: string } | null = null;
 
   @ViewChild('emailRef') emailRef!: ElementRef<HTMLInputElement>;
   @ViewChild('passwordRef') passwordRef!: ElementRef<HTMLInputElement>;
@@ -58,9 +63,13 @@ export class LoginComponent {
       .subscribe({
         next: (v) => {
           localStorage.setItem('access_token', v.token);
+          this.suspension = null;
+          // Ruolo nello staff (voce "Pannello") prima di lasciare il login
+          this.session.refresh().subscribe();
           this.nav.leaveAuthFlow('/');
         },
         error: (err) => {
+          this.suspension = err.status === 403 ? this.suspensionMessage(err.error) : null;
           if (
             err.status === 404 &&
             this.emailRef.nativeElement.value.trim().length > 0
@@ -85,6 +94,16 @@ export class LoginComponent {
           this.updatePasswordErrorMessage();
         },
       });
+  }
+
+  /** Messaggio di un account bloccato: fino a quando (data e ora locali) o per sempre */
+  private suspensionMessage(ban: Partial<Ban> | null): { message: string; reason: string } {
+    const until = ban?.until ? new Date(ban.until) : null;
+    const message = ban?.permanent || !until || isNaN(until.getTime())
+      ? this.translator.t('accountSuspendedPermanently')
+      : this.translator.t('accountSuspendedUntil').replace('{until}',
+          until.toLocaleString(this.translator.getLanguage(), { dateStyle: 'long', timeStyle: 'short' }));
+    return { message, reason: typeof ban?.reason === 'string' ? ban.reason : '' };
   }
 
   updateEmailErrorMessage() {

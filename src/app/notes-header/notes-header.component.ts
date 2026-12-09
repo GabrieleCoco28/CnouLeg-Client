@@ -6,6 +6,9 @@ import { TranslatorService } from '../translator.service';
 import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipboard/snack-bar-copied-to-clipboard.component';
+import { MatDialog } from '@angular/material/dialog';
+import { SessionService } from '../session.service';
+import { ReportDialogComponent } from '../report-dialog/report-dialog.component';
 
 @Component({
     selector: 'app-notes-header',
@@ -16,8 +19,12 @@ import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipb
 })
 export class NotesHeaderComponent {
   private nav = inject(NavigationHistoryService);
+  private dialog = inject(MatDialog);
+  readonly session = inject(SessionService);
   @Input() data!: Note;
   public isCurrentUser = false;
+  /** Segnala: con una sessione, le note degli altri */
+  public canReport = false;
 
   @ViewChild('themeIcon', { read: ElementRef })
   themeIcon!: ElementRef<HTMLElement>;
@@ -34,8 +41,14 @@ export class NotesHeaderComponent {
   
   ngOnChanges() {
     if(this.data) {
-      this.isCurrentUser = this.data.author_id === this.cnoulegAPIService.getUserIdFromJWT();
+      const userId = this.cnoulegAPIService.getUserIdFromJWT();
+      this.isCurrentUser = this.data.author_id === userId;
+      this.canReport = !!userId && !!this.data._id && !this.isCurrentUser;
     }
+  }
+
+  report() {
+    ReportDialogComponent.open(this.dialog, 'note', this.data._id);
   }
 
   toggleTheme() {

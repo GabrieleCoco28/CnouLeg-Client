@@ -121,7 +121,7 @@
 <mat-menu #commentMenu xPosition="before">
   <ng-template matMenuContent let-comment="comment" let-reply="reply">
     @if (canReport(comment)) {
-    <button mat-menu-item (click)="report()">
+    <button mat-menu-item (click)="report(comment)">
       <mat-icon class="material-symbols-rounded">flag</mat-icon>
       <span>{{translator.t('reportComment')}}</span>
     </button>

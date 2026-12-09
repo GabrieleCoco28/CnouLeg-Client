@@ -1,0 +1,168 @@
+<!-- Statistiche -->
+@if (stats) {
+<section class="admin-stats">
+  <div class="stat-tile is-accent">
+    <span class="stat-value">{{stats.reported_contents}}</span>
+    <span class="stat-label">{{translator.t('statReportedContents')}}</span>
+  </div>
+  <div class="stat-tile is-accent">
+    <span class="stat-value">{{stats.open_reports}}</span>
+    <span class="stat-label">{{translator.t('statOpenReports')}}</span>
+  </div>
+  <div class="stat-tile">
+    <span class="stat-value">{{stats.users}}</span>
+    <span class="stat-label">{{translator.t('statUsers')}}</span>
+  </div>
+  <div class="stat-tile">
+    <span class="stat-value">{{stats.notes}}</span>
+    <span class="stat-label">{{translator.t('statNotes')}}</span>
+  </div>
+  <div class="stat-tile">
+    <span class="stat-value">{{stats.comments}}</span>
+    <span class="stat-label">{{translator.t('statComments')}}</span>
+  </div>
+  <div class="stat-tile">
+    <span class="stat-value">{{stats.moderators}} · {{stats.admins}}</span>
+    <span class="stat-label">{{translator.t('statStaff')}}</span>
+  </div>
+  <div class="stat-tile">
+    <span class="stat-value">{{stats.banned}}</span>
+    <span class="stat-label">{{translator.t('statBanned')}}</span>
+  </div>
+</section>
+}
+
+<!-- Filtro per tipo -->
+<div class="admin-filters">
+  <mat-button-toggle-group hideSingleSelectionIndicator class="pill-toggle" [value]="type ?? 'all'"
+    [attr.aria-label]="translator.t('reportTypeFilter')">
+    <mat-button-toggle value="all" (click)="setType(null)">{{translator.t('filterAll')}}</mat-button-toggle>
+    @for (option of types; track option) {
+    <mat-button-toggle [value]="option" (click)="setType(option)">{{translator.t('targetTypePlural_' + option)}}</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>
+
+@if (loading && groups.length === 0) {
+<div class="admin-loading"><mat-spinner diameter="32"></mat-spinner></div>
+} @else if (groups.length === 0) {
+<div class="admin-empty">
+  <mat-icon class="material-symbols-rounded">task_alt</mat-icon>
+  <p>{{translator.t('reportsQueueEmpty')}}</p>
+</div>
+} @else {
+<div class="report-list">
+  @for (group of groups; track key(group)) {
+  <article class="admin-card report-card">
+    <!-- Tipo, numero di segnalazioni e date -->
+    <header class="report-card-header">
+      <span class="type-chip">
+        <mat-icon class="material-symbols-rounded">{{typeIcon(group.target_type)}}</mat-icon>
+        {{typeLabel(group.target_type)}}
+      </span>
+      <span class="count-chip">{{countLabel(group.count)}}</span>
+      @if (contentLink(group); as link) {
+      <a class="snapshot-link" [routerLink]="link">
+        <mat-icon class="material-symbols-rounded">open_in_new</mat-icon>
+        {{translator.t(group.target_type === 'user' ? 'openProfile' : 'openNote')}}
+      </a>
+      }
+      <span class="spacer"></span>
+      <span class="muted small" [matTooltip]="translator.t('firstReportedAt') + ' ' + (group.first_reported_at | date:'dd/MM/yyyy HH:mm')">
+        {{translator.t('lastReportedAt')}} {{group.last_reported_at | date:'dd/MM/yyyy HH:mm'}}
+      </span>
+    </header>
+
+    <!-- Autore -->
+    <div class="report-author">
+      <span class="muted small">{{translator.t(group.target_type === 'user' ? 'reportedUser' : 'author')}}</span>
+      @if (group.target_author_username !== null) {
+      <a class="author-link" [routerLink]="['/user', group.target_author_id]">{{group.target_author_username}}</a>
+      } @else {
+      <span class="muted">{{translator.t('deletedUser')}}</span>
+      }
+      @if (group.target_author_role !== 'user') {
+      <span class="role-chip role-{{group.target_author_role}}">{{translator.t('staffRole_' + group.target_author_role)}}</span>
+      }
+      @if (group.target_author_ban) {
+      <span class="ban-chip">
+        {{group.target_author_ban.permanent ? translator.t('bannedPermanently') : translator.t('bannedUntil') + ' ' + (group.target_author_ban.until | date:'dd/MM/yyyy')}}
+      </span>
+      }
+      <a mat-icon-button class="small-icon-btn" [routerLink]="['/admin/users', group.target_author_id]"
+        [matTooltip]="translator.t('openUserCard')" [attr.aria-label]="translator.t('openUserCard')">
+        <mat-icon class="material-symbols-rounded">manage_accounts</mat-icon>
+      </a>
+    </div>
+
+    <!-- Contenuto com'era quando è stato segnalato: solo testo -->
+    <app-snapshot [type]="group.target_type" [targetId]="group.target_id" [snapshot]="group.snapshot"></app-snapshot>
+
+    <!-- Motivi -->
+    <div class="reason-chips">
+      @for (entry of reasonsOf(group); track entry.reason) {
+      <span class="reason-chip reason-{{entry.reason}}">{{reasonLabel(entry.reason)}} <b>×{{entry.count}}</b></span>
+      }
+    </div>
+
+    <!-- Ultime segnalazioni -->
+    <ul class="report-entries">
+      @for (report of shownReports(group); track $index) {
+      <li class="report-entry">
+        <div class="report-entry-head">
+          <span class="report-entry-reason">{{reasonLabel(report.reason)}}</span>
+          <span class="muted small">{{report.created_at | date:'dd/MM/yyyy HH:mm'}}</span>
+        </div>
+        @if (report.details) {
+        <p class="report-entry-details">{{report.details}}</p>
+        }
+      </li>
+      }
+    </ul>
+    @if (group.reports.length > visibleReports) {
+    <button mat-button type="button" class="show-more-btn" (click)="toggleReports(group)">
+      {{expanded.has(key(group)) ? translator.t('showLess') : translator.t('showAllReports').replace('{n}', '' + group.reports.length)}}
+    </button>
+    }
+
+    <!-- Azioni -->
+    <footer class="admin-card-actions">
+      @if (!group.can_dismiss && !group.can_delete) {
+      <span class="muted small cannot-moderate">
+        <mat-icon class="material-symbols-rounded">lock</mat-icon>
+        {{translator.t('cannotModerate')}}
+      </span>
+      } @else if (!group.can_delete) {
+      <span class="muted small cannot-moderate">
+        <mat-icon class="material-symbols-rounded">lock</mat-icon>
+        {{translator.t(group.target_type === 'user' ? 'cannotDeleteAccount' : 'cannotDeleteContent')}}
+      </span>
+      }
+      <span class="spacer"></span>
+      <button mat-stroked-button type="button" class="pill-btn" [disabled]="!group.can_dismiss"
+        (click)="dismiss(group)">
+        <mat-icon class="material-symbols-rounded">do_not_disturb_on</mat-icon>
+        {{translator.t('dismissReports')}}
+      </button>
+      <!-- Blocca: solo un utente segnalato con un ruolo più basso del proprio -->
+      @if (group.target_type === 'user' && panel.outranks(group.target_author_role)) {
+      <button mat-stroked-button type="button" class="pill-btn is-warning" (click)="ban(group)">
+        <mat-icon class="material-symbols-rounded">block</mat-icon>
+        {{translator.t('banUser')}}
+      </button>
+      }
+      <button mat-flat-button type="button" class="pill-btn is-danger" [disabled]="!group.can_delete"
+        (click)="delete(group)">
+        <mat-icon class="material-symbols-rounded">delete</mat-icon>
+        {{translator.t('delete')}}
+      </button>
+    </footer>
+  </article>
+  }
+</div>
+}
+
+@if (total > pageSize) {
+<mat-paginator class="admin-paginator" [length]="total" [pageSize]="pageSize" [pageIndex]="page - 1"
+  [hidePageSize]="true" [showFirstLastButtons]="true" (page)="goTo($event.pageIndex + 1)"></mat-paginator>
+}

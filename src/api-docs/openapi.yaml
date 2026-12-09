@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   description: |
     API di CnouLeg, la piattaforma per condividere appunti universitari: account e sessioni,
-    note con allegati, commenti, valutazioni, like, file e conversione in Markdown di foto
-    e documenti.
+    note con allegati, commenti, valutazioni, like, file, conversione in Markdown di foto
+    e documenti, segnalazioni e pannello di moderazione.
 
     ## Autenticazione
     Gli endpoint protetti richiedono l'header `Authorization: Bearer <token>`, con il token
@@ -16,17 +16,28 @@ info:
       una versione precedente smettono di valere. I token emessi prima dell'introduzione di
       `ver` valgono come versione 0.
 
-    A ogni richiesta il server controlla la firma, che l'account esista ancora e che `ver`
-    sia quella attuale.
+    A ogni richiesta il server controlla la firma, che l'account esista ancora, che non sia
+    bloccato e che `ver` sia quella attuale.
+
+    ## Ruoli e blocchi
+    Ogni account ha un ruolo nello staff: `user`, `moderator` o `admin` (restituito da
+    `GET /api/auth`). Il ruolo non è nel token: il server lo legge dal database a ogni
+    richiesta, quindi una nomina o una revoca vale subito, senza un nuovo login. Gli
+    endpoint `/api/admin/*` richiedono almeno `moderator`; ruoli, eliminazione degli account
+    e registro richiedono `admin`. Si agisce solo su utenti con un ruolo più basso, mai su
+    sé stessi. Il primo amministratore si nomina dal server con `scripts/set-role.js`.
+
+    Bloccare un account chiude tutte le sue sessioni (le richieste successive ricevono
+    `401`); finché il blocco dura, `POST /api/login` risponde `403` con data e motivo.
 
     ## Convenzioni sugli errori
-    - `401` (corpo `Unauthorized`): token mancante, account eliminato o token superato da un
-      cambio password. Il client deve far accedere di nuovo l'utente.
+    - `401` (corpo `Unauthorized`): token mancante, account eliminato o bloccato, o token
+      superato da un cambio password. Il client deve far accedere di nuovo l'utente.
     - `403` senza corpo JSON (corpo `Forbidden`): token non valido (firma errata o malformato).
       Anche in questo caso il client deve far accedere di nuovo l'utente.
     - `403` con `{ status, error }`: permesso negato con una sessione valida (per esempio la
-      password attuale è sbagliata, o la risorsa appartiene a un altro utente). Il client
-      mostra l'errore senza far uscire l'utente.
+      password attuale è sbagliata, la risorsa appartiene a un altro utente o il ruolo non
+      basta). Il client mostra l'errore senza far uscire l'utente.
     - Gli altri errori hanno, dove indicato, il corpo `{ status, error }`.
 
     ## Risposte lunghe (Gemini)
@@ -55,6 +66,10 @@ tags:
     description: Immagini di profilo e allegati delle note
   - name: Conversioni
     description: Trascrizione di foto di appunti e conversione di documenti in Markdown
+  - name: Segnalazioni
+    description: Segnalazioni di note, commenti e utenti da parte degli utenti
+  - name: Moderazione
+    description: Pannello di moderatori e amministratori (coda delle segnalazioni, utenti, blocchi, ruoli, registro)
 
 paths:
   # ---------------------------------------------------------------------------
@@ -246,6 +261,29 @@ paths:
           $ref: "#/components/responses/SimpleError"
         "401":
           description: Password sbagliata (corpo `Unauthorized`)
+        "403":
+          description: |
+            Account bloccato. Viene comunicato solo con la password giusta. `until` è la fine
+            del blocco (UTC), `null` se è definitivo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, error, until, permanent, reason]
+                properties:
+                  status: { type: integer, const: 403 }
+                  error: { type: string }
+                  until: { type: [string, "null"], format: date-time }
+                  permanent: { type: boolean }
+                  reason: { type: string }
+              example:
+                {
+                  status: 403,
+                  error: "This account is suspended.",
+                  until: "2026-12-16T10:00:00.000Z",
+                  permanent: false,
+                  reason: spam ripetuto,
+                }
         "404":
           description: Nessun account con questa email (corpo `Not Found`)
         "500":
@@ -255,7 +293,9 @@ paths:
     get:
       tags: [Account]
       summary: Verifica la sessione
-      description: Risponde 200 se il token è valido, l'account esiste e la versione è attuale.
+      description: |
+        Risponde 200 se il token è valido, l'account esiste, non è bloccato e la versione è
+        attuale. `role` dice se mostrare il pannello di moderazione.
       security: [{ bearerAuth: [] }]
       responses:
         "200":
@@ -264,8 +304,10 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [id, role]
                 properties:
                   id: { $ref: "#/components/schemas/ObjectId" }
+                  role: { $ref: "#/components/schemas/StaffRole" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/InvalidToken" }
         "500": { $ref: "#/components/responses/Error" }
@@ -1050,6 +1092,617 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  # ---------------------------------------------------------------------------
+  # Segnalazioni
+  # ---------------------------------------------------------------------------
+  /api/reports:
+    post:
+      tags: [Segnalazioni]
+      summary: Segnala una nota, un commento o un utente
+      description: |
+        Il server salva anche una copia del contenuto (`snapshot`), così il moderatore vede
+        cosa è stato segnalato anche se poi viene modificato. Non si possono segnalare sé
+        stessi o i propri contenuti.
+
+        Un utente ha al massimo una segnalazione aperta per contenuto: se la ripete, la
+        risposta è la stessa di una segnalazione nuova, ma non ne viene creata un'altra.
+        Al massimo 20 segnalazioni ogni 24 ore.
+
+        Chi viene segnalato non sa chi l'ha segnalato: le segnalazioni le vedono solo i
+        moderatori, senza l'autore. Una segnalazione chiusa (risolta o ignorata) viene
+        cancellata dal server 180 giorni dopo la chiusura.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_type, target_id, reason]
+              properties:
+                target_type: { $ref: "#/components/schemas/ReportTarget" }
+                target_id:
+                  allOf: [{ $ref: "#/components/schemas/ObjectId" }]
+                  description: Id della nota, del commento o dell'utente.
+                reason: { $ref: "#/components/schemas/ReportReason" }
+                details:
+                  type: string
+                  maxLength: 500
+                  description: "Facoltativo, obbligatorio con `reason: other`. Oltre 500 caratteri viene troncato."
+      responses:
+        "200":
+          description: Segnalazione registrata (o già aperta)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, const: 201 }
+        "400":
+          description: Campi non validi, o segnalazione di sé stessi o di un proprio contenuto
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                tipo:
+                  value:
+                    {
+                      status: 400,
+                      error: "Invalid target type: use note, comment or user.",
+                    }
+                motivo:
+                  value:
+                    {
+                      status: 400,
+                      error: "Invalid reason: use spam, offensive, inappropriate, copyright, misinformation, other.",
+                    }
+                altro:
+                  value:
+                    {
+                      status: 400,
+                      error: 'Describe the problem when the reason is "other".',
+                    }
+                proprio:
+                  value:
+                    { status: 400, error: You cannot report your own content. }
+                se_stesso:
+                  value: { status: 400, error: You cannot report yourself. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/InvalidToken" }
+        "404":
+          description: Contenuto inesistente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { status: 404, error: Content not found. }
+        "429":
+          description: Troppe segnalazioni nelle ultime 24 ore
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                {
+                  status: 429,
+                  error: "Too many reports in the last 24 hours: try again later.",
+                }
+        "500": { $ref: "#/components/responses/Error" }
+
+  # ---------------------------------------------------------------------------
+  # Moderazione (pannello)
+  # ---------------------------------------------------------------------------
+  /api/admin/stats:
+    get:
+      tags: [Moderazione]
+      summary: Numeri per la pagina iniziale del pannello
+      description: Moderatori e amministratori.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Statistiche
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, const: 200 }
+                  users: { type: integer }
+                  notes: { type: integer }
+                  comments: { type: integer }
+                  open_reports:
+                    { type: integer, description: Segnalazioni aperte. }
+                  reported_contents:
+                    {
+                      type: integer,
+                      description: Contenuti con almeno una segnalazione aperta.,
+                    }
+                  moderators: { type: integer }
+                  admins: { type: integer }
+                  banned:
+                    {
+                      type: integer,
+                      description: Account bloccati in questo momento.,
+                    }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/StaffForbidden" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/admin/reports:
+    get:
+      tags: [Moderazione]
+      summary: Coda delle segnalazioni aperte
+      description: |
+        Moderatori e amministratori. Le segnalazioni aperte sono raggruppate per contenuto:
+        prima i contenuti con più segnalazioni, a parità i più vecchi. 20 contenuti per pagina.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: target_type
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/ReportTarget" }
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: Una pagina della coda
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Page"
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/ReportGroup" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/StaffForbidden" }
+        "500": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Moderazione]
+      summary: Chiude le segnalazioni aperte su un contenuto
+      description: |
+        Moderatori e amministratori (vedi `can_dismiss` e `can_delete` nella coda).
+        - `dismiss`: le segnalazioni vengono ignorate, il contenuto resta. Motivo facoltativo.
+          Il moderatore può farlo solo su contenuti di utenti con un ruolo più basso;
+          l'amministratore su tutti, anche sui propri o su quelli di un altro amministratore.
+        - `delete`: il contenuto viene eliminato come farebbe il suo autore (una nota con
+          valutazioni, commenti e allegati; un commento principale con le sue risposte).
+          Motivo obbligatorio. Solo su contenuti di utenti con un ruolo più basso, mai sui
+          propri. Per un utente elimina l'account: solo amministratore, con la password.
+
+        Se il contenuto non esiste più, le sue segnalazioni si chiudono e la risposta è 404.
+        Ogni azione viene scritta nel registro.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_type, target_id, action]
+              properties:
+                target_type: { $ref: "#/components/schemas/ReportTarget" }
+                target_id: { $ref: "#/components/schemas/ObjectId" }
+                action: { type: string, enum: [dismiss, delete] }
+                reason:
+                  {
+                    type: string,
+                    maxLength: 500,
+                    description: "Obbligatorio con `delete`.",
+                  }
+                password:
+                  {
+                    type: string,
+                    description: "Password di chi agisce: solo per eliminare un account.",
+                  }
+      responses:
+        "200": { $ref: "#/components/responses/ReportsClosed" }
+        "400": { $ref: "#/components/responses/ModerationBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ModerationForbidden" }
+        "404":
+          description: Contenuto eliminato nel frattempo, o nessuna segnalazione aperta da ignorare
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                eliminato:
+                  value:
+                    {
+                      status: 404,
+                      error: "The content no longer exists: its open reports have been closed.",
+                    }
+                nessuna:
+                  value:
+                    {
+                      status: 404,
+                      error: There are no open reports on this content.,
+                    }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/admin/notes:
+    delete:
+      tags: [Moderazione]
+      summary: Elimina una nota di un altro utente
+      description: |
+        Moderatori e amministratori, solo su note di utenti con un ruolo più basso. Le
+        segnalazioni aperte sulla nota si chiudono come risolte.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note_id, reason]
+              properties:
+                note_id: { $ref: "#/components/schemas/ObjectId" }
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200": { $ref: "#/components/responses/ReportsClosed" }
+        "400": { $ref: "#/components/responses/ModerationBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ModerationForbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/admin/comments:
+    delete:
+      tags: [Moderazione]
+      summary: Elimina un commento di un altro utente
+      description: |
+        Moderatori e amministratori, solo su commenti di utenti con un ruolo più basso. Un
+        commento principale viene eliminato con tutte le sue risposte.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment_id, reason]
+              properties:
+                comment_id: { $ref: "#/components/schemas/ObjectId" }
+                reason: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200": { $ref: "#/components/responses/ReportsClosed" }
+        "400": { $ref: "#/components/responses/ModerationBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ModerationForbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/admin/users:
+    get:
+      tags: [Moderazione]
+      summary: Cerca gli utenti
+      description: |
+        Moderatori e amministratori. 20 utenti per pagina, in ordine di username. Le email non
+        vengono mai restituite.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Parte dello username (senza distinzione tra maiuscole e minuscole) o id esatto.
+          schema: { type: string, maxLength: 50 }
+        - name: filter
+          in: query
+          required: false
+          description: "`staff`: solo moderatori e amministratori; `banned`: solo account bloccati."
+          schema: { type: string, enum: [staff, banned] }
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: Una pagina di utenti
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Page"
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/AdminUser" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/StaffForbidden" }
+        "500": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [Moderazione]
+      summary: Elimina un account
+      description: |
+        Solo amministratore, con la password, su utenti con un ruolo più basso. Elimina tutto
+        come `DELETE /api/user`: note, commenti, like, valutazioni, immagine, profilo e
+        credenziali; le segnalazioni fatte dall'utente vengono eliminate.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, reason, password]
+              properties:
+                user_id: { $ref: "#/components/schemas/ObjectId" }
+                reason: { type: string, minLength: 1, maxLength: 500 }
+                password:
+                  { type: string, description: Password dell'amministratore. }
+      responses:
+        "200": { $ref: "#/components/responses/ReportsClosed" }
+        "400": { $ref: "#/components/responses/ModerationBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ModerationForbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/admin/user:
+    get:
+      tags: [Moderazione]
+      summary: Scheda di un utente
+      description: |
+        Moderatori e amministratori. Profilo, ruolo, blocco, ultime 50 note e 50 commenti,
+        segnalazioni aperte sui suoi contenuti (per tipo) e ultime 20 azioni del registro che
+        lo riguardano.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/ObjectId" }
+      responses:
+        "200":
+          description: Scheda dell'utente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, const: 200 }
+                  user:
+                    type: object
+                    properties:
+                      id: { $ref: "#/components/schemas/ObjectId" }
+                      username: { type: string }
+                      bio: { type: string }
+                      school: { type: string }
+                      subject: { type: string }
+                      profile_pic_url: { type: string }
+                      role:
+                        {
+                          type: string,
+                          description: "Ruolo del profilo (studente, docente...), non dello staff.",
+                        }
+                      staff_role: { $ref: "#/components/schemas/StaffRole" }
+                      ban: { $ref: "#/components/schemas/Ban" }
+                      account_exists:
+                        {
+                          type: boolean,
+                          description: "false se restano solo i dati del profilo, senza credenziali.",
+                        }
+                      can_moderate: { type: boolean }
+                  notes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { $ref: "#/components/schemas/ObjectId" }
+                        title: { type: string }
+                        data_upload: { type: string }
+                        data_last_modified: { type: string }
+                        avg_rating: { type: number }
+                        no_of_ratings: { type: integer }
+                  comments:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { $ref: "#/components/schemas/ObjectId" }
+                        text: { type: string }
+                        date: { type: string }
+                        likes: { type: integer }
+                        parent_id:
+                          {
+                            oneOf:
+                              [
+                                { $ref: "#/components/schemas/ObjectId" },
+                                { type: "null" },
+                              ],
+                          }
+                        note_id:
+                          {
+                            oneOf:
+                              [
+                                { $ref: "#/components/schemas/ObjectId" },
+                                { type: "null" },
+                              ],
+                          }
+                  open_reports:
+                    type: object
+                    description: "Segnalazioni aperte sui suoi contenuti, per tipo (es. `{ note: 2, user: 1 }`)."
+                    additionalProperties: { type: integer }
+                  history:
+                    type: array
+                    items: { $ref: "#/components/schemas/ModerationLogEntry" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/StaffForbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/admin/users/ban:
+    put:
+      tags: [Moderazione]
+      summary: Blocca un utente
+      description: |
+        Moderatori e amministratori, su utenti con un ruolo più basso. Un blocco definitivo
+        richiede la password. Tutte le sessioni dell'utente smettono subito di valere (401)
+        e il login risponde 403 finché il blocco dura. Un moderatore bloccato (solo da un
+        amministratore) perde il ruolo. Le segnalazioni aperte sull'utente si chiudono.
+        Bloccare un utente già bloccato sostituisce il blocco precedente.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, reason]
+              properties:
+                user_id: { $ref: "#/components/schemas/ObjectId" }
+                days:
+                  {
+                    type: integer,
+                    minimum: 1,
+                    maximum: 3650,
+                    description: "Durata; ignorata con `permanent: true`.",
+                  }
+                permanent: { type: boolean }
+                reason:
+                  {
+                    type: string,
+                    minLength: 1,
+                    maxLength: 500,
+                    description: "Viene mostrato all'utente quando prova ad accedere.",
+                  }
+                password:
+                  {
+                    type: string,
+                    description: "Password di chi agisce: solo per il blocco definitivo.",
+                  }
+      responses:
+        "200":
+          description: Utente bloccato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, const: 200 }
+                  ban: { $ref: "#/components/schemas/Ban" }
+        "400": { $ref: "#/components/responses/ModerationBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ModerationForbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/admin/users/unban:
+    put:
+      tags: [Moderazione]
+      summary: Sblocca un utente
+      description: Moderatori e amministratori. Il ruolo tolto dal blocco non viene restituito.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              properties:
+                user_id: { $ref: "#/components/schemas/ObjectId" }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200": { $ref: "#/components/responses/StatusOk" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ModerationForbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: L'utente non è bloccato
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { status: 409, error: This user is not suspended. }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/admin/users/role:
+    put:
+      tags: [Moderazione]
+      summary: Nomina o revoca un moderatore
+      description: |
+        Solo amministratore, con la password. Il ruolo può essere solo `user` o `moderator`:
+        un amministratore si nomina solo dal server (`scripts/set-role.js`). Non si può
+        cambiare il proprio ruolo né quello di un altro amministratore. Il cambio vale
+        subito, anche per le sessioni già aperte.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, role, password]
+              properties:
+                user_id: { $ref: "#/components/schemas/ObjectId" }
+                role: { type: string, enum: [user, moderator] }
+                reason: { type: string, maxLength: 500 }
+                password:
+                  { type: string, description: Password dell'amministratore. }
+      responses:
+        "200":
+          description: Ruolo aggiornato (o già uguale)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, const: 200 }
+                  staff_role: { $ref: "#/components/schemas/StaffRole" }
+        "400": { $ref: "#/components/responses/ModerationBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ModerationForbidden" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: L'utente è bloccato e non può diventare moderatore
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                {
+                  status: 409,
+                  error: Lift the ban before making this user a moderator.,
+                }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /api/admin/log:
+    get:
+      tags: [Moderazione]
+      summary: Registro delle azioni di moderazione
+      description: Solo amministratore. Dal più recente, 20 per pagina.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: target_id
+          in: query
+          required: false
+          description: Azioni su questo contenuto o utente, o sui contenuti di questo utente.
+          schema: { $ref: "#/components/schemas/ObjectId" }
+        - name: actor_id
+          in: query
+          required: false
+          description: Azioni di questo moderatore o amministratore.
+          schema: { $ref: "#/components/schemas/ObjectId" }
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: Una pagina del registro
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Page"
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          { $ref: "#/components/schemas/ModerationLogEntry" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/StaffForbidden" }
+        "500": { $ref: "#/components/responses/Error" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1216,6 +1869,143 @@ components:
         user_id: { $ref: "#/components/schemas/ObjectId" }
         rating: { type: integer, minimum: 1, maximum: 5 }
 
+    StaffRole:
+      type: string
+      enum: [user, moderator, admin]
+      description: Ruolo nello staff (diverso dal campo `role` del profilo).
+
+    Ban:
+      description: Blocco in corso, o `null` se l'account non è bloccato.
+      oneOf:
+        - type: "null"
+        - type: object
+          required: [until, permanent, reason]
+          properties:
+            until:
+              type: [string, "null"]
+              format: date-time
+              description: Fine del blocco (UTC); `null` se il blocco è definitivo.
+            permanent: { type: boolean }
+            reason: { type: string }
+
+    ReportTarget:
+      type: string
+      enum: [note, comment, user]
+
+    ReportReason:
+      type: string
+      enum: [spam, offensive, inappropriate, copyright, misinformation, other]
+
+    ReportSnapshot:
+      type: object
+      description: |
+        Copia del contenuto al momento della prima segnalazione. Nota: `title`,
+        `description`, `excerpt` (primi 1000 caratteri del Markdown), `subject`, `class`,
+        `tags`. Commento: `text`, `note_id`, `parent_id`, `date`. Utente: `username`, `bio`,
+        `school`, `subject`, `profile_pic_url`. Va mostrata come testo semplice.
+      additionalProperties: true
+
+    ReportGroup:
+      type: object
+      description: Segnalazioni aperte su uno stesso contenuto.
+      properties:
+        target_type: { $ref: "#/components/schemas/ReportTarget" }
+        target_id: { $ref: "#/components/schemas/ObjectId" }
+        target_author_id:
+          allOf: [{ $ref: "#/components/schemas/ObjectId" }]
+          description: Autore della nota o del commento, o l'utente segnalato.
+        target_author_username: { type: [string, "null"] }
+        target_author_role: { $ref: "#/components/schemas/StaffRole" }
+        target_author_ban: { $ref: "#/components/schemas/Ban" }
+        can_dismiss:
+          type: boolean
+          description: |
+            Chi fa la richiesta può ignorare le segnalazioni: l'amministratore sempre, anche sui
+            propri contenuti; il moderatore se l'autore ha un ruolo più basso e non è lui.
+        can_delete:
+          type: boolean
+          description: |
+            Chi fa la richiesta può eliminare il contenuto: l'autore ha un ruolo più basso e non
+            è lui; per un utente serve anche il ruolo di amministratore.
+        snapshot: { $ref: "#/components/schemas/ReportSnapshot" }
+        count: { type: integer }
+        reasons:
+          type: object
+          description: Numero di segnalazioni per motivo (tutti i motivi, anche a 0).
+          additionalProperties: { type: integer }
+        first_reported_at: { type: string, format: date-time }
+        last_reported_at: { type: string, format: date-time }
+        reports:
+          type: array
+          description: Le 20 segnalazioni più recenti, senza chi le ha fatte.
+          items:
+            type: object
+            properties:
+              reason: { $ref: "#/components/schemas/ReportReason" }
+              details: { type: string }
+              created_at: { type: string, format: date-time }
+
+    AdminUser:
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/ObjectId" }
+        username: { type: string }
+        profile_pic_url: { type: string }
+        school: { type: string }
+        subject: { type: string }
+        staff_role: { $ref: "#/components/schemas/StaffRole" }
+        ban: { $ref: "#/components/schemas/Ban" }
+        notes: { type: integer }
+        comments: { type: integer }
+        open_reports:
+          {
+            type: integer,
+            description: Segnalazioni aperte su di lui o sui suoi contenuti.,
+          }
+        can_moderate: { type: boolean }
+
+    ModerationLogEntry:
+      type: object
+      properties:
+        _id: { $ref: "#/components/schemas/ObjectId" }
+        actor_id: { $ref: "#/components/schemas/ObjectId" }
+        actor_username: { type: [string, "null"] }
+        actor_role: { $ref: "#/components/schemas/StaffRole" }
+        action:
+          type: string
+          enum:
+            [
+              note_deleted,
+              comment_deleted,
+              user_deleted,
+              reports_dismissed,
+              user_banned,
+              user_unbanned,
+              role_changed,
+            ]
+        target_type: { $ref: "#/components/schemas/ReportTarget" }
+        target_id: { $ref: "#/components/schemas/ObjectId" }
+        target_author_id: { $ref: "#/components/schemas/ObjectId" }
+        target_author_username:
+          { type: [string, "null"], description: Solo in `GET /api/admin/log`. }
+        reason: { type: string }
+        details:
+          type: [object, "null"]
+          description: |
+            Dipende dall'azione: `reports_closed` (eliminazioni e segnalazioni ignorate);
+            `until`, `permanent`, `previous_role` (blocco); `previous_ban` (sblocco); `from`,
+            `to` (ruolo).
+        snapshot: { $ref: "#/components/schemas/ReportSnapshot" }
+        created_at: { type: string, format: date-time }
+
+    Page:
+      type: object
+      properties:
+        status: { type: integer, const: 200 }
+        total: { type: integer, description: Elementi in tutte le pagine. }
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, const: 20 }
+
   responses:
     StatusOk:
       description: Operazione riuscita
@@ -1243,7 +2033,7 @@ components:
 
     Unauthorized:
       description: |
-        Token mancante, account eliminato o token superato da un cambio password
+        Token mancante, account eliminato o bloccato, o token superato da un cambio password
         (corpo `Unauthorized`). Il client deve far accedere di nuovo l'utente.
 
     InvalidToken:
@@ -1330,3 +2120,94 @@ components:
                 properties:
                   status: { type: integer, const: 500 }
                   error: { type: string }
+
+    StaffForbidden:
+      description: |
+        Con `{ status, error }`: l'utente non ha il ruolo richiesto (la sessione resta valida;
+        se il ruolo è stato revocato, il client esce dal pannello). Senza JSON (corpo
+        `Forbidden`): token non valido.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            { status: 403, error: You do not have permission to do this. }
+
+    ModerationForbidden:
+      description: |
+        Con `{ status, error }`: ruolo insufficiente, azione su sé stessi o su un utente con
+        ruolo uguale o più alto, o password sbagliata. Senza JSON (corpo `Forbidden`): token
+        non valido.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            ruolo:
+              value:
+                { status: 403, error: You do not have permission to do this. }
+            gerarchia:
+              value:
+                {
+                  status: 403,
+                  error: You can only moderate users with a lower role.,
+                }
+            se_stessi:
+              value:
+                {
+                  status: 403,
+                  error: You cannot moderate yourself or your own content.,
+                }
+            account:
+              value:
+                {
+                  status: 403,
+                  error: Only an administrator can delete an account.,
+                }
+            password:
+              value: { status: 403, error: Wrong password. }
+
+    ModerationBadRequest:
+      description: Id, tipo, azione, durata o ruolo non validi; motivo o password mancanti.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            motivo:
+              value:
+                { status: 400, error: A reason is required for this action. }
+            password:
+              value:
+                { status: 400, error: Confirm this action with your password. }
+            azione:
+              value:
+                { status: 400, error: "Invalid action: use dismiss or delete." }
+            durata:
+              value:
+                {
+                  status: 400,
+                  error: "Choose a ban length between 1 and 3650 days, or a permanent ban.",
+                }
+            ruolo:
+              value:
+                { status: 400, error: The role can only be user or moderator. }
+
+    ReportsClosed:
+      description: Azione eseguita
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: integer, const: 200 }
+              reports_closed:
+                {
+                  type: integer,
+                  description: Segnalazioni aperte chiuse dall'azione.,
+                }
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Pagina, da 1 (20 elementi per pagina).
+      schema: { type: integer, minimum: 1, default: 1 }

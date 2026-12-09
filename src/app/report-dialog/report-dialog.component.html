@@ -1,0 +1,59 @@
+<form class="report-dialog-shell" (ngSubmit)="send()" novalidate role="dialog"
+  aria-labelledby="report-dialog-title">
+  <h2 class="report-dialog-title" id="report-dialog-title">{{title}}</h2>
+  <p class="report-dialog-text">{{translator.t('reportDialogText')}}</p>
+
+  <mat-radio-group class="report-reasons" name="reason" [(ngModel)]="reason"
+    [attr.aria-label]="translator.t('reportReason')" (change)="error = ''">
+    @for (option of reasons; track option) {
+    <mat-radio-button class="report-reason" [value]="option" [class.is-selected]="reason === option">
+      <span class="reason-text">
+        <span class="reason-label">{{reasonLabel(option)}}</span>
+        <span class="reason-hint">{{reasonHint(option)}}</span>
+      </span>
+    </mat-radio-button>
+    }
+  </mat-radio-group>
+
+  <div class="field-group">
+    <div class="field-header">
+      <label class="field-label" for="report-details">
+        {{translator.t('reportDetails')}}
+        @if (reason !== 'other') {
+        <span class="field-optional">· {{translator.t('optionalSingular')}}</span>
+        }
+      </label>
+      <span class="char-counter">{{details.length}}/{{detailsMax}}</span>
+    </div>
+    <mat-form-field appearance="fill" class="modern-field report-details-field">
+      <textarea matInput id="report-details" name="details" rows="3" [maxlength]="detailsMax"
+        [placeholder]="translator.t(reason === 'other' ? 'reportDetailsRequired' : 'reportDetailsPlaceholder')"
+        [(ngModel)]="details" (input)="detailsMissing = false"></textarea>
+    </mat-form-field>
+    @if (detailsMissing) {
+    <mat-error>
+      <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+      <span>{{translator.t('reportDetailsRequired')}}</span>
+    </mat-error>
+    }
+  </div>
+
+  @if (error) {
+  <div class="report-error" role="alert">
+    <mat-icon class="material-symbols-rounded">error</mat-icon>
+    <span>{{error}}</span>
+  </div>
+  }
+
+  <div class="report-dialog-actions">
+    <button mat-stroked-button type="button" class="pill-btn" [disabled]="sending" (click)="close()">
+      {{translator.t('cancel')}}
+    </button>
+    <button mat-flat-button type="submit" class="pill-btn" [disabled]="!canSend">
+      @if (sending) {
+      <mat-spinner diameter="16"></mat-spinner>
+      }
+      <span>{{translator.t(sending ? 'reportSending' : 'reportSend')}}</span>
+    </button>
+  </div>
+</form>

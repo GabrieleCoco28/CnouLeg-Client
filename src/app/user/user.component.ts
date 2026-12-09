@@ -12,6 +12,8 @@ import { AccessDialogComponent } from '../access-dialog/access-dialog.component'
 import { isAuthError } from '../api-error.interceptor';
 import { DEFAULT_AVATAR_URL } from '../avatar-picker/avatar-picker.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import { ReportDialogComponent } from '../report-dialog/report-dialog.component';
+import { SessionService } from '../session.service';
 import { CredentialsChange, CredentialsDialogComponent } from '../credentials-dialog/credentials-dialog.component';
 
 @Component({
@@ -24,6 +26,7 @@ import { CredentialsChange, CredentialsDialogComponent } from '../credentials-di
 export class UserComponent {
   private nav = inject(NavigationHistoryService);
   private dialog = inject(MatDialog);
+  readonly session = inject(SessionService);
   @ViewChild('usernameRef') usernameRef!: ElementRef<HTMLInputElement>;
   @ViewChild('birthRef') birthRef!: ElementRef<HTMLInputElement>;
   @ViewChild('schoolRef') schoolRef!: ElementRef<HTMLInputElement>;
@@ -295,6 +298,15 @@ export class UserComponent {
 
   back() {
     this.nav.back('/');
+  }
+
+  /** Segnala: con una sessione, i profili degli altri */
+  get canReport(): boolean {
+    return !!this.cnoulegAPIService.getUserIdFromJWT() && !!this.userInfo?._id && !this.isCurrentUser;
+  }
+
+  report() {
+    if (this.userInfo?._id) ReportDialogComponent.open(this.dialog, 'user', this.userInfo._id);
   }
 
   copyUrlToClipboard() {

@@ -1169,10 +1169,6 @@ export class TranslatorService {
       it: 'Segnala',
       en: 'Report',
     },
-    reportComingSoon: {
-      it: 'La segnalazione dei commenti arriverà presto.',
-      en: 'Reporting comments is coming soon.',
-    },
     deleteCommentConfirm: {
       it: 'Eliminare questo commento? Non si potrà recuperare.',
       en: "Delete this comment? It can't be recovered.",
@@ -1364,6 +1360,799 @@ export class TranslatorService {
     profilePictureHint: {
       it: 'Facoltativa, potrai cambiarla dal tuo profilo',
       en: 'Optional, you can change it from your profile',
+    },
+    // --- Segnalazioni e moderazione ---
+    accountSuspendedUntil: {
+      it: "Account sospeso fino al {until}.",
+      en: "Account suspended until {until}.",
+    },
+    accountSuspendedPermanently: {
+      it: "Account sospeso definitivamente.",
+      en: "Account permanently suspended.",
+    },
+    reportTooMany: {
+      it: "Hai inviato troppe segnalazioni, riprova più tardi",
+      en: "You've sent too many reports, try again later",
+    },
+    adminDeleteReplyOfText: {
+      it: "La risposta di {name} verrà eliminata. Non si potrà annullare.",
+      en: "{name}'s reply will be deleted. This cannot be undone.",
+    },
+    cannotDeleteContent: {
+      it: "Puoi ignorare queste segnalazioni ma non eliminare il contenuto.",
+      en: "You can dismiss these reports but not delete the content.",
+    },
+    cannotDeleteAccount: {
+      it: "Solo l'amministratore può eliminare un account, e mai il proprio o quello di chi ha il suo ruolo.",
+      en: "Only the administrator can delete an account, never their own or one with the same role.",
+    },
+    openProfile: {
+      it: "Apri il profilo",
+      en: "Open the profile",
+    },
+    firstPage: {
+      it: "Prima pagina",
+      en: "First page",
+    },
+    lastPage: {
+      it: "Ultima pagina",
+      en: "Last page",
+    },
+    pageRange: {
+      it: "{start}–{end} di {total}",
+      en: "{start}–{end} of {total}",
+    },
+    showDetails: {
+      it: "Mostra dettagli",
+      en: "Show details",
+    },
+    hideDetails: {
+      it: "Nascondi dettagli",
+      en: "Hide details",
+    },
+    noSnapshot: {
+      it: "Nessuna copia del contenuto.",
+      en: "No copy of the content.",
+    },
+    yes: {
+      it: "sì",
+      en: "yes",
+    },
+    no: {
+      it: "no",
+      en: "no",
+    },
+    logDetail_until: {
+      it: "Fino al",
+      en: "Until",
+    },
+    logDetail_permanent: {
+      it: "Definitivo",
+      en: "Permanent",
+    },
+    logDetail_reason: {
+      it: "Motivo del blocco",
+      en: "Ban reason",
+    },
+    logDetail_previous_role: {
+      it: "Ruolo precedente",
+      en: "Previous role",
+    },
+    logDetail_reports_closed: {
+      it: "Segnalazioni chiuse",
+      en: "Reports closed",
+    },
+    logDetail_from: {
+      it: "Da",
+      en: "From",
+    },
+    logDetail_to: {
+      it: "A",
+      en: "To",
+    },
+    logDetail_previous_ban: {
+      it: "Blocco tolto",
+      en: "Lifted ban",
+    },
+    srvReasonRequired: {
+      it: "Scrivi il motivo di questa azione.",
+      en: "Write a reason for this action.",
+    },
+    srvPasswordRequired: {
+      it: "Conferma l'azione con la tua password.",
+      en: "Confirm this action with your password.",
+    },
+    srvBanLength: {
+      it: "Scegli un blocco da 1 a 3650 giorni, oppure definitivo.",
+      en: "Choose a ban between 1 and 3650 days, or a permanent one.",
+    },
+    srvReportOwnContent: {
+      it: "Non puoi segnalare i tuoi contenuti.",
+      en: "You can't report your own content.",
+    },
+    srvReportYourself: {
+      it: "Non puoi segnalare te stesso.",
+      en: "You can't report yourself.",
+    },
+    srvLowerRoleOnly: {
+      it: "Puoi moderare solo utenti con un ruolo più basso del tuo.",
+      en: "You can only moderate users with a lower role than yours.",
+    },
+    srvModerateYourself: {
+      it: "Non puoi moderare te stesso o i tuoi contenuti.",
+      en: "You can't moderate yourself or your own content.",
+    },
+    srvAdminOnlyDelete: {
+      it: "Solo l'amministratore può eliminare un account.",
+      en: "Only the administrator can delete an account.",
+    },
+    srvNoOpenReports: {
+      it: "Su questo contenuto non ci sono segnalazioni aperte.",
+      en: "There are no open reports on this content.",
+    },
+    srvNotSuspended: {
+      it: "Questo utente non è bloccato.",
+      en: "This user is not suspended.",
+    },
+    errorConflict: {
+      it: "L'operazione è in conflitto con lo stato attuale: ricarica e riprova.",
+      en: "The request conflicts with the current state: reload and try again.",
+    },
+    errorTooManyRequests: {
+      it: "Troppe richieste: riprova più tardi.",
+      en: "Too many requests: please try again later.",
+    },
+    banReasonLabel: {
+      it: "Motivo",
+      en: "Reason",
+    },
+    reportNote: {
+      it: "Segnala la nota",
+      en: "Report note",
+    },
+    reportUser: {
+      it: "Segnala l'utente",
+      en: "Report user",
+    },
+    reportNoteTitle: {
+      it: "Segnala la nota",
+      en: "Report this note",
+    },
+    reportCommentTitle: {
+      it: "Segnala il commento",
+      en: "Report this comment",
+    },
+    reportUserTitle: {
+      it: "Segnala l'utente",
+      en: "Report this user",
+    },
+    reportDialogText: {
+      it: "La segnalazione è anonima: la vedono solo i moderatori.",
+      en: "Reports are anonymous: only moderators can see them.",
+    },
+    reportReason: {
+      it: "Motivo della segnalazione",
+      en: "Reason for the report",
+    },
+    reportSpam: {
+      it: "Spam",
+      en: "Spam",
+    },
+    reportSpamHint: {
+      it: "Pubblicità, contenuti ripetuti o fuori luogo",
+      en: "Advertising, repeated or off-topic content",
+    },
+    reportOffensive: {
+      it: "Offensivo",
+      en: "Offensive",
+    },
+    reportOffensiveHint: {
+      it: "Insulti, molestie o incitamento all'odio",
+      en: "Insults, harassment or hate speech",
+    },
+    reportInappropriate: {
+      it: "Inappropriato",
+      en: "Inappropriate",
+    },
+    reportInappropriateHint: {
+      it: "Contenuti espliciti, violenti o non adatti al sito",
+      en: "Explicit, violent or unsuitable content",
+    },
+    reportCopyright: {
+      it: "Violazione del copyright",
+      en: "Copyright infringement",
+    },
+    reportCopyrightHint: {
+      it: "Materiale copiato senza permesso",
+      en: "Material copied without permission",
+    },
+    reportMisinformation: {
+      it: "Disinformazione",
+      en: "Misinformation",
+    },
+    reportMisinformationHint: {
+      it: "Errori gravi o contenuti ingannevoli",
+      en: "Serious errors or misleading content",
+    },
+    reportOther: {
+      it: "Altro",
+      en: "Other",
+    },
+    reportOtherHint: {
+      it: "Descrivi il problema nei dettagli",
+      en: "Describe the problem in the details",
+    },
+    reportDetails: {
+      it: "Dettagli",
+      en: "Details",
+    },
+    reportDetailsPlaceholder: {
+      it: "Aggiungi informazioni utili ai moderatori",
+      en: "Add information that helps the moderators",
+    },
+    reportDetailsRequired: {
+      it: "Descrivi il problema",
+      en: "Describe the problem",
+    },
+    optionalSingular: {
+      it: "facoltativo",
+      en: "optional",
+    },
+    reportSend: {
+      it: "Invia segnalazione",
+      en: "Send report",
+    },
+    reportSending: {
+      it: "Invio…",
+      en: "Sending…",
+    },
+    reportSent: {
+      it: "Segnalazione inviata",
+      en: "Report sent",
+    },
+    reportTargetGone: {
+      it: "Il contenuto non esiste più",
+      en: "This content no longer exists",
+    },
+    adminPanel: {
+      it: "Pannello",
+      en: "Panel",
+    },
+    openInPanel: {
+      it: "Apri nel pannello",
+      en: "Open in the panel",
+    },
+    panelAccessRevoked: {
+      it: "Non hai più accesso al pannello di moderazione.",
+      en: "You no longer have access to the moderation panel.",
+    },
+    adminReports: {
+      it: "Segnalazioni",
+      en: "Reports",
+    },
+    adminUsers: {
+      it: "Utenti",
+      en: "Users",
+    },
+    adminLog: {
+      it: "Registro",
+      en: "Log",
+    },
+    staffRole_user: {
+      it: "Utente",
+      en: "User",
+    },
+    staffRole_moderator: {
+      it: "Moderatore",
+      en: "Moderator",
+    },
+    staffRole_admin: {
+      it: "Amministratore",
+      en: "Administrator",
+    },
+    targetType_note: {
+      it: "Nota",
+      en: "Note",
+    },
+    targetType_comment: {
+      it: "Commento",
+      en: "Comment",
+    },
+    targetType_user: {
+      it: "Utente",
+      en: "User",
+    },
+    targetTypePlural_note: {
+      it: "Note",
+      en: "Notes",
+    },
+    targetTypePlural_comment: {
+      it: "Commenti",
+      en: "Comments",
+    },
+    targetTypePlural_user: {
+      it: "Utenti",
+      en: "Users",
+    },
+    filterAll: {
+      it: "Tutte",
+      en: "All",
+    },
+    reportTypeFilter: {
+      it: "Tipo di contenuto",
+      en: "Content type",
+    },
+    previousPage: {
+      it: "Pagina precedente",
+      en: "Previous page",
+    },
+    nextPage: {
+      it: "Pagina successiva",
+      en: "Next page",
+    },
+    statReportedContents: {
+      it: "Contenuti segnalati",
+      en: "Reported contents",
+    },
+    statOpenReports: {
+      it: "Segnalazioni aperte",
+      en: "Open reports",
+    },
+    statUsers: {
+      it: "Utenti",
+      en: "Users",
+    },
+    statNotes: {
+      it: "Note",
+      en: "Notes",
+    },
+    statComments: {
+      it: "Commenti",
+      en: "Comments",
+    },
+    statStaff: {
+      it: "Moderatori · amministratori",
+      en: "Moderators · admins",
+    },
+    statBanned: {
+      it: "Utenti bloccati",
+      en: "Banned users",
+    },
+    reportsQueueEmpty: {
+      it: "Nessuna segnalazione aperta.",
+      en: "No open reports.",
+    },
+    reportsCount: {
+      it: "{n} segnalazioni",
+      en: "{n} reports",
+    },
+    reportsCountOne: {
+      it: "1 segnalazione",
+      en: "1 report",
+    },
+    firstReportedAt: {
+      it: "Prima segnalazione:",
+      en: "First reported:",
+    },
+    lastReportedAt: {
+      it: "Ultima:",
+      en: "Latest:",
+    },
+    author: {
+      it: "Autore",
+      en: "Author",
+    },
+    reportedUser: {
+      it: "Utente segnalato",
+      en: "Reported user",
+    },
+    deletedUser: {
+      it: "Utente eliminato",
+      en: "Deleted user",
+    },
+    openUserCard: {
+      it: "Apri la scheda dell'utente",
+      en: "Open the user's card",
+    },
+    showAllReports: {
+      it: "Mostra tutte ({n})",
+      en: "Show all ({n})",
+    },
+    showLess: {
+      it: "Mostra meno",
+      en: "Show less",
+    },
+    cannotModerate: {
+      it: "Non puoi moderare questo contenuto: è tuo o di chi ha un ruolo uguale o superiore al tuo.",
+      en: "You can't moderate this content: it's yours or belongs to someone with an equal or higher role.",
+    },
+    untitled: {
+      it: "Senza titolo",
+      en: "Untitled",
+    },
+    replyLabel: {
+      it: "Risposta",
+      en: "Reply",
+    },
+    openNote: {
+      it: "Apri la nota",
+      en: "Open the note",
+    },
+    dismissReports: {
+      it: "Ignora",
+      en: "Dismiss",
+    },
+    dismissReportsTitle: {
+      it: "Ignorare le segnalazioni?",
+      en: "Dismiss the reports?",
+    },
+    dismissReportsText: {
+      it: "Le segnalazioni aperte su questo contenuto ({n}) verranno chiuse senza eliminarlo.",
+      en: "The open reports on this content ({n}) will be closed without deleting it.",
+    },
+    deleteNoteTitle: {
+      it: "Eliminare la nota?",
+      en: "Delete the note?",
+    },
+    deleteCommentTitle: {
+      it: "Eliminare il commento?",
+      en: "Delete the comment?",
+    },
+    deleteAccountTitle: {
+      it: "Eliminare l'account?",
+      en: "Delete the account?",
+    },
+    adminDeleteNoteText: {
+      it: "La nota di {name} verrà eliminata con allegati, commenti e valutazioni. Non si potrà annullare.",
+      en: "{name}'s note will be deleted with its attachments, comments and ratings. This cannot be undone.",
+    },
+    adminDeleteNoteNamed: {
+      it: "«{title}» verrà eliminata con allegati, commenti e valutazioni. Non si potrà annullare.",
+      en: "\"{title}\" will be deleted with its attachments, comments and ratings. This cannot be undone.",
+    },
+    adminDeleteCommentText: {
+      it: "Il commento di {name} verrà eliminato insieme a tutte le sue risposte. Non si potrà annullare.",
+      en: "{name}'s comment will be deleted together with all its replies. This cannot be undone.",
+    },
+    adminDeleteCommentWithRepliesText: {
+      it: "Il commento verrà eliminato insieme a tutte le sue risposte. Non si potrà annullare.",
+      en: "The comment will be deleted together with all its replies. This cannot be undone.",
+    },
+    adminDeleteReplyText: {
+      it: "La risposta verrà eliminata. Non si potrà annullare.",
+      en: "The reply will be deleted. This cannot be undone.",
+    },
+    adminDeleteUserText: {
+      it: "L'account di {name} verrà eliminato con note, commenti, like e valutazioni. Non si potrà annullare.",
+      en: "{name}'s account will be deleted with their notes, comments, likes and ratings. This cannot be undone.",
+    },
+    banUser: {
+      it: "Blocca",
+      en: "Ban",
+    },
+    banUserTitle: {
+      it: "Bloccare {name}?",
+      en: "Ban {name}?",
+    },
+    banUserText: {
+      it: "Non potrà accedere finché il blocco dura: le sue sessioni si chiudono subito e, se era moderatore, perde il ruolo.",
+      en: "They won't be able to log in while the ban lasts: their sessions end right away and, if they were a moderator, they lose the role.",
+    },
+    banLength: {
+      it: "Durata",
+      en: "Length",
+    },
+    banTemporary: {
+      it: "Per alcuni giorni",
+      en: "For some days",
+    },
+    banPermanent: {
+      it: "Definitivo",
+      en: "Permanent",
+    },
+    banOneDay: {
+      it: "1 giorno",
+      en: "1 day",
+    },
+    banDays: {
+      it: "{n} giorni",
+      en: "{n} days",
+    },
+    banDaysLabel: {
+      it: "Giorni di blocco",
+      en: "Ban length in days",
+    },
+    banDaysSuffix: {
+      it: "giorni",
+      en: "days",
+    },
+    banDaysDecrease: {
+      it: "Un giorno in meno",
+      en: "One day less",
+    },
+    banDaysIncrease: {
+      it: "Un giorno in più",
+      en: "One day more",
+    },
+    banDaysInvalid: {
+      it: "Scegli da 1 a {max} giorni.",
+      en: "Choose from 1 to {max} days.",
+    },
+    banPermanentHint: {
+      it: "Il blocco resta finché qualcuno non lo toglie. Conferma con la tua password.",
+      en: "The ban lasts until someone lifts it. Confirm with your password.",
+    },
+    unbanUser: {
+      it: "Sblocca",
+      en: "Lift ban",
+    },
+    unbanUserTitle: {
+      it: "Sbloccare {name}?",
+      en: "Lift {name}'s ban?",
+    },
+    makeModerator: {
+      it: "Rendi moderatore",
+      en: "Make moderator",
+    },
+    makeModeratorTitle: {
+      it: "Rendere {name} moderatore?",
+      en: "Make {name} a moderator?",
+    },
+    makeModeratorText: {
+      it: "Potrà gestire le segnalazioni, eliminare note e commenti e bloccare gli utenti.",
+      en: "They will be able to handle reports, delete notes and comments and ban users.",
+    },
+    revokeModerator: {
+      it: "Revoca",
+      en: "Revoke",
+    },
+    revokeModeratorTitle: {
+      it: "Revocare il ruolo di moderatore a {name}?",
+      en: "Revoke {name}'s moderator role?",
+    },
+    revokeModeratorText: {
+      it: "Non avrà più accesso al pannello di moderazione.",
+      en: "They will no longer have access to the moderation panel.",
+    },
+    unbanBeforePromoting: {
+      it: "Sblocca l'utente prima di renderlo moderatore",
+      en: "Lift the ban before making them a moderator",
+    },
+    moderationReason: {
+      it: "Motivo",
+      en: "Reason",
+    },
+    moderationReasonPlaceholder: {
+      it: "Perché (resta nel registro)",
+      en: "Why (kept in the log)",
+    },
+    moderationReasonRequired: {
+      it: "Scrivi il motivo",
+      en: "Write the reason",
+    },
+    confirmWithPassword: {
+      it: "Conferma con la tua password",
+      en: "Confirm with your password",
+    },
+    reportsDismissed: {
+      it: "Segnalazioni ignorate",
+      en: "Reports dismissed",
+    },
+    contentDeleted: {
+      it: "Contenuto eliminato",
+      en: "Content deleted",
+    },
+    contentGone: {
+      it: "Il contenuto non esiste più",
+      en: "The content no longer exists",
+    },
+    reportTargetGoneClosed: {
+      it: "Il contenuto non esiste più: le sue segnalazioni sono state chiuse.",
+      en: "The content no longer exists: its reports have been closed.",
+    },
+    userBanned: {
+      it: "Utente bloccato",
+      en: "User banned",
+    },
+    userUnbanned: {
+      it: "Utente sbloccato",
+      en: "Ban lifted",
+    },
+    moderatorAdded: {
+      it: "Ora è un moderatore",
+      en: "They're now a moderator",
+    },
+    moderatorRevoked: {
+      it: "Ruolo di moderatore revocato",
+      en: "Moderator role revoked",
+    },
+    accountDeletedByStaff: {
+      it: "Account eliminato",
+      en: "Account deleted",
+    },
+    noteDeletedByStaff: {
+      it: "Nota eliminata",
+      en: "Note deleted",
+    },
+    userGone: {
+      it: "L'utente non esiste più",
+      en: "The user no longer exists",
+    },
+    searchUsersPlaceholder: {
+      it: "Cerca per username o id",
+      en: "Search by username or id",
+    },
+    userFilter: {
+      it: "Utenti da mostrare",
+      en: "Users to show",
+    },
+    userFilter_all: {
+      it: "Tutti",
+      en: "All",
+    },
+    userFilter_staff: {
+      it: "Staff",
+      en: "Staff",
+    },
+    userFilter_banned: {
+      it: "Bloccati",
+      en: "Banned",
+    },
+    noUsersFound: {
+      it: "Nessun utente trovato.",
+      en: "No users found.",
+    },
+    userColumn: {
+      it: "Utente",
+      en: "User",
+    },
+    roleColumn: {
+      it: "Ruolo",
+      en: "Role",
+    },
+    banColumn: {
+      it: "Blocco",
+      en: "Ban",
+    },
+    notesColumn: {
+      it: "Note",
+      en: "Notes",
+    },
+    commentsColumn: {
+      it: "Commenti",
+      en: "Comments",
+    },
+    openReportsColumn: {
+      it: "Segnalazioni aperte",
+      en: "Open reports",
+    },
+    bannedUntil: {
+      it: "Bloccato fino al",
+      en: "Banned until",
+    },
+    bannedPermanently: {
+      it: "Bloccato definitivamente",
+      en: "Permanently banned",
+    },
+    notBanned: {
+      it: "Attivo",
+      en: "Active",
+    },
+    none: {
+      it: "nessuna",
+      en: "none",
+    },
+    userNotFoundAdmin: {
+      it: "Utente non trovato: potrebbe essere stato eliminato.",
+      en: "User not found: they may have been deleted.",
+    },
+    openPublicProfile: {
+      it: "Profilo pubblico",
+      en: "Public profile",
+    },
+    accountMissing: {
+      it: "Il profilo esiste ancora ma l'account di accesso no: si può solo eliminare.",
+      en: "The profile still exists but the login account doesn't: it can only be deleted.",
+    },
+    cannotModerateUser: {
+      it: "Non puoi moderare questo utente: sei tu o ha un ruolo uguale o superiore al tuo.",
+      en: "You can't moderate this user: it's you or someone with an equal or higher role.",
+    },
+    noNotesYet: {
+      it: "Nessuna nota.",
+      en: "No notes.",
+    },
+    noCommentsYet: {
+      it: "Nessun commento.",
+      en: "No comments.",
+    },
+    moderationHistory: {
+      it: "Storico della moderazione",
+      en: "Moderation history",
+    },
+    openInLog: {
+      it: "Vedi nel registro",
+      en: "See in the log",
+    },
+    noHistory: {
+      it: "Nessuna azione di moderazione.",
+      en: "No moderation actions.",
+    },
+    byStaff: {
+      it: "da",
+      en: "by",
+    },
+    logEmpty: {
+      it: "Nessuna azione nel registro.",
+      en: "No actions in the log.",
+    },
+    logDate: {
+      it: "Data",
+      en: "Date",
+    },
+    logActionColumn: {
+      it: "Azione",
+      en: "Action",
+    },
+    logActor: {
+      it: "Chi",
+      en: "Who",
+    },
+    logTarget: {
+      it: "Su cosa",
+      en: "Target",
+    },
+    logFilterTarget: {
+      it: "Contenuto o utente",
+      en: "Content or user",
+    },
+    logFilterActor: {
+      it: "Azioni di",
+      en: "Actions by",
+    },
+    logOnlyThisActor: {
+      it: "Solo le azioni di questa persona",
+      en: "Only this person's actions",
+    },
+    removeFilter: {
+      it: "Togli il filtro",
+      en: "Remove filter",
+    },
+    roleRemovedFrom: {
+      it: "ruolo tolto: {role}",
+      en: "role removed: {role}",
+    },
+    reportsClosedCount: {
+      it: "{n} segnalazioni chiuse",
+      en: "{n} reports closed",
+    },
+    logAction_note_deleted: {
+      it: "Nota eliminata",
+      en: "Note deleted",
+    },
+    logAction_comment_deleted: {
+      it: "Commento eliminato",
+      en: "Comment deleted",
+    },
+    logAction_user_deleted: {
+      it: "Account eliminato",
+      en: "Account deleted",
+    },
+    logAction_reports_dismissed: {
+      it: "Segnalazioni ignorate",
+      en: "Reports dismissed",
+    },
+    logAction_user_banned: {
+      it: "Utente bloccato",
+      en: "User banned",
+    },
+    logAction_user_unbanned: {
+      it: "Utente sbloccato",
+      en: "Ban lifted",
+    },
+    logAction_role_changed: {
+      it: "Ruolo cambiato",
+      en: "Role changed",
     },
   };
 

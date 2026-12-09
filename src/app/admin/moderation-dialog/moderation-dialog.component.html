@@ -1,0 +1,118 @@
+<form class="moderation-dialog-shell" (ngSubmit)="submit()" novalidate role="dialog"
+  aria-labelledby="moderation-dialog-title">
+  <h2 class="moderation-dialog-title" id="moderation-dialog-title">{{data.title}}</h2>
+  @if (data.message) {
+  <p class="moderation-dialog-text">{{data.message}}</p>
+  }
+
+  @if (data.ban) {
+  <div class="field-group">
+    <div class="field-header">
+      <span class="field-label">{{translator.t('banLength')}}</span>
+    </div>
+    <mat-radio-group class="ban-kind" name="permanent" [(ngModel)]="permanent">
+      <mat-radio-button [value]="false">{{translator.t('banTemporary')}}</mat-radio-button>
+      <mat-radio-button [value]="true">{{translator.t('banPermanent')}}</mat-radio-button>
+    </mat-radio-group>
+    @if (!permanent) {
+    <div class="ban-days">
+      <div class="ban-presets">
+        @for (preset of banPresets; track preset) {
+        <button mat-stroked-button type="button" class="preset-btn" [class.is-active]="days === preset"
+          (click)="days = preset">
+          {{translator.t(preset === 1 ? 'banOneDay' : 'banDays').replace('{n}', '' + preset)}}
+        </button>
+        }
+      </div>
+      <mat-form-field appearance="fill" class="modern-field days-field">
+        <button mat-icon-button matIconPrefix type="button" class="days-step" [disabled]="!canStepDays(-1)"
+          [attr.aria-label]="translator.t('banDaysDecrease')" (click)="stepDays(-1)">
+          <mat-icon class="material-symbols-rounded">remove</mat-icon>
+        </button>
+        <input matInput type="number" name="days" min="1" [max]="maxBanDays" step="1"
+          [attr.aria-label]="translator.t('banDaysLabel')" [(ngModel)]="days">
+        <span matTextSuffix>{{translator.t('banDaysSuffix')}}</span>
+        <button mat-icon-button matIconSuffix type="button" class="days-step" [disabled]="!canStepDays(1)"
+          [attr.aria-label]="translator.t('banDaysIncrease')" (click)="stepDays(1)">
+          <mat-icon class="material-symbols-rounded">add</mat-icon>
+        </button>
+      </mat-form-field>
+    </div>
+    @if (submitted && daysInvalid) {
+    <mat-error>
+      <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+      <span>{{translator.t('banDaysInvalid').replace('{max}', '' + maxBanDays)}}</span>
+    </mat-error>
+    }
+    } @else {
+    <p class="ban-permanent-hint">{{translator.t('banPermanentHint')}}</p>
+    }
+  </div>
+  }
+
+  <div class="field-group">
+    <div class="field-header">
+      <label class="field-label" for="moderation-reason">
+        {{translator.t('moderationReason')}}
+        @if (data.reason === 'optional') {
+        <span class="field-optional">· {{translator.t('optionalSingular')}}</span>
+        }
+      </label>
+      <span class="char-counter">{{reason.length}}/{{maxReason}}</span>
+    </div>
+    <mat-form-field appearance="fill" class="modern-field reason-field">
+      <textarea matInput id="moderation-reason" name="reason" rows="3" [maxlength]="maxReason"
+        [placeholder]="translator.t(data.reason === 'required' ? 'moderationReasonRequired' : 'moderationReasonPlaceholder')"
+        [(ngModel)]="reason"></textarea>
+    </mat-form-field>
+    @if (submitted && reasonMissing) {
+    <mat-error>
+      <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+      <span>{{translator.t('moderationReasonRequired')}}</span>
+    </mat-error>
+    }
+  </div>
+
+  @if (needsPassword) {
+  <div class="field-group">
+    <div class="field-header">
+      <label class="field-label" for="moderation-password">{{translator.t('confirmWithPassword')}}</label>
+    </div>
+    <mat-form-field appearance="fill" class="modern-field">
+      <input matInput id="moderation-password" name="password" [type]="hidePassword ? 'password' : 'text'"
+        autocomplete="current-password" [placeholder]="translator.t('currentPassword')" [(ngModel)]="password"
+        (input)="wrongPassword = false">
+      <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword"
+        [attr.aria-label]="translator.t('showHidePassword')" [attr.aria-pressed]="!hidePassword">
+        <mat-icon class="material-symbols-rounded">{{hidePassword ? 'visibility_off' : 'visibility'}}</mat-icon>
+      </button>
+    </mat-form-field>
+    @if (submitted && passwordMissing) {
+    <mat-error>
+      <mat-icon class="material-symbols-rounded error-icon">error</mat-icon>
+      <span>{{translator.t('currentPasswordRequired')}}</span>
+    </mat-error>
+    }
+  </div>
+  }
+
+  @if (error) {
+  <div class="moderation-error" role="alert">
+    <mat-icon class="material-symbols-rounded">error</mat-icon>
+    <span>{{error}}</span>
+  </div>
+  }
+
+  <div class="moderation-dialog-actions">
+    <button mat-stroked-button type="button" class="pill-btn" [disabled]="running" (click)="close()">
+      {{translator.t('cancel')}}
+    </button>
+    <button mat-flat-button type="submit" class="pill-btn" [class.destructive]="data.destructive"
+      [disabled]="running">
+      @if (running) {
+      <mat-spinner diameter="16"></mat-spinner>
+      }
+      <span>{{data.confirm}}</span>
+    </button>
+  </div>
+</form>
