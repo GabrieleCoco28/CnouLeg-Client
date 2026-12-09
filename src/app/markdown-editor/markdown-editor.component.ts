@@ -496,6 +496,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     this.stopAttachmentResolver?.();
+    this.stopEdgeAutoScroll?.();
     this.stopDiagramObserver?.();
     this.stopAnchorLinks?.();
     this.stopThemeObserver?.();
@@ -1065,8 +1066,12 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     const scrollX = window.scrollX;
     const scrollY = window.scrollY;
 
+    // Misurata senza l'allungamento fino in fondo alla colonna (flex): l'altezza
+    // fissata è quella del testo, altrimenti la colonna non potrebbe più accorciarsi
+    textarea.style.flexGrow = '0';
     textarea.style.height = 'auto';
     textarea.style.height = `${textarea.scrollHeight}px`;
+    textarea.style.flexGrow = '';
 
     window.scrollTo(scrollX, scrollY);
 
@@ -1722,7 +1727,10 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     this.textDropActive = true;
   }
 
-  onMarkdownDragLeave() {
+  /** Uscita dalla colonna (non il passaggio tra la colonna e la textarea al suo interno) */
+  onMarkdownDragLeave(event: DragEvent) {
+    const area = event.currentTarget as HTMLElement;
+    if (event.relatedTarget instanceof Node && area.contains(event.relatedTarget)) return;
     this.textDropActive = false;
   }
 
@@ -1767,22 +1775,67 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     this.insertBlock(`![${altText(alt || fileBaseName(name))}](${attachmentReference(name)})`, range.start, range.end);
   }
 
-  /** Punto del testo sotto il puntatore; se il browser non sa dirlo, la selezione attuale */
+  /**
+   * Punto del testo sotto il puntatore. Sotto l'ultima riga: la fine del testo;
+   * se il browser non sa dirlo, la selezione attuale
+   */
   private textRangeAt(x: number, y: number): { start: number; end: number } {
     const textarea = this.markdownRef.nativeElement;
     const caret = (document as any).caretPositionFromPoint?.(x, y) as
       | { offsetNode: Node; offset: number }
       | null
       | undefined;
-    return caret?.offsetNode === textarea ? { start: caret.offset, end: caret.offset } : this.getSelectionRange();
+    if (caret?.offsetNode === textarea) return { start: caret.offset, end: caret.offset };
+    if (y > textarea.getBoundingClientRect().bottom) return { start: textarea.value.length, end: textarea.value.length };
+    return this.getSelectionRange();
   }
 
-  /** Il punto è sopra l'area di scrittura (visibile) */
+  /** Il punto è sopra la colonna di scrittura (visibile), anche dove la allunga l'anteprima */
   private isOverTextarea(x: number, y: number): boolean {
-    const textarea = this.markdownRef?.nativeElement;
-    if (!textarea || this.viewMode === 'preview') return false;
-    const rect = textarea.getBoundingClientRect();
+    const area = this.markdownRef?.nativeElement.closest('.markdown-input-area');
+    if (!area || this.viewMode === 'preview') return false;
+    const rect = area.getBoundingClientRect();
     return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+  }
+
+  /** Pixel per fotogramma dello scorrimento automatico trascinando un'immagine verso il bordo */
+  readonly autoScrollStep = AUTO_SCROLL_STEP;
+  private stopEdgeAutoScroll?: () => void;
+
+  /**
+   * Trascinamento del browser (immagini già sulla nota): la pagina scorre vicino
+   * ai bordi, tanto più in fretta quanto più il puntatore è vicino. Quello del
+   * browser è lento; per le immagini nuove scorre il trascinamento del riordino
+   */
+  private startEdgeAutoScroll() {
+    this.stopEdgeAutoScroll?.();
+    let pointerY = -1;
+    let frame = 0;
+    const onDragOver = (event: DragEvent) => (pointerY = event.clientY);
+    const tick = () => {
+      const height = window.innerHeight;
+      const edge = Math.min(AUTO_SCROLL_EDGE, height / 4);
+      if (pointerY >= 0 && pointerY < edge) {
+        window.scrollBy(0, -Math.ceil(AUTO_SCROLL_STEP * 1.5 * (1 - pointerY / edge)));
+      } else if (pointerY > height - edge) {
+        window.scrollBy(0, Math.ceil(AUTO_SCROLL_STEP * 1.5 * (1 - (height - pointerY) / edge)));
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    this.zone.runOutsideAngular(() => {
+      document.addEventListener('dragover', onDragOver);
+      frame = requestAnimationFrame(tick);
+    });
+    this.stopEdgeAutoScroll = () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('dragover', onDragOver);
+      this.stopEdgeAutoScroll = undefined;
+    };
+  }
+
+  onContentDragEnd() {
+    this.textDropActive = false;
+    this.stopEdgeAutoScroll?.();
   }
 
   /** Immagine già sulla nota trascinata dall'elenco (trascinamento del browser) */
@@ -1792,6 +1845,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     // Fuori dall'editor (altre app) arriva il Markdown
     event.dataTransfer.setData('text/plain', `![${altText(fileBaseName(content.path))}](${attachmentReference(content.path)})`);
     event.dataTransfer.effectAllowed = 'copy';
+    this.startEdgeAutoScroll();
   }
 
   /**
@@ -1800,7 +1854,12 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
    */
   onImageDragMoved(event: CdkDragMove<ImageAttachment>) {
     const over = this.isOverTextarea(event.pointerPosition.x, event.pointerPosition.y);
-    if (over !== this.textDropActive) this.textDropActive = over;
+    if (over === this.textDropActive) return;
+    this.textDropActive = over;
+    // Rilasciata sul testo, l'anteprima del trascinamento torna al suo posto
+    // senza animazione (il riordino invece la mantiene). L'anteprima è
+    // aggiunta dal CDK al body: unica durante un trascinamento
+    document.querySelector('.attachment-item.cdk-drag-preview')?.classList.toggle('drops-in-text', over);
   }
 
   /** Rilasciata sul testo viene inserita lì; altrimenti è un riordino */
@@ -2554,6 +2613,14 @@ const DOCUMENT_EXTENSIONS = /\.(pdf|docx|odt|rtf|epub|xlsx|csv|tsv|pptx|ipynb|te
 const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
 /** Limite dell'API per un PDF (inviato a Gemini in base64); le pagine le controlla il server */
 const PDF_MAX_BYTES = 14 * 1024 * 1024;
+
+/**
+ * Scorrimento automatico trascinando un'immagine verso il bordo della pagina:
+ * pixel per fotogramma (quello predefinito del riordino è 2, troppo lento per
+ * risalire dagli allegati fino al testo) e fascia vicino al bordo in cui scorre
+ */
+const AUTO_SCROLL_STEP = 14;
+const AUTO_SCROLL_EDGE = 90;
 
 /** Tipo dei dati di un allegato della nota trascinato nel testo (il suo nome) */
 const ATTACHMENT_DRAG_TYPE = 'application/x-cnouleg-attachment';

@@ -466,14 +466,25 @@ paths:
       tags: [Note]
       summary: Pubblica una nota
       description: |
-        Il markdown viene sanitizzato: l'HTML pericoloso (script, eventi, link `javascript:`,
-        CSS di posizionamento...) viene rimosso, il resto resta invariato. Le foto allegate
-        vengono convertite in WebP quando conviene.
+        Campi di testo e file (`images`, `videos`, `documents`) in un'unica richiesta. Il server
+        controlla tutto prima di scrivere: se qualcosa non va la nota non viene creata e non
+        resta nessun file. Il markdown viene sanitizzato: l'HTML pericoloso (script, eventi,
+        link `javascript:`, CSS di posizionamento...) viene rimosso, il resto resta invariato.
+
+        **Nomi dei file:** salvati con il nome ricevuto (lettere accentate comprese), senza
+        percorso né caratteri di controllo. Le foto possono diventare WebP (`foto.png` →
+        `foto.webp`). Un nome già usato riceve un suffisso, senza distinguere maiuscole e
+        minuscole: `nome.ext`, `nome-2.ext`, `nome-3.ext`...
+
+        **Allegati nel testo:** il markdown li richiama con il solo nome del file, codificato
+        con `encodeURIComponent` più `(` → `%28` e `)` → `%29` (`![schema](foto%20%281%29.webp)`).
+        Se un file viene salvato con un nome diverso da quello ricevuto, i riferimenti in
+        immagini, link e definizioni (`[r]: nome`) vengono aggiornati, dopo la sanitizzazione.
+        Solo se il nome ricevuto non è ambiguo: se coincide con il nome di un altro allegato o
+        con quello ricevuto da un altro file, il testo resta com'è. L'HTML grezzo
+        (`<img src>`) non viene riscritto.
 
         **Attenzione:** la risposta ha HTTP 200 anche se nel corpo `status` vale 201.
-
-        **Problema noto:** se `markdown` è più corto di 100 caratteri, o `title` o
-        `description` sono vuoti, il server non risponde e la richiesta resta in attesa.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -493,31 +504,44 @@ paths:
                 properties:
                   status: { type: integer, const: 201 }
                   id: { $ref: "#/components/schemas/ObjectId" }
+                  contents:
+                    type: array
+                    description: Allegati con i nomi definitivi, gli stessi usati nel markdown salvato.
+                    items: { $ref: "#/components/schemas/NoteContent" }
         "400":
-          description: |
-            Markdown con HTML che non si riesce a rendere sicuro, o foto oltre i 200 megapixel.
-            Gli allegati già caricati vengono cancellati.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-              example:
-                {
-                  status: 400,
-                  error: "The note contains HTML that could not be made safe: remove the raw HTML and try again.",
-                }
+          $ref: "#/components/responses/NoteBadRequest"
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/InvalidToken" }
         "500":
-          $ref: "#/components/responses/Error"
+          description: Errore durante il salvataggio; la nota non viene creata e non resta nessun file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { status: 500, error: Unable to publish the note. }
     put:
       tags: [Note]
-      summary: Modifica una propria nota
+      summary: Modifica una propria nota, con i suoi allegati
       description: |
-        Aggiorna titolo, materia, scuola, tag, descrizione e markdown (sanitizzato come in
-        pubblicazione).
+        In un'unica richiesta: i campi di testo, i file nuovi (`images`, `videos`,
+        `documents`) e gli allegati da eliminare (`removed`). Si applica tutto o niente.
 
-        **Problemi noti:** se la nota appartiene a un altro utente o non esiste, il server non
-        risponde; gli allegati inviati con la modifica non vengono collegati alla nota.
+        Ordine delle operazioni:
+        1. controlli: id, nota, autore, campi, tipi dei file, limiti per tipo calcolati come
+           allegati attuali meno quelli in `removed` più quelli nuovi;
+        2. compressione delle foto e nomi definitivi, con i file ancora in una cartella
+           temporanea. I nomi nuovi evitano anche quelli degli allegati in `removed`;
+        3. sanitizzazione del markdown, poi riscrittura dei riferimenti come in pubblicazione;
+        4. spostamento dei file nuovi nella cartella della nota;
+        5. un unico aggiornamento della nota. Se fallisce, i file nuovi vengono cancellati e
+           la nota resta com'era;
+        6. solo dopo, cancellazione dal disco degli allegati in `removed`.
+
+        Nomi dei file e riferimenti nel markdown seguono le regole di `POST /api/notes`; i nomi
+        già usati sono quelli di tutti gli allegati attuali, compresi quelli in `removed`, così
+        un file nuovo non prende mai il nome di uno appena eliminato.
+
+        Un valore di `removed` che non è tra gli allegati della nota (per esempio già
+        eliminato da un'altra scheda) viene ignorato.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -530,13 +554,59 @@ paths:
                   required: [note_id]
                   properties:
                     note_id: { $ref: "#/components/schemas/ObjectId" }
+                    removed:
+                      type: array
+                      items: { type: string }
+                      description: "Allegati da eliminare, con il `path` che hanno in `contents`. Campo ripetuto."
+            encoding:
+              images: { contentType: "image/*" }
+              videos: { contentType: "video/*" }
       responses:
         "200":
-          $ref: "#/components/responses/StatusOk"
+          description: Nota salvata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, const: 200 }
+                  contents:
+                    type: array
+                    description: "Allegati finali: quelli rimasti, poi quelli nuovi (foto, video, documenti)."
+                    items: { $ref: "#/components/schemas/NoteContent" }
         "400":
-          $ref: "#/components/responses/Error"
+          $ref: "#/components/responses/NoteBadRequest"
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/InvalidToken" }
+        "403":
+          description: |
+            Con `{ status, error }`: la nota appartiene a un altro utente (permesso negato, la
+            sessione resta valida). Senza JSON (corpo `Forbidden`): token non valido.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { status: 403, error: You can only edit your own notes. }
+        "404":
+          description: Nota inesistente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { status: 404, error: Note not found. }
+        "409":
+          description: Gli allegati della nota sono cambiati durante la richiesta (per esempio da un'altra scheda)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                {
+                  status: 409,
+                  error: "The note was changed in the meantime: reload it and try again.",
+                }
+        "500":
+          description: Errore durante il salvataggio; nessuna modifica applicata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { status: 500, error: Unable to save the note. }
     delete:
       tags: [Note]
       summary: Elimina una propria nota
@@ -816,9 +886,16 @@ paths:
       tags: [File]
       summary: Allegato di una nota
       description: |
-        Il nome del file è il campo `path` dell'allegato in `contents`. I video supportano le
-        richieste parziali (`Range`) per la riproduzione. HTML, SVG e XML vengono sempre
-        scaricati come `application/octet-stream`, mai mostrati nel browser.
+        Il nome del file è il campo `path` dell'allegato in `contents`, codificato con
+        `encodeURIComponent`. Il Content-Type si ricava dall'estensione, sempre con
+        `X-Content-Type-Options: nosniff`.
+        - SVG: serviti come `image/svg+xml`, quindi visibili anche nel testo delle note, con
+          `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`:
+          anche aprendo il file direttamente, gli script al suo interno non vengono eseguiti.
+        - HTML e XML: sempre scaricati come `application/octet-stream`, mai mostrati.
+        - Cache: risposte con `ETag` e `Last-Modified`; con `If-None-Match` o
+          `If-Modified-Since` un file non cambiato riceve `304`.
+        - `Range` supportato (usato dai video).
       parameters:
         - {
             name: noteId,
@@ -837,7 +914,6 @@ paths:
             in: header,
             required: false,
             schema: { type: string, example: "bytes=0-1048575" },
-            description: Solo per i video.,
           }
       responses:
         "200":
@@ -846,10 +922,12 @@ paths:
             "*/*":
               schema: { type: string, format: binary }
         "206":
-          description: Parte del video richiesta con `Range`
+          description: Parte del file richiesta con `Range`
           content:
-            "video/*":
+            "*/*":
               schema: { type: string, format: binary }
+        "304":
+          description: File non cambiato rispetto a `If-None-Match` / `If-Modified-Since`
         "400":
           {
             description: Percorso non valido (fuori dalla cartella degli allegati),
@@ -1048,46 +1126,66 @@ components:
           type: array
           items: { $ref: "#/components/schemas/NoteContent" }
 
-    NoteForm:
+    NoteFields:
       type: object
-      required: [title, subject, school, description, markdown]
+      description: Campi di testo di una nota.
+      required: [title, description, markdown]
       properties:
         title:
           {
             type: string,
             minLength: 1,
             maxLength: 60,
-            description: Troncato a 60 caratteri.,
+            description: "Senza spazi iniziali e finali, troncato a 60 caratteri.",
           }
-        subject: { type: string, description: "Vuoto diventa `other`." }
+        subject:
+          { type: string, description: "Vuoto o mancante diventa `other`." }
         school:
           {
             type: string,
-            description: "Vuoto diventa `other`; salvato nel campo `class`.",
+            description: "Vuoto o mancante diventa `other`; salvato nel campo `class`.",
           }
         tags:
           type: array
           maxItems: 5
           items: { type: string }
           description: Si può ripetere il campo; oltre 5 vengono ignorati.
-        description: { type: string, minLength: 1, maxLength: 500 }
+        description:
+          {
+            type: string,
+            minLength: 1,
+            maxLength: 500,
+            description: "Senza spazi iniziali e finali, troncata a 500 caratteri.",
+          }
         markdown:
           type: string
           minLength: 100
-          description: Contenuto della nota, max 1 MB. Viene sanitizzato prima del salvataggio.
-        images:
-          type: array
-          maxItems: 10
-          items: { type: string, format: binary }
-          description: Foto, max 200 megapixel; convertite in WebP quando conviene.
-        videos:
-          type: array
-          maxItems: 5
-          items: { type: string, format: binary }
-        documents:
-          type: array
-          maxItems: 5
-          items: { type: string, format: binary }
+          description: |
+            Contenuto della nota, almeno 100 caratteri senza gli spazi iniziali e finali, max 1 MB. Viene
+            sanitizzato prima del salvataggio. Gli allegati si richiamano con il solo nome del
+            file, codificato con encodeURIComponent più ( → %28 e ) → %29.
+
+    NoteForm:
+      description: Campi di testo e file nuovi di una nota.
+      allOf:
+        - $ref: "#/components/schemas/NoteFields"
+        - type: object
+          properties:
+            images:
+              type: array
+              maxItems: 10
+              items: { type: string, format: binary }
+              description: "Foto (tipo image/*), max 200 megapixel; convertite in WebP quando conviene."
+            videos:
+              type: array
+              maxItems: 5
+              items: { type: string, format: binary }
+              description: Video (tipo video/*).
+            documents:
+              type: array
+              maxItems: 5
+              items: { type: string, format: binary }
+              description: File di qualsiasi tipo.
 
     Comment:
       type: object
@@ -1170,6 +1268,49 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
           example: { status: 403, error: Wrong password. }
+
+    NoteBadRequest:
+      description: |
+        Campi o file non validi; nessuna modifica applicata e nessun file salvato: id della
+        nota non valido (solo in modifica), titolo o descrizione mancanti, markdown più corto di
+        100 caratteri, file non immagine in `images` o non video in `videos`, troppi allegati
+        di un tipo (10 foto, 5 video, 5 documenti), campo di file sconosciuto, foto oltre i
+        200 megapixel, markdown con HTML che non si riesce a rendere sicuro.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            id:
+              value: { status: 400, error: Invalid note id. }
+            campi:
+              value: { status: 400, error: Title and description are required. }
+            testo:
+              value:
+                {
+                  status: 400,
+                  error: The note text must be at least 100 characters long.,
+                }
+            tipo:
+              value:
+                {
+                  status: 400,
+                  error: "Invalid file in images: send only image files.",
+                }
+            limite:
+              value:
+                { status: 400, error: "Too many images: the maximum is 10." }
+            foto:
+              value:
+                {
+                  status: 400,
+                  error: "Image resolution too high: max 200 megapixels.",
+                }
+            html:
+              value:
+                {
+                  status: 400,
+                  error: "The note contains HTML that could not be made safe: remove the raw HTML and try again.",
+                }
 
     MarkdownOrGeminiError:
       description: |
