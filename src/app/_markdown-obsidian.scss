@@ -416,6 +416,35 @@ $mermaid-grid: var(--mm-grid);
         vertical-align: bottom;
     }
 
+    /* Immagine nel testo ancora in caricamento (segnaposto dell'editor) */
+    .md-image-uploading {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5em;
+        padding: 0.45em 0.8em;
+        border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+        border-radius: 6px;
+        font-size: 0.9em;
+        opacity: 0.75;
+
+        &::before {
+            content: '';
+            flex-shrink: 0;
+            width: 0.9em;
+            height: 0.9em;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            border-radius: 50%;
+            animation: md-image-uploading-spin 0.8s linear infinite;
+        }
+    }
+
+    @keyframes md-image-uploading-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
     /* --- Callout --- */
     blockquote:has(.md-callout-header) {
         --callout-color: var(--obs-blue);

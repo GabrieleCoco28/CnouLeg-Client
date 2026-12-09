@@ -1,5 +1,6 @@
 import DOMPurify, { type Config } from 'dompurify';
 import { Renderer, type Tokens } from 'marked';
+import { UPLOAD_PLACEHOLDER_HREF, resolveAttachmentHref } from './markdown-attachments';
 
 /*
  * Sanitizzazione del markdown delle note (scritto da altri utenti):
@@ -65,7 +66,12 @@ function cleanStyle(css: string): string {
   return kept.join(' ');
 }
 
-purify.addHook('uponSanitizeAttribute', (_node, data) => {
+purify.addHook('uponSanitizeAttribute', (node, data) => {
+  // Immagini allegate a una nota non ancora pubblicata: indirizzi locali di questa pagina
+  if (data.attrName === 'src' && node.nodeName === 'IMG' && data.attrValue.startsWith(`blob:${location.origin}/`)) {
+    data.forceKeepAttr = true;
+    return;
+  }
   if (data.attrName !== 'style') return;
   data.attrValue = cleanStyle(data.attrValue);
   if (!data.attrValue) data.keepAttr = false;
@@ -104,6 +110,23 @@ export function createMarkdownRenderer(): Renderer {
   const defaultCode = renderer.code.bind(renderer);
   renderer.code = (token: Tokens.Code) =>
     token.lang === 'mermaid' ? `<div class="mermaid">${escapeHtml(token.text)}</div>` : defaultCode(token);
+  // Allegati richiamati per nome (![](schema.webp), [slide](slide.pdf)): l'indirizzo
+  // del file. L'HTML risultante passa comunque da DOMPurify. Funzioni chiamate con
+  // il this di marked (che ha il parser), non legate a questo renderer
+  const defaultImage = renderer.image;
+  renderer.image = function (this: Renderer, token: Tokens.Image) {
+    // Immagine in caricamento nell'editor: testo, non un'immagine rotta
+    if (UPLOAD_PLACEHOLDER_HREF.test(token.href)) {
+      return `<span class="md-image-uploading">${escapeHtml(token.text)}</span>`;
+    }
+    const url = resolveAttachmentHref(token.href);
+    return defaultImage.call(this, url ? { ...token, href: url } : token);
+  };
+  const defaultLink = renderer.link;
+  renderer.link = function (this: Renderer, token: Tokens.Link) {
+    const url = resolveAttachmentHref(token.href);
+    return defaultLink.call(this, url ? { ...token, href: url } : token);
+  };
   // ngx-markdown non sostituisce il renderer dei blocchi mermaid se è già esteso
   (renderer as unknown as Record<string, boolean>)['ɵNgxMarkdownRendererExtendedForMermaid'] = true;
   return renderer;

@@ -153,8 +153,25 @@ markdown::ng-deep {
     overflow-x: auto;
     padding-bottom: 0.3rem;
 
-    &.hide-scrollbar::-webkit-scrollbar {
-        display: none;
+    /* Stessa scrollbar sottile e arrotondata di codice, tabelle, formule e diagrammi */
+    &::-webkit-scrollbar {
+        height: 4px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border-radius: 9999px;
+        background-color: color-mix(in srgb, var(--app-text) 22%, transparent);
+    }
+
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    /* Firefox non supporta ::-webkit-scrollbar (in Chrome scrollbar-color disattiverebbe le regole sopra) */
+    @supports (-moz-appearance: none) {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--app-text) 22%, transparent) transparent;
     }
 }
 

@@ -8,6 +8,19 @@ export interface LinkDialogData {
   link: string;
   /** Adatta titolo ed etichette: link (predefinito) o immagine */
   mode?: 'link' | 'image';
+  /** Immagine: si può anche caricare dal dispositivo (diventa un allegato della nota) */
+  upload?: boolean;
+  /** Restituiti chiudendo: immagini scelte dal dispositivo, al posto del link */
+  files?: File[];
+  /** Immagine: allegati della nota che il testo può richiamare (nome e miniatura) */
+  attachments?: AttachmentChoice[];
+  /** Restituito chiudendo: nome dell'allegato scelto, al posto del link */
+  attachment?: string;
+}
+
+export interface AttachmentChoice {
+  name: string;
+  thumb: string;
 }
 
 @Component({
@@ -29,6 +42,28 @@ export class MarkdownLinkDialogComponent {
 
   get isImage(): boolean {
     return this.data.mode === 'image';
+  }
+
+  get canUpload(): boolean {
+    return this.isImage && !!this.data.upload;
+  }
+
+  get attachmentChoices(): AttachmentChoice[] {
+    return this.isImage ? (this.data.attachments ?? []) : [];
+  }
+
+  /** Allegato già sulla nota: il dialog si chiude e l'editor lo richiama nel testo */
+  chooseAttachment(name: string): void {
+    this.dialogRef.close({ ...this.data, link: '', attachment: name });
+  }
+
+  /** Immagini scelte dal dispositivo: il dialog si chiude e l'editor le carica */
+  onFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (!files.length) return;
+    this.dialogRef.close({ ...this.data, link: '', files });
   }
 
   /** Invio (anche con Enter da tastiera): chiude solo se c'è un URL */

@@ -596,6 +596,14 @@ mat-error {
 
 .markdown-input-area {
     padding: 0.85rem 1.35rem 0.6rem;
+    border-radius: 12px;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+
+    /* Immagine trascinata sopra al testo: lo si evidenzia come zona di rilascio */
+    &.is-drop-target {
+        background-color: color-mix(in srgb, var(--mat-sys-primary, #2563eb) 8%, transparent);
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mat-sys-primary, #2563eb) 55%, transparent);
+    }
 }
 
 .editor-textarea-field {
@@ -1020,6 +1028,64 @@ markdown::ng-deep {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Modifica di una nota: allegati aggiunti o rimossi non ancora salvati, lo si dice sopra la card */
+.attachments-live-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin: -0.35rem 0.25rem 0.8rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    opacity: 0.7;
+
+    mat-icon {
+        flex-shrink: 0;
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+        line-height: 18px;
+        margin-top: 1px;
+    }
+}
+
+/* Allegato già sulla nota: tutta la miniatura apre il file */
+.attachment-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+button.attachment-add-tile {
+    padding: 0;
+    color: inherit;
+    font: inherit;
+}
+
+/* Allegato da rimuovere salvando: attenuato, con il pulsante per ripristinarlo */
+.attachment-item.is-removed {
+    .attachment-open {
+        opacity: 0.35;
+        filter: grayscale(1);
+    }
+
+    .attachment-name {
+        opacity: 0.5;
+        text-decoration: line-through;
+    }
+}
+
+.restore-attachment-btn:hover {
+    background-color: var(--mat-sys-primary, #2563eb);
+    color: var(--mat-sys-on-primary, #fff);
 }
 
 /* Riordino degli allegati trascinandoli (su touch dopo una breve pressione) */

@@ -37,6 +37,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
 import { isAuthError } from '../api-error.interceptor';
 import { MediaItem, MediaViewerComponent } from '../media-viewer/media-viewer.component';
+import { setAttachmentResolver } from '../markdown-attachments';
 
 /** Attesa massima del rendering completo prima di mostrare comunque la nota */
 const RENDER_TIMEOUT_MS = 10_000;
@@ -82,6 +83,12 @@ export class NoteComponent implements OnInit, OnDestroy {
   private stopDiagramObserver?: () => void;
   private stopAnchorLinks?: () => void;
   private stopThemeObserver?: () => void;
+  /** Immagini e link agli allegati nel testo (![](schema.webp)) puntano ai file della nota */
+  private readonly stopAttachmentResolver = setAttachmentResolver((name) =>
+    this.noteInfo?.contents?.some((content) => content.path === name)
+      ? this.cnoulegAPIService.contentUrl(this.noteInfo._id, name)
+      : null
+  );
   /** Il prossimo (ready) è un nuovo rendering dovuto al cambio di tema */
   private themeRerender = false;
 
@@ -196,7 +203,7 @@ export class NoteComponent implements OnInit, OnDestroy {
     const items: MediaItem[] = paths.map((path) => ({
       type,
       name: path,
-      url: `${this.cnoulegAPIService.apiUrl}/content/${this.noteInfo._id}/${path}`,
+      url: this.cnoulegAPIService.contentUrl(this.noteInfo._id, path),
     }));
     MediaViewerComponent.open(this.dialog, { items, index });
   }
@@ -220,6 +227,7 @@ export class NoteComponent implements OnInit, OnDestroy {
     this.stopDiagramObserver?.();
     this.stopAnchorLinks?.();
     this.stopThemeObserver?.();
+    this.stopAttachmentResolver();
   }
 
   async load() {

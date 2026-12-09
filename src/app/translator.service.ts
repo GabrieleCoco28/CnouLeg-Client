@@ -753,6 +753,54 @@ export class TranslatorService {
       it: "Inserisci l'URL dell'immagine e una breve descrizione",
       en: 'Enter the image URL and a short description',
     },
+    insertImageUploadHint: {
+      it: "Carica un'immagine dal dispositivo o inserisci il suo URL",
+      en: 'Upload an image from your device or enter its URL',
+    },
+    insertImageAttachmentsHint: {
+      it: "Scegli un'immagine della nota, caricane una dal dispositivo o inserisci un URL",
+      en: "Choose one of the note's images, upload one from your device or enter a URL",
+    },
+    fromAttachments: {
+      it: 'Dagli allegati della nota',
+      en: "From the note's attachments",
+    },
+    insertAttachment: {
+      it: 'Inserisci {name}',
+      en: 'Insert {name}',
+    },
+    imagesDragHint: {
+      it: 'Trascinale nel testo per inserirle',
+      en: 'Drag them into the text to insert them',
+    },
+    imagesReorderDragHint: {
+      it: 'Trascina per riordinare o nel testo per inserire',
+      en: 'Drag to reorder, or into the text to insert',
+    },
+    attachmentNotReady: {
+      it: 'La foto è ancora in preparazione: riprova tra un attimo.',
+      en: 'The photo is still being prepared: try again in a moment.',
+    },
+    uploadFromDevice: {
+      it: 'Carica dal dispositivo',
+      en: 'Upload from device',
+    },
+    uploadFromDeviceHint: {
+      it: 'Diventa un allegato della nota. Puoi anche incollare o trascinare le immagini nel testo.',
+      en: 'It becomes an attachment of the note. You can also paste or drop images into the text.',
+    },
+    orSeparator: {
+      it: 'oppure',
+      en: 'or',
+    },
+    imageUploadPlaceholder: {
+      it: 'Caricamento di {name}…',
+      en: 'Uploading {name}…',
+    },
+    inlineImagesOnly: {
+      it: 'Nel testo si possono inserire solo immagini (SVG escluso): gli altri file vanno tra gli allegati.',
+      en: 'Only images (not SVG) can be inserted into the text: add other files as attachments.',
+    },
     altText: {
       it: 'Descrizione (testo alternativo)',
       en: 'Description (alt text)',
@@ -816,6 +864,46 @@ export class TranslatorService {
     attachmentsLimitDocuments: {
       it: 'Puoi allegare al massimo 5 documenti: quelli in più non sono stati aggiunti.',
       en: 'You can attach up to 5 documents: the extra ones were not added.',
+    },
+    attachmentsSavedOnUpdate: {
+      it: 'Gli allegati aggiunti o rimossi vengono salvati con «Aggiorna», insieme al testo.',
+      en: 'Added or removed attachments are saved with "Update", together with the text.',
+    },
+    attachmentDelete: {
+      it: 'Rimuovi {name}',
+      en: 'Remove {name}',
+    },
+    attachmentRestore: {
+      it: 'Ripristina {name}',
+      en: 'Restore {name}',
+    },
+    attachmentRemoveReferenced: {
+      it: 'Il testo della nota richiama «{name}»: dopo il salvataggio quel collegamento non funzionerà più. Rimuoverlo comunque?',
+      en: `The note's text links to "{name}": after saving, that link will stop working. Remove it anyway?`,
+    },
+    attachmentRemoveConfirm: {
+      it: 'Rimuovi',
+      en: 'Remove',
+    },
+    attachmentsSending: {
+      it: 'Invio degli allegati… {n}%',
+      en: 'Sending attachments… {n}%',
+    },
+    attachmentsSaving: {
+      it: 'Salvataggio della nota…',
+      en: 'Saving the note…',
+    },
+    attachmentsTooMany: {
+      it: 'Troppi allegati: al massimo 10 foto, 5 video e 5 documenti.',
+      en: 'Too many attachments: up to 10 photos, 5 videos and 5 documents.',
+    },
+    attachmentsTooLarge: {
+      it: 'Un allegato è troppo grande: rimuovilo e riprova.',
+      en: 'An attachment is too large: remove it and try again.',
+    },
+    noteChangedMeanwhile: {
+      it: "La nota è stata modificata nel frattempo (forse da un'altra scheda): ricaricala e riprova.",
+      en: 'The note was changed in the meantime (maybe in another tab): reload it and try again.',
     },
     attachmentsInvalidImages: {
       it: 'Alcuni file non sono immagini valide e non sono stati aggiunti.',
@@ -1044,6 +1132,10 @@ export class TranslatorService {
     deleteAccountDescription: {
       it: "Il tuo profilo verrà eliminato definitivamente insieme a tutte le tue note, compresi i loro allegati, le valutazioni e i commenti ricevuti. Verranno eliminati anche i commenti, i like e le valutazioni che hai lasciato. L'operazione è irreversibile.",
       en: "Your profile will be permanently deleted along with all your notes, including their attachments and the ratings and comments they received. The comments, likes and ratings you left will be deleted too. This can't be undone.",
+    },
+    deleteNoteConfirm: {
+      it: 'Sei sicuro di voler eliminare la nota «{title}»? Verranno eliminati anche allegati, commenti e valutazioni, e non si potrà annullare.',
+      en: 'Are you sure you want to delete the note "{title}"? Its attachments, comments and ratings will be deleted too, and this cannot be undone.',
     },
     deleteAccountConfirm: {
       it: 'Vuoi davvero eliminare il tuo account? Il profilo, le note, i commenti, i like e le valutazioni verranno eliminati e non potranno essere recuperati.',

@@ -213,7 +213,18 @@ export class UserComponent {
     this.toggleEdit();
   }
 
-  deleteNote(id: string) {
+  /** Eliminare una nota non si può annullare: prima si chiede conferma */
+  confirmDeleteNote(note: Note) {
+    ConfirmDialogComponent.ask(this.dialog, {
+      message: this.translator.t('deleteNoteConfirm').replace('{title}', note.title),
+      confirm: this.translator.t('delete'),
+      destructive: true,
+    }).subscribe((confirmed) => {
+      if (confirmed) this.deleteNote(note._id);
+    });
+  }
+
+  private deleteNote(id: string) {
     this.cnoulegAPIService.deleteNote(id).subscribe({
       next: () => {
         for(let i = 0; i < this.noteInfo.length; i++) {
