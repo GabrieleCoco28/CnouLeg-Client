@@ -17,6 +17,18 @@
   <button mat-icon-button class="share-button" (click)="copyUrlToClipboard()">
     <mat-icon class="material-symbols-rounded">share</mat-icon>
   </button>
+  @if (canReport) {
+  <button mat-icon-button class="share-button" [matMenuTriggerFor]="noteMenu"
+    [attr.aria-label]="translator.t('commentMenu')">
+    <mat-icon class="material-symbols-rounded">more_vert</mat-icon>
+  </button>
+  <mat-menu #noteMenu xPosition="before">
+    <button mat-menu-item (click)="report()">
+      <mat-icon class="material-symbols-rounded">flag</mat-icon>
+      <span>{{translator.t('reportNote')}}</span>
+    </button>
+  </mat-menu>
+  }
   <button mat-icon-button class="theme-button" (click)="toggleTheme()">
     <mat-icon class="material-symbols-rounded" #themeIcon>{{getTheme()}}</mat-icon>
   </button>
@@ -26,7 +38,13 @@
       <mat-icon class="material-symbols-rounded">account_circle</mat-icon>
       <span>{{translator.t('myProfile')}}</span>
     </button>
-    <button mat-menu-item (click)="cnoulegAPIService.logout(router)">
+    @if (session.isStaff$ | async) {
+    <button mat-menu-item routerLink="/admin">
+      <mat-icon class="material-symbols-rounded">shield_person</mat-icon>
+      <span>{{translator.t('adminPanel')}}</span>
+    </button>
+    }
+    <button mat-menu-item (click)="session.logout(router)">
       <mat-icon class="material-symbols-rounded">logout</mat-icon>
       <span>{{translator.t('exit')}}</span>
     </button>

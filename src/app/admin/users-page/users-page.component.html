@@ -1,0 +1,77 @@
+<div class="admin-filters users-filters">
+  <mat-form-field appearance="fill" class="admin-search">
+    <mat-icon matPrefix class="material-symbols-rounded">search</mat-icon>
+    <input matInput type="search" maxlength="50" [placeholder]="translator.t('searchUsersPlaceholder')"
+      [attr.aria-label]="translator.t('searchUsersPlaceholder')" [value]="q" #search
+      (input)="onSearch(search.value)">
+  </mat-form-field>
+  <mat-button-toggle-group hideSingleSelectionIndicator class="pill-toggle" [value]="filter"
+    [attr.aria-label]="translator.t('userFilter')">
+    @for (option of filters; track option) {
+    <mat-button-toggle [value]="option" (click)="setFilter(option)">{{translator.t('userFilter_' + option)}}</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>
+
+@if (loading && users.length === 0) {
+<div class="admin-loading"><mat-spinner diameter="32"></mat-spinner></div>
+} @else if (users.length === 0) {
+<div class="admin-empty">
+  <mat-icon class="material-symbols-rounded">person_search</mat-icon>
+  <p>{{translator.t('noUsersFound')}}</p>
+</div>
+} @else {
+<div class="admin-card admin-table-card">
+  <table class="admin-table users-table">
+    <thead>
+      <tr>
+        <th>{{translator.t('userColumn')}}</th>
+        <th>{{translator.t('roleColumn')}}</th>
+        <th>{{translator.t('banColumn')}}</th>
+        <th class="num">{{translator.t('notesColumn')}}</th>
+        <th class="num">{{translator.t('commentsColumn')}}</th>
+        <th class="num">{{translator.t('openReportsColumn')}}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (user of users; track user.id) {
+      <tr class="clickable-row" tabindex="0" (click)="open(user)" (keydown.enter)="open(user)">
+        <td>
+          <span class="user-cell">
+            <img class="avatar-sm" [src]="panel.avatarUrl(user.profile_pic_url)" alt="" loading="lazy">
+            <span class="user-cell-text">
+              <a class="author-link" [routerLink]="['/admin/users', user.id]" (click)="$event.stopPropagation()">{{user.username}}</a>
+              @if (user.school || user.subject) {
+              <span class="muted small">{{user.school}}{{user.school && user.subject ? ' · ' : ''}}{{user.subject}}</span>
+              }
+            </span>
+          </span>
+        </td>
+        <td data-label="">
+          <span class="role-chip role-{{user.staff_role}}">{{translator.t('staffRole_' + user.staff_role)}}</span>
+        </td>
+        <td>
+          @if (user.ban) {
+          <span class="ban-chip" [matTooltip]="user.ban.reason">
+            {{user.ban.permanent ? translator.t('bannedPermanently') : translator.t('bannedUntil') + ' ' + (user.ban.until | date:'dd/MM/yyyy')}}
+          </span>
+          } @else {
+          <span class="muted small">{{translator.t('notBanned')}}</span>
+          }
+        </td>
+        <td class="num" [attr.data-label]="translator.t('notesColumn')">{{user.notes}}</td>
+        <td class="num" [attr.data-label]="translator.t('commentsColumn')">{{user.comments}}</td>
+        <td class="num" [attr.data-label]="translator.t('openReportsColumn')">
+          <span [class.reports-badge]="user.open_reports > 0">{{user.open_reports}}</span>
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>
+}
+
+@if (total > pageSize) {
+<mat-paginator class="admin-paginator" [length]="total" [pageSize]="pageSize" [pageIndex]="page - 1"
+  [hidePageSize]="true" [showFirstLastButtons]="true" (page)="goTo($event.pageIndex + 1)"></mat-paginator>
+}

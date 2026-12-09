@@ -29,6 +29,23 @@
   <button mat-icon-button class="theme-button" (click)="toggleTheme()">
     <mat-icon class="material-symbols-rounded" #themeIcon>{{getTheme()}}</mat-icon>
   </button>
+  @if (canReport) {
+  <button mat-icon-button [matMenuTriggerFor]="profileMenu" [attr.aria-label]="translator.t('commentMenu')">
+    <mat-icon class="material-symbols-rounded">more_vert</mat-icon>
+  </button>
+  <mat-menu #profileMenu xPosition="before">
+    @if (session.isStaff$ | async) {
+    <button mat-menu-item [routerLink]="['/admin/users', userInfo?._id]">
+      <mat-icon class="material-symbols-rounded">shield_person</mat-icon>
+      <span>{{translator.t('openInPanel')}}</span>
+    </button>
+    }
+    <button mat-menu-item (click)="report()">
+      <mat-icon class="material-symbols-rounded">flag</mat-icon>
+      <span>{{translator.t('reportUser')}}</span>
+    </button>
+  </mat-menu>
+  }
 </mat-toolbar>
 
 <div class="profile-root">

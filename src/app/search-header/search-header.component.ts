@@ -2,6 +2,7 @@ import { Component, ElementRef, ViewChild, ChangeDetectionStrategy, AfterViewIni
 import { TranslatorService } from '../translator.service';
 import { CnouLegAPIService } from '../cnou-leg-api.service';
 import { Router } from '@angular/router';
+import { SessionService } from '../session.service';
 
 @Component({
   selector: 'app-search-header',
@@ -19,7 +20,8 @@ export class SearchHeaderComponent implements AfterViewInit {
   constructor(
     public translator: TranslatorService,
     public cnoulegAPIService: CnouLegAPIService,
-    public router: Router
+    public router: Router,
+    public session: SessionService
   ) { }
 
   ngAfterViewInit(): void {
@@ -68,6 +70,6 @@ export class SearchHeaderComponent implements AfterViewInit {
     this.isAuthenticated = false;
     this.avatar.nativeElement.style.display = 'none';
     this.buttons.nativeElement.style.display = 'block';
-    this.cnoulegAPIService.logout(this.router);
+    this.session.logout(this.router);
   }
 }

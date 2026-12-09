@@ -105,8 +105,12 @@ export function errorMessageKey(error: HttpErrorResponse): string {
       return isPermissionDenied(error) ? 'errorForbidden' : 'errorSessionExpired';
     case 404:
       return 'errorNotFound';
+    case 409:
+      return 'errorConflict';
     case 422:
       return 'errorUnreadableFile';
+    case 429:
+      return 'errorTooManyRequests';
     case 502:
     case 503:
     case 504:

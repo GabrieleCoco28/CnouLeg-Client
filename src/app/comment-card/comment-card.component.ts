@@ -23,6 +23,7 @@ import { isAuthError } from '../api-error.interceptor';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import { ReportDialogComponent } from '../report-dialog/report-dialog.component';
 
 @Component({
     selector: 'app-comment-card',
@@ -177,9 +178,9 @@ export class CommentCardComponent implements OnInit {
     return !!user && !!comment?._id && (comment.user_id === user || this.noteAuthorId === user);
   }
 
-  /** Segnala: i commenti degli altri, anche senza aver fatto l'accesso */
+  /** Segnala: con una sessione, i commenti degli altri */
   canReport(comment: Comment): boolean {
-    return !!comment?._id && comment.user_id !== this.currentUserId;
+    return !!this.currentUserId && !!comment?._id && comment.user_id !== this.currentUserId;
   }
 
   confirmDelete(comment: Comment, isReply: boolean): void {
@@ -216,13 +217,8 @@ export class CommentCardComponent implements OnInit {
     });
   }
 
-  /** Da implementare: per ora solo un avviso */
-  report(): void {
-    if (!localStorage.getItem('access_token')) {
-      this.dialog.open(AccessDialogComponent);
-      return;
-    }
-    this.snackBar.open(this.translator.t('reportComingSoon'), undefined, { duration: 3000 });
+  report(comment: Comment): void {
+    ReportDialogComponent.open(this.dialog, 'comment', comment._id);
   }
 
   auth() {

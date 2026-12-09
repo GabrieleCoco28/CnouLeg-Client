@@ -1,1 +1,35 @@
 @use '../auth-form';
+
+/* Account bloccato: avviso sopra il pulsante di accesso */
+.suspension-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 14px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--mat-sys-error, #ba1a1a);
+    background-color: color-mix(in srgb, var(--mat-sys-error, #ba1a1a) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--mat-sys-error, #ba1a1a) 30%, transparent);
+
+    mat-icon {
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+
+    .suspension-text {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    strong {
+        font-weight: 600;
+    }
+}

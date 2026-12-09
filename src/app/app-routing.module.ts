@@ -10,6 +10,7 @@ import { LoginComponent } from './login/login.component';
 import { UserComponent } from './user/user.component';
 import { UserNotFoundComponent } from './user-not-found/user-not-found.component';
 import { MarkdownEditorComponent } from './markdown-editor/markdown-editor.component';
+import { staffGuard } from './admin/staff.guard';
 
 const routes: Routes = [
   { path: '', component: SearchComponent, data: { state: 'search' } },
@@ -65,6 +66,12 @@ const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'noteNotFound', component: NoteNotFoundComponent },
   { path: 'userNotFound', component: UserNotFoundComponent },
+  // Pannello di moderazione: caricato a parte, solo per moderatori e amministratore
+  {
+    path: 'admin',
+    canMatch: [staffGuard],
+    loadChildren: () => import('./admin/admin.module').then((m) => m.AdminModule),
+  },
   { path: '**', redirectTo: '/', pathMatch: 'full' },
 ];
 

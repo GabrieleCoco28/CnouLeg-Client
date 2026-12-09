@@ -1,0 +1,206 @@
+<a class="back-link" routerLink="/admin/users">
+  <mat-icon class="material-symbols-rounded">arrow_back</mat-icon>
+  {{translator.t('adminUsers')}}
+</a>
+
+@if (loading && !detail) {
+<div class="admin-loading"><mat-spinner diameter="32"></mat-spinner></div>
+} @else if (notFound) {
+<div class="admin-empty">
+  <mat-icon class="material-symbols-rounded">person_off</mat-icon>
+  <p>{{translator.t('userNotFoundAdmin')}}</p>
+</div>
+} @else if (detail && user) {
+<!-- Profilo e stato -->
+<section class="admin-card user-summary">
+  <div class="user-summary-head">
+    <img class="avatar-lg" [src]="panel.avatarUrl(user.profile_pic_url)" alt="">
+    <div class="user-summary-text">
+      <h2 class="user-summary-name">
+        <span>{{user.username}}</span>
+        <span class="role-chip role-{{user.staff_role}}">{{translator.t('staffRole_' + user.staff_role)}}</span>
+      </h2>
+      <span class="muted small">
+        {{user.school}}{{user.school && user.subject ? ' · ' : ''}}{{user.subject}}
+      </span>
+      <a class="snapshot-link" [routerLink]="['/user', user.id]">
+        <mat-icon class="material-symbols-rounded">open_in_new</mat-icon>
+        {{translator.t('openPublicProfile')}}
+      </a>
+    </div>
+  </div>
+
+  @if (user.bio) {
+  <p class="snapshot-description">{{user.bio}}</p>
+  }
+
+  @if (!user.account_exists) {
+  <div class="notice is-warning">
+    <mat-icon class="material-symbols-rounded">warning</mat-icon>
+    <span>{{translator.t('accountMissing')}}</span>
+  </div>
+  }
+
+  @if (user.ban) {
+  <div class="notice is-danger">
+    <mat-icon class="material-symbols-rounded">block</mat-icon>
+    <div>
+      <strong>{{user.ban.permanent ? translator.t('bannedPermanently') : translator.t('bannedUntil') + ' ' + (user.ban.until | date:'dd/MM/yyyy HH:mm')}}</strong>
+      @if (user.ban.reason) {
+      <div>{{translator.t('banReasonLabel')}}: {{user.ban.reason}}</div>
+      }
+    </div>
+  </div>
+  }
+
+  <div class="user-open-reports">
+    <span class="muted small">{{translator.t('openReportsColumn')}}:</span>
+    @if (totalOpenReports === 0) {
+    <span class="muted small">{{translator.t('none')}}</span>
+    }
+    @for (type of reportTypes; track type) {
+    @if (detail.open_reports[type]) {
+    <span class="reports-badge">{{typeLabel(type)}} {{detail.open_reports[type]}}</span>
+    }
+    }
+  </div>
+
+  <!-- Azioni sull'account -->
+  <footer class="admin-card-actions">
+    @if (!user.can_moderate) {
+    <span class="muted small cannot-moderate">
+      <mat-icon class="material-symbols-rounded">lock</mat-icon>
+      {{translator.t('cannotModerateUser')}}
+    </span>
+    }
+    <span class="spacer"></span>
+    @if (user.ban) {
+    <button mat-stroked-button type="button" class="pill-btn" [disabled]="!canModerate" (click)="unban()">
+      <mat-icon class="material-symbols-rounded">lock_open</mat-icon>
+      {{translator.t('unbanUser')}}
+    </button>
+    } @else {
+    <button mat-stroked-button type="button" class="pill-btn is-warning" [disabled]="!canModerate || !user.account_exists"
+      (click)="ban()">
+      <mat-icon class="material-symbols-rounded">block</mat-icon>
+      {{translator.t('banUser')}}
+    </button>
+    }
+    @if (panel.isAdmin) {
+    @if (user.staff_role === 'moderator') {
+    <button mat-stroked-button type="button" class="pill-btn" [disabled]="!canModerate" (click)="setRole('user')">
+      <mat-icon class="material-symbols-rounded">remove_moderator</mat-icon>
+      {{translator.t('revokeModerator')}}
+    </button>
+    } @else if (user.staff_role === 'user') {
+    <button mat-stroked-button type="button" class="pill-btn"
+      [disabled]="!canModerate || !!user.ban || !user.account_exists"
+      [matTooltip]="user.ban ? translator.t('unbanBeforePromoting') : ''" (click)="setRole('moderator')">
+      <mat-icon class="material-symbols-rounded">add_moderator</mat-icon>
+      {{translator.t('makeModerator')}}
+    </button>
+    }
+    <button mat-flat-button type="button" class="pill-btn is-danger" [disabled]="!canModerate" (click)="deleteAccount()">
+      <mat-icon class="material-symbols-rounded">person_remove</mat-icon>
+      {{translator.t('deleteAccount')}}
+    </button>
+    }
+  </footer>
+</section>
+
+<!-- Note -->
+<section class="admin-section">
+  <h3 class="admin-section-title">{{translator.t('notesColumn')}} <span class="muted">({{detail.notes.length}})</span></h3>
+  @if (detail.notes.length === 0) {
+  <p class="muted small">{{translator.t('noNotesYet')}}</p>
+  } @else {
+  <ul class="admin-items">
+    @for (note of detail.notes; track note.id) {
+    <li class="admin-item">
+      <div class="admin-item-main">
+        <a class="author-link" [routerLink]="['/note', note.id]">{{note.title || translator.t('untitled')}}</a>
+        <span class="muted small">
+          {{note.data_last_modified | date:'dd/MM/yyyy'}}
+          @if (note.no_of_ratings) {
+          · ★ {{note.avg_rating | number:'1.1-1'}} ({{note.no_of_ratings}})
+          }
+        </span>
+      </div>
+      <button mat-stroked-button type="button" class="pill-btn small is-danger-text" [disabled]="!canModerate"
+        (click)="deleteNote(note)">
+        <mat-icon class="material-symbols-rounded">delete</mat-icon>
+        {{translator.t('delete')}}
+      </button>
+    </li>
+    }
+  </ul>
+  }
+</section>
+
+<!-- Commenti -->
+<section class="admin-section">
+  <h3 class="admin-section-title">{{translator.t('commentsColumn')}} <span class="muted">({{detail.comments.length}})</span></h3>
+  @if (detail.comments.length === 0) {
+  <p class="muted small">{{translator.t('noCommentsYet')}}</p>
+  } @else {
+  <ul class="admin-items">
+    @for (comment of detail.comments; track comment.id) {
+    <li class="admin-item">
+      <div class="admin-item-main">
+        <p class="snapshot-comment">{{comment.text}}</p>
+        <span class="muted small">
+          @if (comment.parent_id) {
+          <span class="meta-chip">{{translator.t('replyLabel')}}</span>
+          }
+          {{comment.date | date:'dd/MM/yyyy HH:mm'}} ·
+          <mat-icon class="material-symbols-rounded inline-icon">thumb_up</mat-icon> {{comment.likes}}
+          @if (comment.note_id) {
+          · <a class="snapshot-link" [routerLink]="['/note', comment.note_id]">{{translator.t('openNote')}}</a>
+          }
+        </span>
+      </div>
+      <button mat-stroked-button type="button" class="pill-btn small is-danger-text" [disabled]="!canModerate"
+        (click)="deleteComment(comment)">
+        <mat-icon class="material-symbols-rounded">delete</mat-icon>
+        {{translator.t('delete')}}
+      </button>
+    </li>
+    }
+  </ul>
+  }
+</section>
+
+<!-- Storico della moderazione -->
+<section class="admin-section">
+  <h3 class="admin-section-title">
+    {{translator.t('moderationHistory')}}
+    @if (panel.isAdmin) {
+    <a class="snapshot-link" routerLink="/admin/log" [queryParams]="{ target_id: user.id }">{{translator.t('openInLog')}}</a>
+    }
+  </h3>
+  @if (detail.history.length === 0) {
+  <p class="muted small">{{translator.t('noHistory')}}</p>
+  } @else {
+  <ul class="admin-items">
+    @for (entry of detail.history; track entry._id) {
+    <li class="admin-item history-item">
+      <div class="admin-item-main">
+        <span>
+          <span class="action-chip action-{{entry.action}}">{{actionLabel(entry.action)}}</span>
+          <span class="muted small">{{translator.t('byStaff')}}</span>
+          <a class="author-link small" [routerLink]="['/admin/users', entry.actor_id]">{{entry.actor_username ?? translator.t('deletedUser')}}</a>
+          <span class="muted small">· {{entry.created_at | date:'dd/MM/yyyy HH:mm'}}</span>
+        </span>
+        @if (entry.target_type !== 'user' && entry.snapshot) {
+        <app-snapshot [type]="entry.target_type" [snapshot]="entry.snapshot" [compact]="true"></app-snapshot>
+        }
+        @if (entry.reason) {
+        <span class="small">{{translator.t('moderationReason')}}: {{entry.reason}}</span>
+        }
+      </div>
+    </li>
+    }
+  </ul>
+  }
+</section>
+}

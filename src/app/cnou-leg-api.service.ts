@@ -122,6 +122,91 @@ export interface geminiResponse {
 
 type RefersTo = 'note' | 'comment';
 
+// -----------------------------------------------------------------------------
+// Segnalazioni e moderazione
+// -----------------------------------------------------------------------------
+
+/** Ruolo nello staff (il ruolo "scolastico" dell'utente è User.role) */
+export type StaffRole = 'user' | 'moderator' | 'admin';
+export type ReportTarget = 'note' | 'comment' | 'user';
+export type ReportReason = 'spam' | 'offensive' | 'inappropriate' | 'copyright' | 'misinformation' | 'other';
+export const REPORT_REASONS: ReportReason[] = ['spam', 'offensive', 'inappropriate', 'copyright', 'misinformation', 'other'];
+
+/** Blocco in corso: until è null se il blocco è definitivo */
+export interface Ban { until: string | null; permanent: boolean; reason: string; }
+
+/** Pagina di una lista del pannello: 20 elementi, page parte da 1 */
+export interface Page<T> { status: number; items: T[]; total: number; page: number; page_size: number; }
+
+/** Sessione: id dell'utente e ruolo nello staff */
+export interface Session { id: string; role: StaffRole; }
+
+/** Segnalazioni aperte su uno stesso contenuto */
+export interface ReportGroup {
+  target_type: ReportTarget; target_id: string;
+  target_author_id: string; target_author_username: string | null;
+  target_author_role: StaffRole; target_author_ban: Ban | null;
+  /** Attiva "Ignora": l'amministratore può ignorare qualsiasi segnalazione */
+  can_dismiss: boolean;
+  /** Attiva "Elimina": gerarchia e, per un account, ruolo di amministratore */
+  can_delete: boolean;
+  /** Copia del contenuto al momento della segnalazione */
+  snapshot: Record<string, any>;
+  count: number; reasons: Record<ReportReason, number>;
+  first_reported_at: string; last_reported_at: string;
+  reports: { reason: ReportReason; details: string; created_at: string }[];
+}
+
+export interface AdminUser {
+  id: string; username: string; profile_pic_url: string; school: string; subject: string;
+  staff_role: StaffRole; ban: Ban | null; notes: number; comments: number;
+  open_reports: number; can_moderate: boolean;
+}
+
+export interface AdminStats {
+  users: number; notes: number; comments: number;
+  open_reports: number; reported_contents: number;
+  moderators: number; admins: number; banned: number;
+}
+
+export type ModerationAction =
+  | 'note_deleted' | 'comment_deleted' | 'user_deleted'
+  | 'reports_dismissed' | 'user_banned' | 'user_unbanned' | 'role_changed';
+
+/** Azione del registro della moderazione */
+export interface ModerationLogEntry {
+  _id: string;
+  actor_id: string; actor_role: StaffRole; actor_username: string | null;
+  action: ModerationAction;
+  target_type: ReportTarget; target_id: string;
+  target_author_id: string; target_author_username?: string | null;
+  reason: string;
+  details: Record<string, any> | null;
+  snapshot: Record<string, any> | null;
+  created_at: string;
+}
+
+/** Scheda di un utente nel pannello */
+export interface AdminUserDetail {
+  user: {
+    id: string; username: string; bio: string; school: string; subject: string; profile_pic_url: string;
+    role: string; staff_role: StaffRole; ban: Ban | null; account_exists: boolean; can_moderate: boolean;
+  };
+  notes: { id: string; title: string; data_upload: string; data_last_modified: string; avg_rating: number; no_of_ratings: number }[];
+  comments: { id: string; text: string; date: string; likes: number; parent_id: string | null; note_id: string | null }[];
+  open_reports: Partial<Record<ReportTarget, number>>;
+  history: ModerationLogEntry[];
+}
+
+/** Massimo di giorni di un blocco temporaneo, come sul server */
+export const MAX_BAN_DAYS = 3650;
+
+/**
+ * Errori che il pannello e il dialog di segnalazione gestiscono da sé, mostrando
+ * il messaggio del server (tradotto se noto) nel dialog o in uno snackbar
+ */
+const PANEL_ERRORS = [400, 403, 404, 409, 429];
+
 @Injectable({
   providedIn: 'root'
 })
@@ -209,10 +294,13 @@ export class CnouLegAPIService {
     return this.http.get<{ exists: boolean }>(url, { context: errorContext([400]) });
   }
 
-  /** Login: 401 (password errata) e 404 (email non registrata) li gestisce il form */
+  /**
+   * Login: 401 (password errata), 403 (account bloccato, con until, permanent e
+   * reason nel corpo) e 404 (email non registrata) li gestisce il form
+   */
   public getJWT(email: string, password: string) {
     const url = this.apiUrl + "/api/login";
-    return this.http.post<JWT>(url, {email, password}, { context: errorContext([401, 404]) });
+    return this.http.post<JWT>(url, {email, password}, { context: errorContext([401, 403, 404]) });
   }
 
   public getUserByJwt() {
@@ -220,9 +308,10 @@ export class CnouLegAPIService {
     return this.getUsersById([JSON.parse(claims).id]);
   }
 
-  public auth() {
+  /** Sessione valida: id e ruolo nello staff, letto ogni volta dal server */
+  public auth(): Observable<Session> {
     const url = this.apiUrl + "/api/auth";
-    return this.http.get<any>(url);
+    return this.http.get<Session>(url);
   }
 
   public logout(router: Router) {
@@ -359,6 +448,113 @@ export class CnouLegAPIService {
     const formData = new FormData();
     formData.append('document', document, document.name);
     return this.http.post<ConvertResponse>(url, formData, { context: errorContext(true, AI_TIMEOUT_MS) });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Segnalazioni
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Segnala una nota, un commento o un utente. Ripetere una segnalazione ancora
+   * aperta risponde come la prima. 400 (dati non validi, contenuto proprio), 404
+   * (contenuto eliminato) e 429 (troppe segnalazioni in 24 ore) li gestisce il dialog
+   */
+  report(target_type: ReportTarget, target_id: string, reason: ReportReason, details: string): Observable<{ status: number }> {
+    return this.http.post<{ status: number }>(this.apiUrl + "/api/reports",
+      { target_type, target_id, reason, details }, { context: errorContext(PANEL_ERRORS) });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pannello di moderazione (moderatori e amministratore). Il server controlla
+  // ruolo e gerarchia a ogni richiesta: il client nasconde solo ciò che non serve.
+  // 400, 403, 404, 409 e 429 li gestisce il pannello (AdminPanelService)
+  // ---------------------------------------------------------------------------
+
+  getAdminStats(): Observable<AdminStats> {
+    return this.http.get<AdminStats>(this.apiUrl + "/api/admin/stats", { context: errorContext(PANEL_ERRORS) });
+  }
+
+  /** Segnalazioni aperte raggruppate per contenuto, quelle con più segnalazioni prima */
+  getReportQueue(page: number, type?: ReportTarget): Observable<Page<ReportGroup>> {
+    let url = this.apiUrl + "/api/admin/reports?page=" + page;
+    if (type) url += "&target_type=" + type;
+    return this.http.get<Page<ReportGroup>>(url, { context: errorContext(PANEL_ERRORS) });
+  }
+
+  /**
+   * Chiude le segnalazioni aperte su un contenuto: "dismiss" le ignora (motivo
+   * facoltativo), "delete" elimina il contenuto (motivo obbligatorio; per un
+   * account servono il ruolo di amministratore e la password)
+   */
+  closeReports(target_type: ReportTarget, target_id: string, action: 'dismiss' | 'delete', reason: string, password?: string): Observable<{ status: number; reports_closed: number }> {
+    return this.http.put<{ status: number; reports_closed: number }>(this.apiUrl + "/api/admin/reports",
+      { target_type, target_id, action, reason, password }, { context: errorContext(PANEL_ERRORS) });
+  }
+
+  adminDeleteNote(note_id: string, reason: string): Observable<{ status: number; reports_closed: number }> {
+    return this.http.delete<{ status: number; reports_closed: number }>(this.apiUrl + "/api/admin/notes", {
+      body: { note_id, reason }, context: errorContext(PANEL_ERRORS),
+    });
+  }
+
+  /** Un commento principale viene eliminato con le sue risposte */
+  adminDeleteComment(comment_id: string, reason: string): Observable<{ status: number; reports_closed: number }> {
+    return this.http.delete<{ status: number; reports_closed: number }>(this.apiUrl + "/api/admin/comments", {
+      body: { comment_id, reason }, context: errorContext(PANEL_ERRORS),
+    });
+  }
+
+  /** Solo amministratore: l'account con tutti i suoi dati. Timeout lungo, come per l'eliminazione del proprio */
+  adminDeleteUser(user_id: string, reason: string, password: string): Observable<{ status: number; reports_closed: number }> {
+    return this.http.delete<{ status: number; reports_closed: number }>(this.apiUrl + "/api/admin/users", {
+      body: { user_id, reason, password }, context: errorContext(PANEL_ERRORS, UPLOAD_TIMEOUT_MS),
+    });
+  }
+
+  /** Utenti per parte dello username (o id), eventualmente solo staff o bloccati */
+  searchUsers(q: string, filter: 'all' | 'staff' | 'banned', page: number): Observable<Page<AdminUser>> {
+    let url = this.apiUrl + "/api/admin/users?page=" + page + "&q=" + encodeURIComponent(q);
+    if (filter !== 'all') url += "&filter=" + filter;
+    return this.http.get<Page<AdminUser>>(url, { context: errorContext(PANEL_ERRORS) });
+  }
+
+  /** Scheda di un utente; 400 (id non valido) e 404 li gestisce la pagina */
+  getAdminUser(id: string): Observable<AdminUserDetail> {
+    return this.http.get<AdminUserDetail>(this.apiUrl + "/api/admin/user?id=" + encodeURIComponent(id), {
+      context: errorContext(PANEL_ERRORS),
+    });
+  }
+
+  /** Blocca per un numero di giorni (1-3650): chiude le sue sessioni e, se era moderatore, gli toglie il ruolo */
+  banUser(user_id: string, reason: string, days: number): Observable<{ status: number; ban: Ban }> {
+    return this.http.put<{ status: number; ban: Ban }>(this.apiUrl + "/api/admin/users/ban",
+      { user_id, reason, days }, { context: errorContext(PANEL_ERRORS) });
+  }
+
+  /** Blocco definitivo, confermato con la password di chi lo dà */
+  banUserPermanently(user_id: string, reason: string, password: string): Observable<{ status: number; ban: Ban }> {
+    return this.http.put<{ status: number; ban: Ban }>(this.apiUrl + "/api/admin/users/ban",
+      { user_id, reason, permanent: true, password }, { context: errorContext(PANEL_ERRORS) });
+  }
+
+  /** 409 se l'utente non è bloccato */
+  unbanUser(user_id: string, reason = ''): Observable<{ status: number }> {
+    return this.http.put<{ status: number }>(this.apiUrl + "/api/admin/users/unban",
+      { user_id, reason }, { context: errorContext(PANEL_ERRORS) });
+  }
+
+  /** Solo amministratore: nomina o revoca un moderatore. 409 se l'utente è bloccato */
+  setStaffRole(user_id: string, role: 'user' | 'moderator', password: string, reason = ''): Observable<{ status: number; staff_role: StaffRole }> {
+    return this.http.put<{ status: number; staff_role: StaffRole }>(this.apiUrl + "/api/admin/users/role",
+      { user_id, role, password, reason }, { context: errorContext(PANEL_ERRORS) });
+  }
+
+  /** Solo amministratore: azioni di moderazione dalla più recente, filtrabili per contenuto/utente o per chi le ha fatte */
+  getModerationLog(page: number, target_id?: string, actor_id?: string): Observable<Page<ModerationLogEntry>> {
+    let url = this.apiUrl + "/api/admin/log?page=" + page;
+    if (target_id) url += "&target_id=" + encodeURIComponent(target_id);
+    if (actor_id) url += "&actor_id=" + encodeURIComponent(actor_id);
+    return this.http.get<Page<ModerationLogEntry>>(url, { context: errorContext(PANEL_ERRORS) });
   }
 }
 

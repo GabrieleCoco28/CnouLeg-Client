@@ -1,0 +1,39 @@
+<div class="admin-panel">
+  <mat-toolbar class="admin-toolbar">
+    <button mat-icon-button (click)="back()" [attr.aria-label]="translator.t('back')">
+      <mat-icon class="material-symbols-rounded">arrow_back</mat-icon>
+    </button>
+    <span class="admin-toolbar-title">
+      <mat-icon class="material-symbols-rounded">shield_person</mat-icon>
+      {{translator.t('adminPanel')}}
+      @if (session.role$ | async; as role) {
+      <span class="role-chip role-{{role}}">{{translator.t('staffRole_' + role)}}</span>
+      }
+    </span>
+    <span class="spacer"></span>
+    <button mat-icon-button (click)="toggleTheme()">
+      <mat-icon class="material-symbols-rounded">{{getTheme()}}</mat-icon>
+    </button>
+  </mat-toolbar>
+
+  <div class="admin-container">
+    <nav class="admin-tabs">
+      <a class="admin-tab" routerLink="reports" routerLinkActive="is-active">
+        <mat-icon class="material-symbols-rounded">flag</mat-icon>
+        <span>{{translator.t('adminReports')}}</span>
+      </a>
+      <a class="admin-tab" routerLink="users" routerLinkActive="is-active">
+        <mat-icon class="material-symbols-rounded">group</mat-icon>
+        <span>{{translator.t('adminUsers')}}</span>
+      </a>
+      @if ((session.role$ | async) === 'admin') {
+      <a class="admin-tab" routerLink="log" routerLinkActive="is-active">
+        <mat-icon class="material-symbols-rounded">history</mat-icon>
+        <span>{{translator.t('adminLog')}}</span>
+      </a>
+      }
+    </nav>
+
+    <router-outlet></router-outlet>
+  </div>
+</div>

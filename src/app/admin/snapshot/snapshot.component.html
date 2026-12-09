@@ -1,0 +1,75 @@
+@switch (type) {
+@case ('note') {
+<div class="snapshot" [class.is-compact]="compact">
+  <div class="snapshot-title-row">
+    @if (targetId) {
+    <a class="snapshot-title" [routerLink]="['/note', targetId]">{{text('title') || translator.t('untitled')}}</a>
+    } @else {
+    <span class="snapshot-title">{{text('title') || translator.t('untitled')}}</span>
+    }
+    @if (!compact && text('subject')) {
+    <span class="meta-chip">{{subjectLabel(text('subject'))}}</span>
+    }
+    @if (!compact && text('class')) {
+    <span class="meta-chip">{{schoolLabel(text('class'))}}</span>
+    }
+  </div>
+  @if (!compact) {
+  @if (text('description')) {
+  <p class="snapshot-description">{{text('description')}}</p>
+  }
+  @if (tags.length) {
+  <div class="snapshot-tags">
+    @for (tag of tags; track $index) {
+    <span class="tag-chip">#{{tag}}</span>
+    }
+  </div>
+  }
+  @if (text('excerpt')) {
+  <pre class="snapshot-excerpt">{{text('excerpt')}}</pre>
+  }
+  }
+</div>
+}
+@case ('comment') {
+<div class="snapshot" [class.is-compact]="compact">
+  <p class="snapshot-comment">{{text('text')}}</p>
+  @if (!compact) {
+  <div class="snapshot-meta">
+    @if (snapshot?.['parent_id']) {
+    <span class="meta-chip">{{translator.t('replyLabel')}}</span>
+    }
+    @if (text('date')) {
+    <span class="muted small">{{text('date') | date:'dd/MM/yyyy HH:mm'}}</span>
+    }
+    @if (noteId) {
+    <a class="snapshot-link" [routerLink]="['/note', noteId]">
+      <mat-icon class="material-symbols-rounded">open_in_new</mat-icon>
+      {{translator.t('openNote')}}
+    </a>
+    }
+  </div>
+  }
+</div>
+}
+@case ('user') {
+<div class="snapshot" [class.is-compact]="compact">
+  <div class="snapshot-title-row">
+    @if (targetId) {
+    <a class="snapshot-title" [routerLink]="['/user', targetId]">{{text('username') || translator.t('deletedUser')}}</a>
+    } @else {
+    <span class="snapshot-title">{{text('username')}}</span>
+    }
+    @if (!compact && text('school')) {
+    <span class="meta-chip">{{text('school')}}</span>
+    }
+    @if (!compact && text('subject')) {
+    <span class="meta-chip">{{text('subject')}}</span>
+    }
+  </div>
+  @if (!compact && text('bio')) {
+  <p class="snapshot-description">{{text('bio')}}</p>
+  }
+</div>
+}
+}
