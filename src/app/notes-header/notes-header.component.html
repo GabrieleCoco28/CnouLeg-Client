@@ -39,6 +39,7 @@
     </button>
   </mat-menu>
   }
+  <app-language-menu></app-language-menu>
   <button mat-icon-button class="theme-button" (click)="toggleTheme()">
     <mat-icon class="material-symbols-rounded" #themeIcon>{{getTheme()}}</mat-icon>
   </button>
@@ -60,7 +61,7 @@
     </button>
   </mat-menu>
   <div style="margin: 8px;" #buttons>
-    <button mat-flat-button color="primary" style="margin-right: 8px;"
+    <button mat-flat-button color="primary" class="register-btn" style="margin-right: 8px;"
       routerLink="/register">{{translator.t('register')}}</button>
     <button mat-stroked-button color="primary"
       routerLink="/login">{{translator.t('login')}}</button>

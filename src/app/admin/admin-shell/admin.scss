@@ -67,6 +67,25 @@
         }
     }
 
+    /* Avatar con il menu profilo/esci, come nelle barre dell'app */
+    .admin-avatar {
+        flex-shrink: 0;
+        width: 36px;
+        height: 36px;
+        margin-left: 8px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: center / cover no-repeat;
+        background-color: color-mix(in srgb, currentColor 10%, transparent);
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid var(--mat-sys-primary, #6750a4);
+            outline-offset: 2px;
+        }
+    }
+
     .admin-toolbar-title {
         display: inline-flex;
         align-items: center;
@@ -937,6 +956,25 @@
         .admin-toolbar {
             padding: 0 8px !important;
         }
+
+        /* Con ricerca, lingua, tema e avatar la scritta non ci sta: restano scudo e ruolo */
+        .admin-toolbar-title {
+            gap: 0.35rem;
+            margin-left: 0;
+        }
+    }
+}
+
+@media (max-width: 480px) {
+    .admin-panel {
+        .admin-toolbar-label {
+            display: none;
+        }
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-panel {
 
         .admin-container {
             padding: 0.25rem 0.6rem 2.5rem;

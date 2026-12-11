@@ -7,6 +7,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatRadioModule } from '@angular/material/radio';
@@ -22,6 +23,7 @@ import { adminGuard } from './staff.guard';
 import { UserPageComponent } from './user-page/user-page.component';
 import { UsersPageComponent } from './users-page/users-page.component';
 import { TranslatorService } from '../translator.service';
+import { LanguageMenuComponent } from '../language-menu/language-menu.component';
 
 /** Etichette della paginazione nella lingua del sito */
 function paginatorIntl(translator: TranslatorService): MatPaginatorIntl {
@@ -77,11 +79,13 @@ const routes: Routes = [
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatPaginatorModule,
     MatProgressSpinnerModule,
     MatRadioModule,
     MatToolbarModule,
     MatTooltipModule,
+    LanguageMenuComponent,
   ],
   providers: [{ provide: MatPaginatorIntl, useFactory: paginatorIntl, deps: [TranslatorService] }],
 })
