@@ -260,6 +260,14 @@
 /* Toggle "X risposte" compatto */
 .replies-panel {
     margin-top: 0.15rem;
+    /* Il pannello taglia ciò che esce dai suoi bordi: il ⋮ delle risposte sporge a destra
+       (margine negativo, allineato a quello del commento) e il suo cerchio verrebbe tagliato.
+       Il pannello si allarga dello stesso spazio, la lista resta dov'era */
+    margin-right: -0.4rem;
+
+    .subcomments-list {
+        padding-right: 0.4rem;
+    }
 }
 
 :host ::ng-deep .replies-panel .mat-expansion-panel-header {

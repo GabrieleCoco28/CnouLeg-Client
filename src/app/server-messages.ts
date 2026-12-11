@@ -7,8 +7,8 @@ export const NO_PERMISSION_MESSAGE = 'You do not have permission to do this.';
 export const WRONG_PASSWORD_MESSAGE = 'Wrong password.';
 
 /**
- * Messaggi del server (in inglese) su segnalazioni e moderazione, con la chiave
- * della traduzione. Quelli non elencati si mostrano come arrivano.
+ * Messaggi del server (in inglese) con la chiave della traduzione: segnalazioni,
+ * moderazione e dati del profilo. Quelli non elencati si mostrano come arrivano.
  */
 const SERVER_MESSAGES: Record<string, string> = {
   'A reason is required for this action.': 'srvReasonRequired',
@@ -28,7 +28,19 @@ const SERVER_MESSAGES: Record<string, string> = {
   'This user is not suspended.': 'srvNotSuspended',
   'Lift the ban before making this user a moderator.': 'unbanBeforePromoting',
   'Too many reports in the last 24 hours: try again later.': 'reportTooMany',
+  // Data di nascita (registrazione e modifica del profilo, src/utils/birthdate.js del server)
+  'Invalid birthdate: use the YYYY-MM-DD format.': 'srvBirthFormat',
+  'Invalid birthdate: this date does not exist.': 'srvBirthNotExist',
+  'Invalid birthdate: it cannot be in the future.': 'birthInFuture',
+  'Invalid birthdate: it cannot be before 1900-01-01.': 'srvBirthTooOld',
+  'username and birthdate are required.': 'srvUsernameBirthRequired',
 };
+
+/** Chiave della traduzione di un messaggio del server, se è tra quelli conosciuti */
+export function serverMessageKey(err: unknown): string | null {
+  const message = serverError(err);
+  return (message && SERVER_MESSAGES[message]) || null;
+}
 
 /** Testo { error } della risposta, se c'è */
 export function serverError(err: unknown): string | null {

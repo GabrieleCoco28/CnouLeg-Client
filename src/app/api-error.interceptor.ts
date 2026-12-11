@@ -12,6 +12,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, TimeoutError, throwError } from 'rxjs';
 import { catchError, map, timeout } from 'rxjs/operators';
 import { TranslatorService } from './translator.service';
+import { serverMessageKey } from './server-messages';
 
 /** Timeout di default: il server a volte non risponde affatto (vedi errori-api.md, casi ⚠️) */
 export const DEFAULT_TIMEOUT_MS = 30_000;
@@ -87,7 +88,10 @@ export class ApiErrorInterceptor implements HttpInterceptor {
     const handled = request.context.get(HANDLED_ERRORS);
     if (handled === true || handled.includes(error.status)) return;
 
-    const key = sessionExpired ? 'errorSessionExpired' : errorMessageKey(error);
+    // Un messaggio del server tradotto (es. data di nascita nel futuro) dice più di quello generico dello status
+    const key = sessionExpired
+      ? 'errorSessionExpired'
+      : serverMessageKey(error) ?? errorMessageKey(error);
     this.snackBar.open(this.translator.t(key), undefined, { duration: 5000 });
   }
 }
