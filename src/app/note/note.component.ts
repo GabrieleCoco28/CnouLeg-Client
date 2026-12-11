@@ -134,6 +134,7 @@ export class NoteComponent implements OnInit, OnDestroy {
                 const author = response.users?.[0];
                 if (!author) return;
                 this.noteInfo.author_name = author.username;
+                this.noteInfo.author_staff_role = author.staff_role;
                 if (author.profile_pic_url?.trim().length > 0) {
                   (<HTMLElement>el.nativeElement)
                     .querySelector('.user-subtitle-avatar')

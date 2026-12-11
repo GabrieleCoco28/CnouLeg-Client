@@ -13,6 +13,7 @@
         <div mat-card-avatar class="user-subtitle-avatar" [routerLink]="'/user/' + noteInfo.author_id"></div>
         <div class="author-meta" [routerLink]="'/user/' + noteInfo.author_id">
           <span class="author-name">{{translator.t('by')}} {{noteInfo.author_name}}</span>
+          <app-staff-badge [role]="noteInfo.author_staff_role"></app-staff-badge>
           <span class="note-date">{{noteInfo.data_last_modified | date:"dd/MM/yyyy"}}</span>
         </div>
       </div>

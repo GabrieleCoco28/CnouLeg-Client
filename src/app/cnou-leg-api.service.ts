@@ -18,7 +18,9 @@ export interface Note {
   no_of_ratings: number,
   markdown: string,
   contents: Array<Content>,
-  author_name?: string
+  author_name?: string,
+  /** Ruolo da staff dell'autore, preso dal suo profilo (vedi User.staff_role) */
+  author_staff_role?: StaffRole
 }
 
 export interface Notes {
@@ -73,7 +75,9 @@ export interface User {
   school: string,
   bio: string,
   subject: string,
-  profile_pic_url: string
+  profile_pic_url: string,
+  /** Ruolo da staff, per l'etichetta accanto al nome (assente se il server non lo indica) */
+  staff_role?: StaffRole
 }
 
 export interface Users {

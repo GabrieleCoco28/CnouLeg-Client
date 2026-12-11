@@ -209,6 +209,10 @@ export class TranslatorService {
       it: 'Inserisci la tua data di nascita',
       en: 'Enter your date of birth',
     },
+    birthInFuture: {
+      it: 'La data di nascita non può essere nel futuro',
+      en: 'The date of birth cannot be in the future',
+    },
     genderRequired: {
       it: 'Inserisci il tuo genere',
       en: 'Enter your gender',
@@ -254,16 +258,31 @@ export class TranslatorService {
       en: 'Email already exists'
     },
     roleSchoolSubjectBio: {
-      it: 'Ruolo, scuola, materia e bio',
-      en: 'Role, school, subject and bio'
+      it: 'Ruolo, istituto, studi e bio',
+      en: 'Role, institution, studies and bio'
     },
     role: {
       it: 'Ruolo',
       en: 'Role'
     },
-    school: {
-      it: 'Scuola',
-      en: 'School'
+    // Grado della nota (elementari ... università): editor e filtri della ricerca
+    noteLevel: {
+      it: 'Livello',
+      en: 'Level'
+    },
+    // Profilo (registrazione e modifica): dove si studia o si insegna
+    profileInstitute: {
+      it: 'Istituto',
+      en: 'Institution'
+    },
+    // Profilo: il campo "subject" cambia nome con il ruolo
+    profileStudyPath: {
+      it: 'Percorso di studi',
+      en: 'Field of study'
+    },
+    profileTaughtSubject: {
+      it: 'Materia insegnata',
+      en: 'Subject taught'
     },
     description: {
       it: 'Descrizione',

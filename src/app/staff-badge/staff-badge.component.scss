@@ -1,0 +1,69 @@
+:host {
+    display: inline-flex;
+    flex: none;
+    vertical-align: middle;
+
+    /* Senza ruolo da mostrare non occupa spazio (né lo spazio tra gli elementi) */
+    &:not(:has(.staff-badge)) {
+        display: none;
+    }
+}
+
+/* Stessi colori delle etichette dei ruoli nel pannello di moderazione */
+.staff-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.1rem 0.55rem 0.1rem 0.45rem;
+    border-radius: 9999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: normal;
+    white-space: nowrap;
+
+    mat-icon {
+        font-size: 15px;
+        width: 15px;
+        height: 15px;
+    }
+
+    &.is-moderator {
+        color: #1a73e8;
+        background-color: color-mix(in srgb, #1a73e8 14%, transparent);
+    }
+
+    &.is-admin {
+        color: #a142f4;
+        background-color: color-mix(in srgb, #a142f4 15%, transparent);
+    }
+}
+
+/* Solo l'icona sugli schermi stretti: il nome dell'utente ha più spazio */
+@media (max-width: 520px) {
+    :host(.compact-on-mobile) {
+        .staff-badge {
+            padding: 0.2rem;
+        }
+
+        .staff-badge-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+}
+
+/* Sul tema scuro gli stessi colori, più chiari per restare leggibili */
+:host-context(.dark-theme) {
+    .staff-badge.is-moderator {
+        color: #8ab4f8;
+    }
+
+    .staff-badge.is-admin {
+        color: #d7aefb;
+    }
+}

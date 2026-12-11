@@ -47,6 +47,8 @@ export class RegisterComponent implements OnDestroy {
   emailErrorMessage = '';
 
   birth = new FormControl('', [Validators.required]);
+  /** Data di nascita al massimo oggi: il calendario non permette date future */
+  readonly today = new Date();
   birthErrorMessage = '';
 
   gender = new FormControl('', [Validators.required]);
@@ -129,6 +131,8 @@ export class RegisterComponent implements OnDestroy {
     if (this.birth.hasError('required')) {
       this.birthErrorMessage =
         this.translator.t('birthRequired');
+    } else if (this.birth.hasError('matDatepickerMax')) {
+      this.birthErrorMessage = this.translator.t('birthInFuture');
     } else {
       this.birthErrorMessage = '';
     }
@@ -254,6 +258,11 @@ export class RegisterComponent implements OnDestroy {
 
   setGender(gender: string) {
     this.genderValue = gender;
+  }
+
+  /** Il campo "subject" del profilo: materia insegnata per i docenti, percorso di studi per gli altri */
+  get subjectLabelKey(): string {
+    return this.roleValue === 'teacher' ? 'profileTaughtSubject' : 'profileStudyPath';
   }
 
   setRole(role: string) {

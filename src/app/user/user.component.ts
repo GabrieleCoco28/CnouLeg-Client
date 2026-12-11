@@ -44,6 +44,8 @@ export class UserComponent {
   // Contatori caratteri del form di modifica: letti dal template, aggiornati su (input)
   public charCounts = { username: 0, bio: 0, subject: 0, school: 0 };
   public readonly defaultAvatarUrl = DEFAULT_AVATAR_URL;
+  /** Data di nascita al massimo oggi: il calendario non permette date future */
+  readonly today = new Date();
   public currentAvatarUrl = DEFAULT_AVATAR_URL;
   public lastSavedAvatarUrl = DEFAULT_AVATAR_URL;
   /** Immagine ritagliata non ancora salvata (si invia con "Salva") */
@@ -116,6 +118,11 @@ export class UserComponent {
     return document.body.className.includes('dark-theme')
       ? 'dark_mode'
       : 'light_mode';
+  }
+
+  /** Il campo "subject" del profilo: materia insegnata per i docenti, percorso di studi per gli altri */
+  get subjectLabelKey(): string {
+    return this.roleValue === 'teacher' ? 'profileTaughtSubject' : 'profileStudyPath';
   }
 
   toggleEdit() {

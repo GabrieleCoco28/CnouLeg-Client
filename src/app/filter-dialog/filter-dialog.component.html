@@ -14,7 +14,7 @@
       </div>
     </div>
 
-    <!-- Materia e Scuola/Classe -->
+    <!-- Materia e livello -->
     <div class="selects-grid">
       <div class="field-group">
         <span class="field-label">{{this.translator.t('subject')}}</span>
@@ -48,7 +48,7 @@
       </div>
 
       <div class="field-group">
-        <span class="field-label">{{this.translator.t('school')}}</span>
+        <span class="field-label">{{this.translator.t('noteLevel')}}</span>
 
         <mat-form-field appearance="fill" class="modern-field">
           <mat-select #schooltRef [value]="schoolValue" (valueChange)="setSchool($event)">
