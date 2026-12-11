@@ -127,7 +127,13 @@ paths:
                     maxLength: 30,
                     description: Troncato a 30 caratteri.,
                   }
-                birthdate: { type: string, example: "2000-01-31" }
+                birthdate:
+                  type: string
+                  format: date
+                  example: "2000-01-31"
+                  description: |
+                    `YYYY-MM-DD`, una data che esiste, dal 1900-01-01 a oggi. "Oggi" è il giorno
+                    nel fuso più avanti (UTC+14), così la data odierna vale in ogni fuso orario.
                 gender: { type: string, enum: [male, female, other] }
                 role: { type: string, default: other }
                 school: { type: string, maxLength: 40 }
@@ -147,7 +153,27 @@ paths:
                       description: "Dati interni di MSSQL, senza valore per il client.",
                     }
         "400":
-          $ref: "#/components/responses/SimpleError"
+          description: Email o password mancanti, data di nascita non valida
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SimpleError" }
+              examples:
+                credenziali:
+                  value: { error: Email and password are required. }
+                formato:
+                  value:
+                    { error: "Invalid birthdate: use the YYYY-MM-DD format." }
+                inesistente:
+                  value:
+                    { error: "Invalid birthdate: this date does not exist." }
+                futura:
+                  value:
+                    { error: "Invalid birthdate: it cannot be in the future." }
+                troppo_vecchia:
+                  value:
+                    {
+                      error: "Invalid birthdate: it cannot be before 1900-01-01.",
+                    }
         "409":
           description: Email già registrata
           content:
@@ -173,7 +199,13 @@ paths:
               required: [username, birthdate]
               properties:
                 username: { type: string, maxLength: 30 }
-                birthdate: { type: string }
+                birthdate:
+                  type: string
+                  format: date
+                  example: "2000-01-31"
+                  description: |
+                    `YYYY-MM-DD`, una data che esiste, dal 1900-01-01 a oggi. "Oggi" è il giorno
+                    nel fuso più avanti (UTC+14), così la data odierna vale in ogni fuso orario.
                 gender: { type: string, enum: [male, female, other] }
                 role: { type: string }
                 school: { type: string, maxLength: 40 }
@@ -190,7 +222,26 @@ paths:
         "200":
           $ref: "#/components/responses/StatusOk"
         "400":
-          $ref: "#/components/responses/Error"
+          description: Username o data di nascita mancanti o non validi, immagine non valida
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                campi:
+                  value:
+                    { status: 400, error: username and birthdate are required. }
+                futura:
+                  value:
+                    {
+                      status: 400,
+                      error: "Invalid birthdate: it cannot be in the future.",
+                    }
+                formato:
+                  value:
+                    {
+                      status: 400,
+                      error: "Invalid birthdate: use the YYYY-MM-DD format.",
+                    }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/InvalidToken" }
         "500":
@@ -408,6 +459,7 @@ paths:
       description: |
         Senza parametri restituisce tutti i profili; con `include_id` solo quelli indicati
         (gli id non validi vengono ignorati).
+        Ogni profilo indica anche il ruolo nello staff (`staff_role`), letto dagli account.
       parameters:
         - name: include_id[]
           in: query
@@ -720,10 +772,12 @@ paths:
       summary: Commenta una nota o risponde a un commento
       description: |
         Per un commento principale si invia `post_id`, per una risposta `parent_id` (con
-        `post_id` null): le risposte hanno un solo livello. Il testo viene troncato a 500
-        caratteri.
+        `post_id` null), mai entrambi. Le risposte hanno un solo livello: si risponde solo a
+        un commento principale. Il testo viene ripulito dagli spazi iniziali e finali e
+        troncato a 500 caratteri.
 
-        **Problema noto:** con un testo vuoto il server non risponde.
+        Il server salva solo i campi previsti: autore, data, like e `has_children` li
+        imposta lui, e qualsiasi altro campo del corpo viene ignorato.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -759,9 +813,47 @@ paths:
                 type: object
                 properties:
                   insertedId: { $ref: "#/components/schemas/ObjectId" }
-                  uploadDate: { type: string, example: "2026-12-08 10:15:00" }
+                  uploadDate:
+                    type: string
+                    example: "2026-12-08 10:15:00"
+                    description: Data del commento in UTC, senza indicazione del fuso.
+        "400":
+          description: Testo vuoto, id non validi, entrambi o nessuno tra `post_id` e `parent_id`, risposta a una risposta
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                testo:
+                  value: { status: 400, error: The comment text is required. }
+                destinazione:
+                  value:
+                    {
+                      status: 400,
+                      error: "Send either post_id (a comment on a note) or parent_id (a reply).",
+                    }
+                id_nota:
+                  value: { status: 400, error: Invalid note id. }
+                id_commento:
+                  value: { status: 400, error: Invalid comment id. }
+                livello:
+                  value:
+                    {
+                      status: 400,
+                      error: You can only reply to a top-level comment.,
+                    }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/InvalidToken" }
+        "404":
+          description: La nota o il commento a cui si risponde non esiste
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                nota:
+                  value: { status: 404, error: Note not found. }
+                commento:
+                  value: { status: 404, error: Comment not found. }
+        "500": { $ref: "#/components/responses/Error" }
     delete:
       tags: [Commenti]
       summary: Elimina un commento
@@ -1736,7 +1828,7 @@ components:
       properties:
         _id: { $ref: "#/components/schemas/ObjectId" }
         username: { type: string }
-        birthdate: { type: string }
+        birthdate: { type: string, format: date, description: "`YYYY-MM-DD`." }
         gender: { type: string, enum: [male, female, other] }
         role: { type: string }
         school: { type: string }
@@ -1745,6 +1837,9 @@ components:
         profile_pic_url:
           type: string
           description: Nome del file in `/profile_pics/`, vuoto se non c'è un'immagine.
+        staff_role:
+          allOf: [{ $ref: "#/components/schemas/StaffRole" }]
+          description: Ruolo nello staff, letto dall'account in MSSQL; `user` se resta solo il profilo.
 
     NoteContent:
       type: object
