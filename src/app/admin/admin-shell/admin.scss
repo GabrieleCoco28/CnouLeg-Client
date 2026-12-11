@@ -318,15 +318,19 @@
         border-top: 1px solid var(--admin-border);
     }
 
+    /* Avviso con il lucchetto: su più righe l'icona resta in alto, accanto alla prima */
     .cannot-moderate {
         display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
+        align-items: flex-start;
+        gap: 0.35rem;
+        line-height: 1.4;
 
         mat-icon {
+            flex-shrink: 0;
             font-size: 16px;
             width: 16px;
             height: 16px;
+            margin-top: 0.05rem;
         }
     }
 
@@ -364,11 +368,16 @@
         }
     }
 
+    /* Icona centrata nel cerchio anche quando il pulsante è un link (<a mat-icon-button>) */
     .small-icon-btn {
         --mat-icon-button-state-layer-size: 30px;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
         width: 30px !important;
         height: 30px !important;
-        padding: 5px !important;
+        padding: 0 !important;
 
         mat-icon {
             font-size: 18px;
@@ -641,6 +650,9 @@
     /* --- Tabelle -------------------------------------------------------------- */
 
     .admin-table-card {
+        /* Contenitore dei figli in position: absolute (es. .visually-hidden): senza,
+           restano fuori dallo scorrimento della card e allargano tutta la pagina */
+        position: relative;
         padding: 0;
         overflow-x: auto;
     }
@@ -720,6 +732,9 @@
         position: absolute;
         width: 1px;
         height: 1px;
+        margin: -1px;
+        padding: 0;
+        border: 0;
         overflow: hidden;
         clip: rect(0 0 0 0);
         white-space: nowrap;
@@ -916,7 +931,7 @@
     }
 }
 
-/* Schermi stretti: tabelle a schede, azioni a capo */
+/* Schermi stretti: margini ridotti, azioni a capo */
 @media (max-width: 640px) {
     .admin-panel {
         .admin-toolbar {
@@ -931,6 +946,56 @@
             padding: 0.85rem 0.9rem;
         }
 
+        .admin-item {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.5rem;
+
+            .pill-btn {
+                align-self: flex-end;
+            }
+        }
+
+        /* Azioni in due colonne uguali; l'avviso col lucchetto sopra, su tutta la riga.
+           Un pulsante che resterebbe da solo nell'ultima riga la occupa tutta */
+        .admin-card-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
+
+            .spacer {
+                display: none;
+            }
+
+            .cannot-moderate {
+                grid-column: 1 / -1;
+            }
+
+            .pill-btn {
+                width: 100%;
+                min-width: 0;
+                padding: 0 0.6rem;
+            }
+
+            button.pill-btn:last-of-type:nth-of-type(odd) {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .log-expanded-body {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}
+
+/* Fino ai tablet in verticale: tabelle di utenti e registro a schede, senza scorrere di lato */
+@media (max-width: 860px) {
+    .admin-panel {
+        /* Le righe delle tabelle hanno già il loro margine interno */
+        .admin-card.admin-table-card {
+            padding: 0;
+        }
+
         .users-table {
             thead {
                 display: none;
@@ -943,6 +1008,10 @@
                 gap: 0.35rem 0.9rem;
                 padding: 0.7rem 0.9rem;
                 border-bottom: 1px solid var(--admin-border);
+
+                &:last-child {
+                    border-bottom: none;
+                }
             }
 
             td {
@@ -965,21 +1034,106 @@
             }
         }
 
-        .admin-item {
-            flex-direction: column;
-            align-items: stretch;
+        /* Registro: una scheda per azione invece di sei colonne da scorrere.
+           In alto azione e pulsante dei dettagli, poi data, chi, su cosa e motivo */
+        .admin-table-card:has(.log-table) {
+            overflow-x: visible;
+        }
 
-            .pill-btn {
-                align-self: flex-end;
+        .log-table {
+            thead {
+                display: none;
             }
-        }
 
-        .admin-card-actions .pill-btn {
-            flex: 1 1 auto;
-        }
+            tbody {
+                display: block;
+            }
 
-        .log-expanded-body {
-            grid-template-columns: minmax(0, 1fr);
+            tr:not(.log-expanded) {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-areas:
+                    'action toggle'
+                    'date date'
+                    'actor actor'
+                    'target target'
+                    'reason reason';
+                gap: 0.55rem 0.5rem;
+                padding: 0.85rem 0.9rem;
+                border-bottom: 1px solid var(--admin-border);
+            }
+
+            tbody tr:last-child {
+                border-bottom: none;
+            }
+
+            td {
+                display: block;
+                min-width: 0;
+                max-width: none;
+                padding: 0;
+                border: none;
+            }
+
+            .log-action {
+                grid-area: action;
+            }
+
+            .log-date {
+                grid-area: date;
+                margin-top: -0.3rem;
+            }
+
+            /* Nome, ruolo e filtro sulla stessa riga, sotto l'etichetta */
+            .log-actor {
+                grid-area: actor;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 0 0.45rem;
+
+                &::before {
+                    flex-basis: 100%;
+                }
+            }
+
+            .log-target {
+                grid-area: target;
+                min-width: 0;
+                max-width: none;
+            }
+
+            .log-reason {
+                grid-area: reason;
+                min-width: 0;
+                max-width: none;
+            }
+
+            .log-toggle {
+                grid-area: toggle;
+                width: auto;
+                margin: -0.25rem -0.4rem 0 0;
+            }
+
+            td[data-label]::before {
+                content: attr(data-label);
+                display: block;
+                margin-bottom: 0.2rem;
+                font-size: 0.7rem;
+                font-weight: 650;
+                letter-spacing: 0.02em;
+                text-transform: uppercase;
+                opacity: 0.55;
+            }
+
+            tr.log-expanded {
+                display: block;
+                border-bottom: 1px solid var(--admin-border);
+
+                td {
+                    padding: 0.85rem 0.9rem;
+                }
+            }
         }
     }
 }

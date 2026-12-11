@@ -44,14 +44,14 @@
     <tbody>
       @for (entry of entries; track entry._id) {
       <tr>
-        <td class="nowrap muted small">{{entry.created_at | date:'dd/MM/yyyy HH:mm'}}</td>
-        <td>
+        <td class="log-date nowrap muted small">{{entry.created_at | date:'dd/MM/yyyy HH:mm'}}</td>
+        <td class="log-action">
           <span class="action-chip action-{{entry.action}}">{{actionLabel(entry.action)}}</span>
           @if (detailsText(entry); as details) {
           <div class="muted small">{{details}}</div>
           }
         </td>
-        <td>
+        <td class="log-actor" [attr.data-label]="translator.t('logActor')">
           <a class="author-link" [routerLink]="['/admin/users', entry.actor_id]">{{entry.actor_username ?? translator.t('deletedUser')}}</a>
           <div class="inline-row">
             <span class="role-chip role-{{entry.actor_role}}">{{translator.t('staffRole_' + entry.actor_role)}}</span>
@@ -61,7 +61,7 @@
             </button>
           </div>
         </td>
-        <td class="log-target">
+        <td class="log-target" [attr.data-label]="translator.t('logTarget')">
           <span class="type-chip small">{{typeLabel(entry.target_type)}}</span>
           @if (entry.snapshot) {
           <app-snapshot [type]="entry.target_type"
@@ -75,7 +75,7 @@
           </div>
           }
         </td>
-        <td class="log-reason">{{entry.reason || '—'}}</td>
+        <td class="log-reason" [attr.data-label]="translator.t('moderationReason')">{{entry.reason || '—'}}</td>
         <td class="log-toggle">
           <button mat-icon-button type="button" class="small-icon-btn" (click)="toggle(entry)"
             [attr.aria-expanded]="expanded.has(entry._id)"

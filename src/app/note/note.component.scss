@@ -82,6 +82,19 @@
     }
 }
 
+/* Telefono: nome e badge spesso non lasciano posto alla data, che andrebbe a capo
+   con il pallino davanti. Sta sempre su una riga sua, senza pallino */
+@media (max-width: 520px) {
+    .note-date {
+        flex-basis: 100%;
+        margin-top: -0.3rem;
+
+        &::before {
+            content: none;
+        }
+    }
+}
+
 .tags {
     margin: 0;
 }

@@ -122,7 +122,7 @@
         <span class="muted small">
           {{note.data_last_modified | date:'dd/MM/yyyy'}}
           @if (note.no_of_ratings) {
-          · ★ {{note.avg_rating | number:'1.1-1'}} ({{note.no_of_ratings}})
+          · ★ {{translator.formatRating(note.avg_rating)}} ({{note.no_of_ratings}})
           }
         </span>
       </div>
