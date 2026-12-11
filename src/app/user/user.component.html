@@ -300,6 +300,7 @@
   <div class="notes-section-header">
     <h3>{{translator.t('notes')}}</h3>
     <span class="notes-count">{{noteInfo.length}}</span>
+    <app-note-sort class="notes-sort" [value]="sort" (valueChange)="setSort($event)"></app-note-sort>
   </div>
 
   <div class="results-list">

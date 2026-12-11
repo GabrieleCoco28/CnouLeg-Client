@@ -506,6 +506,26 @@ paths:
         Nelle liste (casi 2 e 3) le note non hanno `markdown` né `contents`: per leggere una
         nota intera si usa `?id=`.
 
+        **Ordinamento** (casi 2 e 3, parametro `sort`):
+
+        | `sort` | Ordine |
+        |---|---|
+        | `recent` (default) | ultima modifica, dalla più recente |
+        | `oldest` | ultima modifica, dalla più vecchia (l'inverso di `recent`) |
+        | `rating` | voto ponderato, dal più alto |
+        | `worst` | voto ponderato, dal più basso; le note senza voti in fondo |
+        | `popular` | numero di voti, dal più alto (a parità, media più alta) |
+        | `title` | titolo A-Z, senza distinguere maiuscole, minuscole e accenti |
+
+        Il voto ponderato è una media bayesiana: `(5 × 3 + media × voti) / (5 + voti)`. Con
+        pochi voti resta vicino a 3, con tanti si avvicina alla media vera: una nota con un
+        solo 5 (3,33) non supera una con 50 voti e media 4,8 (4,64). A parità di valore
+        l'ordine è sempre lo stesso.
+
+        La ricerca cerca i testi alla lettera (i caratteri speciali non hanno significato) e
+        senza distinguere maiuscole e minuscole. Testo, materia e scuola sono considerati fino
+        a 100 caratteri, ogni tag fino a 50, al massimo 10 tag.
+
         Il percorso `/api/notes/`, con la barra finale, è equivalente.
       parameters:
         - {
@@ -523,7 +543,7 @@ paths:
         - {
             name: text,
             in: query,
-            schema: { type: string },
+            schema: { type: string, maxLength: 100 },
             description: Testo cercato nel titolo (senza distinzione tra maiuscole e minuscole).,
           }
         - {
@@ -536,8 +556,13 @@ paths:
           in: query
           style: form
           explode: true
-          schema: { type: array, items: { type: string } }
-          description: La nota deve avere tutti i tag indicati (corrispondenza parziale).
+          schema:
+            {
+              type: array,
+              maxItems: 10,
+              items: { type: string, maxLength: 50 },
+            }
+          description: La nota deve avere tutti i tag indicati (corrispondenza parziale). È accettato anche un singolo `tags`.
         - {
             name: subject,
             in: query,
@@ -550,6 +575,16 @@ paths:
             schema: { type: string, default: all },
             description: "Scuola o corso (campo `class`); `all` per non filtrare.",
           }
+        - name: sort
+          in: query
+          required: false
+          description: Ordine delle liste (ricerca e `user_id`); ignorato con `id`.
+          schema:
+            {
+              type: string,
+              enum: [recent, oldest, rating, worst, popular, title],
+              default: recent,
+            }
       responses:
         "200":
           description: Con `id` la nota (o corpo vuoto); negli altri casi `{ notes }`.
@@ -563,8 +598,18 @@ paths:
                       notes:
                         type: array
                         items: { $ref: "#/components/schemas/Note" }
+        "400":
+          description: Valore di `sort` non valido
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                {
+                  status: 400,
+                  error: "Invalid sort: use recent, oldest, rating, worst, popular, title.",
+                }
         "500":
-          description: Id non valido
+          description: Id non valido (corpo `Internal Server Error`), o errore nella ricerca (`{ status, error }`)
     post:
       tags: [Note]
       summary: Pubblica una nota

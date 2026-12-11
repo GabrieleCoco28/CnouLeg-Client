@@ -8,7 +8,7 @@ import {
   OnDestroy
 } from '@angular/core';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { CnouLegAPIService, Note, User, Users } from '../cnou-leg-api.service';
+import { CnouLegAPIService, DEFAULT_NOTE_SORT, Note, NoteSort, User, Users, parseNoteSort } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
 import { StaticVariables } from '../static-variables';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -33,6 +33,8 @@ interface SearchParams {
   tags: string[];
   subject: string;
   school: string;
+  /** Ordine scelto (?sort=): non è un filtro, cambia solo l'ordine dei risultati */
+  sort: NoteSort;
 }
 
 interface SearchRequest extends SearchParams {
@@ -54,6 +56,7 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
   public noteInfo: Note[] = [];
   public idsLoaded: string[] = [];
   public filters: FilterDialogData = { rating: 0, tags: [], school: 'all', subject: 'all' };
+  public sort: NoteSort = DEFAULT_NOTE_SORT;
 
   /** Numero di filtri attivi: valutazione, materia, scuola + un filtro per ogni tag */
   get activeFiltersCount(): number {
@@ -104,7 +107,8 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
               params.rating,
               params.tags,
               params.subject,
-              params.school
+              params.school,
+              params.sort
             );
           }).pipe(
             switchMap((response) => {
@@ -199,6 +203,7 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
           subject: params.subject,
           school: params.school
         };
+        this.sort = params.sort;
 
         // Sincronizza l'input HTML se la view è già inizializzata (es. navigazione Indietro/Avanti).
         // Non lo sovrascrive se corrisponde già, per non perdere gli spazi mentre si scrive.
@@ -215,6 +220,7 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
           params.tags,
           params.subject,
           params.school,
+          params.sort,
           silent
         );
       });
@@ -279,7 +285,10 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     }
 
-    return { text, rating, tags, subject, school };
+    // --- SORT (se manca o non è valido, l'ordine predefinito) ---
+    const sort = parseNoteSort(paramMap.get('sort'));
+
+    return { text, rating, tags, subject, school, sort };
   }
 
   saveElementID(id: string): void {
@@ -318,6 +327,20 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /**
+   * Nuovo ordine: solo nell'URL (il predefinito non si scrive), poi queryParamMap
+   * rilancia la ricerca. Filtri e testo restano; si torna in cima.
+   */
+  setSort(sort: NoteSort): void {
+    StaticVariables.elementID = '';
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { sort: sort === DEFAULT_NOTE_SORT ? null : sort },
+      queryParamsHandling: 'merge',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   onSearchInput(value: string): void {
     this.typing$.next(value);
   }
@@ -345,9 +368,10 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
     tags: string[],
     subject: string,
     school: string,
+    sort: NoteSort = DEFAULT_NOTE_SORT,
     silent = false
   ): void {
-    this.searchTrigger$.next({ text, rating, tags, subject, school, silent });
+    this.searchTrigger$.next({ text, rating, tags, subject, school, sort, silent });
   }
 
   ngOnDestroy(): void {

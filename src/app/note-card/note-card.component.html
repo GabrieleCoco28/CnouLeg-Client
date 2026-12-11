@@ -57,7 +57,10 @@
 
     <span class="note-rating" [class.empty]="!hasRatings" [matTooltip]="ratingLabel" [attr.aria-label]="ratingLabel">
       <mat-icon class="material-symbols-rounded star-icon" [class.filled]="hasRatings">star</mat-icon>
-      <span>{{hasRatings ? (note.avg_rating | number: '1.1-1') : '–'}}</span>
+      <span>{{hasRatings ? ratingValue : '–'}}</span>
+      @if (ratingCount > 0) {
+      <span class="rating-count">({{ratingCount}})</span>
+      }
     </span>
   </footer>
 </article>

@@ -563,6 +563,43 @@ body.dark-theme .mat-mdc-menu-panel .lang-logo {
     backdrop-filter: blur(14px);
 }
 
+/* Pannello di "Ordina per" (NoteSortComponent): le sei voci tutte visibili, senza scorrere */
+.mat-mdc-select-panel.note-sort-panel {
+    max-height: none;
+    min-width: 11rem;
+    margin-top: 4px;
+    border-radius: 12px !important;
+
+    .mat-mdc-option {
+        min-height: 40px;
+        font-size: 0.9rem;
+    }
+}
+
+/* Menu di "Ordina per" compatto (barra di ricerca): titolo e voce scelta con la spunta */
+.mat-mdc-menu-panel.note-sort-menu {
+    .note-sort-menu-title {
+        padding: 0.35rem 1rem 0.4rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        opacity: 0.6;
+    }
+
+    .mat-mdc-menu-item {
+        min-height: 40px;
+    }
+
+    .mat-mdc-menu-item.is-selected {
+        font-weight: 600;
+
+        .mat-icon {
+            color: var(--mat-sys-primary, #6750a4);
+        }
+    }
+}
+
 /*
  * Campi compilati dall'autocompletamento del browser (login, registrazione...):
  * Chrome ci mette sopra il suo sfondo azzurro e il testo nero, anche quando li

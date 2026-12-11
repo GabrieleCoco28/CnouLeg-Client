@@ -1,0 +1,82 @@
+:host {
+    display: inline-block;
+    max-width: 100%;
+}
+
+/* Pulsante compatto: come quello dei filtri, colorato se l'ordine è stato cambiato */
+.note-sort-btn {
+    color: inherit;
+
+    &.has-sort {
+        color: var(--mat-sys-primary, #6750a4);
+    }
+}
+
+/* Pillola con lo stesso bordo tenue della barra di ricerca */
+.note-sort {
+    display: inline-block;
+    width: auto;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 0.2rem 0.55rem 0.2rem 0.65rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    transition: border-color 0.15s ease;
+
+    &:hover,
+    &.mat-mdc-select-focused,
+    &[aria-expanded='true'] {
+        border-color: color-mix(in srgb, currentColor 35%, transparent);
+    }
+
+    ::ng-deep {
+        .mat-mdc-select-trigger {
+            gap: 0.2rem;
+        }
+
+        .mat-mdc-select-value {
+            color: inherit;
+        }
+
+        .mat-mdc-select-arrow {
+            color: currentColor;
+            opacity: 0.65;
+        }
+    }
+}
+
+.note-sort-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 100%;
+}
+
+.note-sort-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    opacity: 0.65;
+    flex-shrink: 0;
+}
+
+.note-sort-label {
+    opacity: 0.65;
+    white-space: nowrap;
+}
+
+.note-sort-value {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Schermi stretti: resta l'icona (il nome del select è nell'aria-label) */
+@media (max-width: 520px) {
+    .note-sort-label {
+        display: none;
+    }
+}

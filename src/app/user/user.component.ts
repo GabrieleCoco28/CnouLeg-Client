@@ -2,7 +2,7 @@ import { Component, ElementRef, ViewChild, ChangeDetectionStrategy, inject } fro
 import { NavigationHistoryService } from '../navigation-history.service';
 
 import { ActivatedRoute, Router } from '@angular/router';
-import { CnouLegAPIService, Note, User } from '../cnou-leg-api.service';
+import { CnouLegAPIService, DEFAULT_NOTE_SORT, Note, NoteSort, User, parseNoteSort } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
 import { FormControl, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -15,6 +15,7 @@ import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.compone
 import { ReportDialogComponent } from '../report-dialog/report-dialog.component';
 import { SessionService } from '../session.service';
 import { CredentialsChange, CredentialsDialogComponent } from '../credentials-dialog/credentials-dialog.component';
+import { Subscription } from 'rxjs';
 
 @Component({
     selector: 'app-user',
@@ -54,6 +55,10 @@ export class UserComponent {
   private pendingAvatarUrl: string | null = null;
 
   public noteInfo: Note[] = [{} as Note];
+  /** Ordine delle note dell'utente (?sort=), deciso dal server */
+  public sort: NoteSort = DEFAULT_NOTE_SORT;
+  /** Richiesta delle note in corso: un nuovo ordine la sostituisce */
+  private notesRequest?: Subscription;
   /** Eliminazione dell'account in corso: pulsante disattivato */
   public deletingAccount = false;
   
@@ -66,6 +71,13 @@ export class UserComponent {
     private snackBar: MatSnackBar
   ) {
     setTimeout(() => {
+      // Prima dei parametri: al primo caricamento l'ordine è già quello dell'URL
+      this.route.queryParamMap.subscribe((query) => {
+        const sort = parseNoteSort(query.get('sort'));
+        if (sort === this.sort) return;
+        this.sort = sort;
+        if (this.userInfo?._id) this.loadNotes(this.userInfo._id);
+      });
       this.route.params.subscribe((params) => {
         this.parameters = params;
         this.cnoulegAPIService.getUsersById([params['id']]).subscribe({
@@ -88,9 +100,7 @@ export class UserComponent {
             this.genderValue = this.userInfo.gender ?? '';
             this.lastSavedAvatarUrl = this.currentAvatarUrl;
 
-            cnoulegAPIService.getArticlesByUserId(this.userInfo?._id as string).subscribe((response) => {
-              this.noteInfo = response.notes;
-            });
+            this.loadNotes(this.userInfo._id);
 
           },
           // Con un errore di rete o un timeout resta qui: il messaggio lo mostra l'intercettore
@@ -99,6 +109,27 @@ export class UserComponent {
           },
         });
       });
+    });
+  }
+
+  private loadNotes(userId: string) {
+    this.notesRequest?.unsubscribe();
+    this.notesRequest = this.cnoulegAPIService.getArticlesByUserId(userId, this.sort).subscribe((response) => {
+      this.noteInfo = response.notes;
+    });
+  }
+
+  /**
+   * Nuovo ordine: solo nell'URL (il predefinito non si scrive); le note si ricaricano
+   * da queryParamMap. Sostituisce la voce della cronologia: la freccia indietro del
+   * profilo deve uscire dalla pagina, non ripercorrere gli ordini scelti
+   */
+  setSort(sort: NoteSort) {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { sort: sort === DEFAULT_NOTE_SORT ? null : sort },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 

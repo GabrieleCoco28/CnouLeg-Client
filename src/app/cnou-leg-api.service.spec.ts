@@ -1,7 +1,7 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { CnouLegAPIService } from './cnou-leg-api.service';
+import { CnouLegAPIService, parseNoteSort } from './cnou-leg-api.service';
 
 const NOTE_ID = '665f1c2a9b1e8a0012345678';
 const USER_ID = '665f1c2a9b1e8a0087654321';
@@ -41,6 +41,38 @@ describe('CnouLegAPIService', () => {
     expect(req.request.url).toContain('rating=3');
     expect(req.request.url).toContain('tags[]=limiti');
     req.flush({ notes: [] });
+  });
+
+  describe('ordinamento', () => {
+    it('l\'ordine predefinito non va nell\'URL', () => {
+      api.getArticles('', 0, [], 'all', 'all').subscribe();
+      const req = backend.expectOne((r) => r.url.startsWith(`${api.apiUrl}/api/notes?`));
+      expect(req.request.url).not.toContain('sort=');
+      req.flush({ notes: [] });
+    });
+
+    it('la ricerca manda l\'ordine scelto', () => {
+      api.getArticles('', 0, [], 'all', 'all', 'rating').subscribe();
+      const req = backend.expectOne((r) => r.url.startsWith(`${api.apiUrl}/api/notes?`));
+      expect(req.request.url).toContain('&sort=rating');
+      req.flush({ notes: [] });
+    });
+
+    it('anche le note di un autore si possono ordinare', () => {
+      api.getArticlesByUserId(USER_ID, 'title').subscribe();
+      backend.expectOne(`${api.apiUrl}/api/notes?user_id=${USER_ID}&sort=title`).flush({ notes: [] });
+      api.getArticlesByUserId(USER_ID).subscribe();
+      backend.expectOne(`${api.apiUrl}/api/notes?user_id=${USER_ID}`).flush({ notes: [] });
+    });
+
+    it('un ordine mancante o inventato nell\'URL diventa quello predefinito', () => {
+      expect(parseNoteSort('popular')).toBe('popular');
+      expect(parseNoteSort('worst')).toBe('worst');
+      expect(parseNoteSort(null)).toBe('recent');
+      expect(parseNoteSort('')).toBe('recent');
+      expect(parseNoteSort('RATING')).toBe('recent');
+      expect(parseNoteSort('random')).toBe('recent');
+    });
   });
 
   describe('moderazione', () => {

@@ -1,0 +1,32 @@
+@if (compact) {
+<!-- Solo icona (barra di ricerca, accanto ai filtri): colorata se l'ordine non è quello predefinito -->
+<button mat-icon-button type="button" class="note-sort-btn" [class.has-sort]="value !== defaultSort"
+  [matMenuTriggerFor]="sortMenu" [matTooltip]="tooltip" [attr.aria-label]="tooltip">
+  <mat-icon class="material-symbols-rounded">swap_vert</mat-icon>
+</button>
+<mat-menu #sortMenu xPosition="before" class="note-sort-menu">
+  <div class="note-sort-menu-title" aria-hidden="true">{{translator.t('sortBy')}}</div>
+  @for (sort of sorts; track sort) {
+  <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="sort === value"
+    [class.is-selected]="sort === value" (click)="select(sort)">
+    <mat-icon class="material-symbols-rounded">{{sort === value ? 'check' : ''}}</mat-icon>
+    <span>{{translator.t('sort_' + sort)}}</span>
+  </button>
+  }
+</mat-menu>
+} @else {
+<!-- Tutta la pillola è il select: il pannello si apre allineato sotto di essa -->
+<mat-select class="note-sort" [value]="value" (valueChange)="select($event)" [aria-label]="translator.t('sortBy')"
+  [panelWidth]="null" panelClass="note-sort-panel" hideSingleSelectionIndicator>
+  <mat-select-trigger>
+    <span class="note-sort-trigger">
+      <mat-icon class="material-symbols-rounded note-sort-icon" aria-hidden="true">sort</mat-icon>
+      <span class="note-sort-label">{{translator.t('sortBy')}}</span>
+      <span class="note-sort-value">{{translator.t('sort_' + value)}}</span>
+    </span>
+  </mat-select-trigger>
+  @for (sort of sorts; track sort) {
+  <mat-option [value]="sort">{{translator.t('sort_' + sort)}}</mat-option>
+  }
+</mat-select>
+}

@@ -106,6 +106,13 @@
     }
 }
 
+/* Ordinamento, subito a destra dei filtri */
+.sort-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin-left: -0.25rem;
+}
+
 /* Contatore filtri attivi */
 .filter-badge {
     position: absolute;

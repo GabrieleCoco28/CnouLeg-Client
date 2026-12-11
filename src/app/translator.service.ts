@@ -1340,6 +1340,42 @@ export class TranslatorService {
       it: '{n} voti',
       en: '{n} ratings',
     },
+    ratingsCountOne: {
+      it: '1 voto',
+      en: '1 rating',
+    },
+    ratingOutOfFive: {
+      it: '{x} su 5',
+      en: '{x} out of 5',
+    },
+    sortBy: {
+      it: 'Ordina per',
+      en: 'Sort by',
+    },
+    sort_recent: {
+      it: 'Più recenti',
+      en: 'Most recent',
+    },
+    sort_oldest: {
+      it: 'Meno recenti',
+      en: 'Oldest',
+    },
+    sort_rating: {
+      it: 'Voto migliore',
+      en: 'Top rated',
+    },
+    sort_worst: {
+      it: 'Voto peggiore',
+      en: 'Lowest rated',
+    },
+    sort_popular: {
+      it: 'Più votate',
+      en: 'Most rated',
+    },
+    sort_title: {
+      it: 'Titolo (A-Z)',
+      en: 'Title (A-Z)',
+    },
     readyShort: {
       it: 'Pronta',
       en: 'Ready',
