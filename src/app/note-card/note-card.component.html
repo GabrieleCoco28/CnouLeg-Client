@@ -8,6 +8,7 @@
       <span [class]="'comment-avatar _' + note.author_id"
         [style.background-image]="avatarUrl ? 'url(' + avatarUrl + ')' : null"></span>
       <span class="author-name">{{authorName ?? note.author_name}}</span>
+      <app-staff-badge class="compact-on-mobile" [role]="note.author_staff_role"></app-staff-badge>
       <span class="note-date">{{note.data_last_modified | date:"dd/MM/yyyy"}}</span>
     </a>
     } @else {
@@ -15,6 +16,7 @@
       <span [class]="'comment-avatar _' + note.author_id"
         [style.background-image]="avatarUrl ? 'url(' + avatarUrl + ')' : null"></span>
       <span class="author-name">{{authorName ?? note.author_name}}</span>
+      <app-staff-badge class="compact-on-mobile" [role]="note.author_staff_role"></app-staff-badge>
       <span class="note-date">{{note.data_last_modified | date:"dd/MM/yyyy"}}</span>
     </span>
     }

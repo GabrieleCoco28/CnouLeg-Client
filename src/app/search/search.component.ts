@@ -124,9 +124,9 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
             tap((usersResponse: Users | null) => {
               if (usersResponse?.users) {
                 this.noteInfo.forEach((v) => {
-                  v.author_name = usersResponse.users.find(
-                    (v2) => v2._id === v.author_id
-                  )?.username;
+                  const author = usersResponse.users.find((v2) => v2._id === v.author_id);
+                  v.author_name = author?.username;
+                  v.author_staff_role = author?.staff_role;
                 });
 
                 usersResponse.users.forEach((v: User) => {

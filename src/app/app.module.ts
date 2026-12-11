@@ -96,6 +96,7 @@ import { MarkdownEditorComponent } from './markdown-editor/markdown-editor.compo
 import { MarkdownLinkDialogComponent } from './markdown-link-dialog/markdown-link-dialog.component';
 import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
 import { ReportDialogComponent } from './report-dialog/report-dialog.component';
+import { StaffBadgeComponent } from './staff-badge/staff-badge.component';
 import { MatRadioModule } from '@angular/material/radio';
 
 @NgModule({
@@ -127,7 +128,8 @@ import { MatRadioModule } from '@angular/material/radio';
         MarkdownEditorComponent,
         MarkdownLinkDialogComponent,
         FilterDialogComponent,
-        ReportDialogComponent
+        ReportDialogComponent,
+        StaffBadgeComponent
     ],
     bootstrap: [AppComponent],
     schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [

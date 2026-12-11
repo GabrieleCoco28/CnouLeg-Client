@@ -15,11 +15,11 @@
   }
 
   @if (isCurrentUser && isEditMode) {
-  <button mat-icon-button (click)="revertChanges()">
-    <mat-icon class="material-symbols-rounded">close</mat-icon>
-  </button>
   <button mat-icon-button (click)="applyChanges()">
     <mat-icon class="material-symbols-rounded">done</mat-icon>
+  </button>
+  <button mat-icon-button (click)="revertChanges()">
+    <mat-icon class="material-symbols-rounded">close</mat-icon>
   </button>
   }
 
@@ -59,6 +59,7 @@
 
       @if (!isEditMode) {
       <h1 class="profile-username">{{userInfo?.username}}</h1>
+      <app-staff-badge class="profile-staff-badge" [role]="userInfo?.staff_role"></app-staff-badge>
       }
 
     </div>
@@ -168,7 +169,7 @@
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript date-field">
-        <input matInput [matDatepicker]="datepicker" readonly required #birthRef (click)="datepicker.open()"
+        <input matInput [matDatepicker]="datepicker" [max]="today" readonly required #birthRef (click)="datepicker.open()"
           [placeholder]="this.translator.t('birthDate')"
           [value]="$safeNavigationMigration(userInfo?.birthdate)">
         <mat-datepicker-toggle matIconSuffix [for]="datepicker"></mat-datepicker-toggle>
@@ -218,26 +219,26 @@
 
     <div class="field-group">
       <div class="field-header">
-        <span class="field-label">{{this.translator.t('subject')}}</span>
+        <span class="field-label">{{this.translator.t(subjectLabelKey)}}</span>
         <span class="char-counter">{{charCounts.subject}}/{{subjectRef.maxLength}}</span>
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript">
         <input matInput #subjectRef (input)="updateCharCount('subject', subjectRef.value)" maxlength="40"
-          [placeholder]="this.translator.t('subject')"
+          [placeholder]="this.translator.t(subjectLabelKey)"
           [value]="$safeNavigationMigration(userInfo?.subject)">
       </mat-form-field>
     </div>
 
     <div class="field-group">
       <div class="field-header">
-        <span class="field-label">{{this.translator.t('school')}}</span>
+        <span class="field-label">{{this.translator.t('profileInstitute')}}</span>
         <span class="char-counter">{{charCounts.school}}/{{schoolRef.maxLength}}</span>
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript">
         <input matInput #schoolRef (input)="updateCharCount('school', schoolRef.value)" maxlength="40"
-          [placeholder]="this.translator.t('school')"
+          [placeholder]="this.translator.t('profileInstitute')"
           [value]="$safeNavigationMigration(userInfo?.school)">
       </mat-form-field>
     </div>

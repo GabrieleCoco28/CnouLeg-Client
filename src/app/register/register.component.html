@@ -57,7 +57,7 @@
                                 <span class="field-label">{{translator.t('birthDate')}}</span>
                             </div>
                             <mat-form-field appearance="fill" class="modern-field" subscriptSizing="dynamic">
-                                <input matInput [matDatepicker]="datepicker" readonly formControlName="birth"
+                                <input matInput [matDatepicker]="datepicker" [max]="today" readonly formControlName="birth"
                                     [placeholder]="translator.t('birthDate')" (blur)="updateBirthErrorMessage()"
                                     required #birthRef (click)="datepicker.open()">
                                 <mat-datepicker-toggle matIconSuffix [for]="datepicker"></mat-datepicker-toggle>
@@ -199,21 +199,21 @@
                         <div class="selects-grid">
                             <div class="field-group">
                                 <div class="field-header">
-                                    <span class="field-label">{{translator.t('school')}}</span>
+                                    <span class="field-label">{{translator.t('profileInstitute')}}</span>
                                     <span class="char-counter">{{schoolRef.value.trim().length}}/{{schoolRef.maxLength}}</span>
                                 </div>
                                 <mat-form-field appearance="fill" class="modern-field no-subscript">
-                                    <input matInput #schoolRef maxlength="40" [placeholder]="translator.t('school')">
+                                    <input matInput #schoolRef maxlength="40" [placeholder]="translator.t('profileInstitute')">
                                 </mat-form-field>
                             </div>
 
                             <div class="field-group">
                                 <div class="field-header">
-                                    <span class="field-label">{{translator.t('subject')}}</span>
+                                    <span class="field-label">{{translator.t(subjectLabelKey)}}</span>
                                     <span class="char-counter">{{subjectRef.value.trim().length}}/{{subjectRef.maxLength}}</span>
                                 </div>
                                 <mat-form-field appearance="fill" class="modern-field no-subscript">
-                                    <input matInput #subjectRef maxlength="40" [placeholder]="translator.t('subject')">
+                                    <input matInput #subjectRef maxlength="40" [placeholder]="translator.t(subjectLabelKey)">
                                 </mat-form-field>
                             </div>
                         </div>
