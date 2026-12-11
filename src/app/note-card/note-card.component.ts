@@ -39,12 +39,26 @@ export class NoteCardComponent {
     return (this.note.no_of_ratings ?? 0) > 0 || this.note.avg_rating > 0;
   }
 
+  /** Media con un decimale, con la virgola in italiano: 4,6 */
+  get ratingValue(): string {
+    return (this.note.avg_rating ?? 0).toLocaleString(this.translator.getLanguage(), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+  }
+
+  /** Numero di voti accanto alla stella: con l'ordine per voto spiega perché 4,6 sta sopra 5,0 */
+  get ratingCount(): number {
+    return this.note.no_of_ratings ?? 0;
+  }
+
   get ratingLabel(): string {
     if (!this.hasRatings) return this.translator.t('noRatings');
+    const value = this.translator.t('ratingOutOfFive').replace('{x}', this.ratingValue);
     const count = this.translator
-      .t('ratingsCount')
-      .replace('{n}', String(this.note.no_of_ratings ?? 0));
-    return `${this.note.avg_rating.toFixed(1)} · ${count}`;
+      .t(this.ratingCount === 1 ? 'ratingsCountOne' : 'ratingsCount')
+      .replace('{n}', String(this.ratingCount));
+    return `${value} · ${count}`;
   }
 
   onChipClick(e: Event, type: NoteCardChipFilter['type'], value: string): void {

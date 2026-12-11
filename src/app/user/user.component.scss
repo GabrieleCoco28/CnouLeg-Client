@@ -321,6 +321,11 @@ mat-card.profile-info-card {
         background-color: color-mix(in srgb, currentColor 8%, transparent);
         opacity: 0.8;
     }
+
+    /* Ordine a destra, sulla riga del titolo e del numero di note */
+    .notes-sort {
+        margin-left: auto;
+    }
 }
 
 .results-list {

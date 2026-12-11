@@ -23,6 +23,21 @@ export interface Note {
   author_staff_role?: StaffRole
 }
 
+/** Ordine delle note in GET /api/notes; senza parametro il server usa 'recent' */
+export type NoteSort = 'recent' | 'oldest' | 'rating' | 'worst' | 'popular' | 'title';
+export const NOTE_SORTS: NoteSort[] = ['recent', 'oldest', 'rating', 'worst', 'popular', 'title'];
+export const DEFAULT_NOTE_SORT: NoteSort = 'recent';
+
+/** Valore di ?sort= dall'URL: se manca o non è valido, l'ordine predefinito */
+export function parseNoteSort(value: string | null | undefined): NoteSort {
+  return NOTE_SORTS.includes(value as NoteSort) ? (value as NoteSort) : DEFAULT_NOTE_SORT;
+}
+
+/** "&sort=..." da aggiungere alla query; niente per l'ordine predefinito */
+function sortParam(sort: NoteSort): string {
+  return sort === DEFAULT_NOTE_SORT ? '' : '&sort=' + sort;
+}
+
 export interface Notes {
   notes: Array<Note>
 }
@@ -218,7 +233,11 @@ export class CnouLegAPIService {
   public apiUrl = 'https://cochome.ddns.net';
   constructor(private http: HttpClient) {}
 
-  public getArticles(text: string, rating: number, tags: string[], subject: string, school: string): Observable<Notes> {
+  /**
+   * Ricerca. L'ordine lo decide il server (al massimo 100 note): il client non
+   * deve riordinare la lista ricevuta
+   */
+  public getArticles(text: string, rating: number, tags: string[], subject: string, school: string, sort: NoteSort = 'recent'): Observable<Notes> {
     // Valori codificati: un "&" o un "#" nel testo cercato spezzerebbero la query.
     // I tag vanno sempre come tags[]=, anche se è uno solo (con ?tags= il server dà 500)
     let url = this.apiUrl + '/api/notes?text=' + encodeURIComponent(text) + "&rating=" + rating + "&";
@@ -227,6 +246,7 @@ export class CnouLegAPIService {
     });
     url += "subject=" + encodeURIComponent(subject) + "&";
     url += "school=" + encodeURIComponent(school);
+    url += sortParam(sort);
     return this.http.get<Notes>(url);
   }
 
@@ -244,9 +264,9 @@ export class CnouLegAPIService {
       .pipe(switchMap((note) => (note ? of(note) : notFound(url))));
   }
 
-  public getArticlesByUserId(id: string) {
+  public getArticlesByUserId(id: string, sort: NoteSort = 'recent') {
     if (!isObjectId(id)) return of({ notes: [] } as unknown as Notes);
-    const url = this.apiUrl + '/api/notes?user_id=' + id;
+    const url = this.apiUrl + '/api/notes?user_id=' + id + sortParam(sort);
     return this.http.get<Notes>(url);
   }
 

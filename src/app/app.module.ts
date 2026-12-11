@@ -97,6 +97,7 @@ import { MarkdownLinkDialogComponent } from './markdown-link-dialog/markdown-lin
 import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
 import { ReportDialogComponent } from './report-dialog/report-dialog.component';
 import { StaffBadgeComponent } from './staff-badge/staff-badge.component';
+import { NoteSortComponent } from './note-sort/note-sort.component';
 import { MatRadioModule } from '@angular/material/radio';
 
 @NgModule({
@@ -129,7 +130,8 @@ import { MatRadioModule } from '@angular/material/radio';
         MarkdownLinkDialogComponent,
         FilterDialogComponent,
         ReportDialogComponent,
-        StaffBadgeComponent
+        StaffBadgeComponent,
+        NoteSortComponent
     ],
     bootstrap: [AppComponent],
     schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [

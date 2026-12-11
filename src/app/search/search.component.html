@@ -21,6 +21,8 @@
           <span class="filter-badge" aria-hidden="true">{{activeFiltersCount > 9 ? '9+' : activeFiltersCount}}</span>
           }
         </div>
+
+        <app-note-sort class="sort-btn" [compact]="true" [value]="sort" (valueChange)="setSort($event)"></app-note-sort>
       </div>
     </div>
 
