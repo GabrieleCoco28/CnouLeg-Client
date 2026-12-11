@@ -2,7 +2,7 @@
 
 <!-- Nascosta ma impaginata: i diagrammi vanno misurati mentre si disegnano (vedi load) -->
 <div style="visibility: hidden;" class="noteElementRoot">
-  <app-notes-header [data]="noteInfo"></app-notes-header>
+  <app-notes-header [data]="noteInfo" (exportPdf)="exportPdf()"></app-notes-header>
 
   <div class="note-page-container">
     <!-- Intestazione nota -->

@@ -346,8 +346,16 @@ export class TranslatorService {
       en: 'My profile'
     },
     downloadMarkdown: {
-      it: 'Scarica Markdown',
-      en: 'Download Markdown'
+      it: 'Markdown (.md)',
+      en: 'Markdown (.md)'
+    },
+    downloadNote: {
+      it: 'Scarica la nota',
+      en: 'Download the note'
+    },
+    exportPdf: {
+      it: 'PDF',
+      en: 'PDF'
     },
     loadImage: {
       it: 'Carica immagine',
