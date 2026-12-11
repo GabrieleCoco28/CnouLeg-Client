@@ -1,16 +1,77 @@
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-
 import { CnouLegAPIService } from './cnou-leg-api.service';
 
+const NOTE_ID = '665f1c2a9b1e8a0012345678';
+const USER_ID = '665f1c2a9b1e8a0087654321';
+
 describe('CnouLegAPIService', () => {
-  let service: CnouLegAPIService;
+  let api: CnouLegAPIService;
+  let backend: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(CnouLegAPIService);
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    api = TestBed.inject(CnouLegAPIService);
+    backend = TestBed.inject(HttpTestingController);
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  afterEach(() => backend.verify());
+
+  describe('nota per id', () => {
+    it('un id non valido è un 404 senza chiamare il server', () => {
+      let error: HttpErrorResponse | undefined;
+      api.getArticleByID('non-un-id').subscribe({ error: (e) => (error = e) });
+      backend.expectNone(() => true);
+      expect(error?.status).toBe(404);
+    });
+
+    it('il corpo vuoto del server per una nota inesistente diventa un 404', () => {
+      let error: HttpErrorResponse | undefined;
+      api.getArticleByID(NOTE_ID).subscribe({ error: (e) => (error = e) });
+      backend.expectOne(`${api.apiUrl}/api/notes?id=${NOTE_ID}`).flush(null);
+      expect(error?.status).toBe(404);
+    });
+  });
+
+  it('la ricerca codifica il testo e manda i tag come tags[]', () => {
+    api.getArticles('a&b #1', 3, ['limiti'], 'math', 'all').subscribe();
+    const req = backend.expectOne((r) => r.url.startsWith(`${api.apiUrl}/api/notes?`));
+    expect(req.request.url).toContain('text=a%26b%20%231');
+    expect(req.request.url).toContain('rating=3');
+    expect(req.request.url).toContain('tags[]=limiti');
+    req.flush({ notes: [] });
+  });
+
+  describe('moderazione', () => {
+    it('blocco a giorni', () => {
+      api.banUser(USER_ID, 'spam', 7).subscribe();
+      const req = backend.expectOne(`${api.apiUrl}/api/admin/users/ban`);
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ user_id: USER_ID, reason: 'spam', days: 7 });
+      req.flush({ status: 200 });
+    });
+
+    it('blocco definitivo con la password', () => {
+      api.banUserPermanently(USER_ID, 'spam', 'segreta').subscribe();
+      const req = backend.expectOne(`${api.apiUrl}/api/admin/users/ban`);
+      expect(req.request.body).toEqual({ user_id: USER_ID, reason: 'spam', permanent: true, password: 'segreta' });
+      req.flush({ status: 200 });
+    });
+
+    it('coda delle segnalazioni filtrata per tipo', () => {
+      api.getReportQueue(2, 'comment').subscribe();
+      backend
+        .expectOne(`${api.apiUrl}/api/admin/reports?page=2&target_type=comment`)
+        .flush({ status: 200, items: [], total: 0, page: 2, page_size: 20 });
+    });
+
+    it('segnalazione di un contenuto', () => {
+      api.report('note', NOTE_ID, 'spam', '').subscribe();
+      const req = backend.expectOne(`${api.apiUrl}/api/reports`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ target_type: 'note', target_id: NOTE_ID, reason: 'spam', details: '' });
+      req.flush({ status: 201 });
+    });
   });
 });
