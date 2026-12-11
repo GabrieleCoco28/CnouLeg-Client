@@ -45,6 +45,12 @@ info:
     invia subito lo status HTTP 200 e poi uno spazio ogni 5 secondi per tenere aperta la
     connessione; alla fine invia il JSON. Per questo un errore di Gemini arriva con HTTP 200 e
     `{ status: 500, error }` nel corpo: va controllato il campo `status`.
+
+    ## Compressione e motori di ricerca
+    Le risposte di testo e JSON sono compresse (gzip o brotli) se il client lo chiede con
+    `Accept-Encoding`, come fanno tutti i browser; immagini, video, risposte parziali
+    (`Range`) e risposte lunghe di Gemini non vengono compresse. Tutte le risposte hanno
+    `X-Robots-Tag: noindex, nofollow`.
 servers:
   - url: https://cochome.ddns.net
     description: Server
@@ -496,6 +502,9 @@ paths:
         1. `id`: restituisce la nota (corpo vuoto se non esiste);
         2. `user_id`: tutte le note di un autore, dalla più recente;
         3. altrimenti ricerca con i filtri, al massimo 100 note, dalla più recente.
+
+        Nelle liste (casi 2 e 3) le note non hanno `markdown` né `contents`: per leggere una
+        nota intera si usa `?id=`.
 
         Il percorso `/api/notes/`, con la barra finale, è equivalente.
       parameters:

@@ -1521,6 +1521,22 @@ export class TranslatorService {
       it: "Questo utente non è bloccato.",
       en: "This user is not suspended.",
     },
+    srvBirthFormat: {
+      it: "Data di nascita non valida.",
+      en: "Invalid date of birth.",
+    },
+    srvBirthNotExist: {
+      it: "Questa data di nascita non esiste.",
+      en: "This date of birth does not exist.",
+    },
+    srvBirthTooOld: {
+      it: "La data di nascita non può essere precedente al 1900.",
+      en: "The date of birth cannot be before 1900.",
+    },
+    srvUsernameBirthRequired: {
+      it: "Inserisci username e data di nascita.",
+      en: "Enter a username and a date of birth.",
+    },
     errorConflict: {
       it: "L'operazione è in conflitto con lo stato attuale: ricarica e riprova.",
       en: "The request conflicts with the current state: reload and try again.",
