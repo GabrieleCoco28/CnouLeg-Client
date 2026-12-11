@@ -98,6 +98,7 @@ import { FilterDialogComponent } from './filter-dialog/filter-dialog.component';
 import { ReportDialogComponent } from './report-dialog/report-dialog.component';
 import { StaffBadgeComponent } from './staff-badge/staff-badge.component';
 import { NoteSortComponent } from './note-sort/note-sort.component';
+import { LanguageMenuComponent } from './language-menu/language-menu.component';
 import { MatRadioModule } from '@angular/material/radio';
 
 @NgModule({
@@ -171,7 +172,8 @@ import { MatRadioModule } from '@angular/material/radio';
         ImageCropperComponent,
         FormsModule,
         MatButtonToggleModule,
-        MatRadioModule], providers: [
+        MatRadioModule,
+        LanguageMenuComponent], providers: [
             provideHttpClient(withInterceptorsFromDi()),
             provideMarkdown({
                 loader: HttpClient,

@@ -5,15 +5,33 @@
     </button>
     <span class="admin-toolbar-title">
       <mat-icon class="material-symbols-rounded">shield_person</mat-icon>
-      {{translator.t('adminPanel')}}
+      <span class="admin-toolbar-label">{{translator.t('adminPanel')}}</span>
       @if (session.role$ | async; as role) {
       <span class="role-chip role-{{role}}">{{translator.t('staffRole_' + role)}}</span>
       }
     </span>
     <span class="spacer"></span>
-    <button mat-icon-button (click)="toggleTheme()">
+    <!-- Esce dal pannello: sempre alla ricerca, anche se si è arrivati da un link diretto -->
+    <a mat-icon-button class="admin-exit" routerLink="/" [matTooltip]="translator.t('backToSearch')"
+      [attr.aria-label]="translator.t('backToSearch')">
+      <mat-icon class="material-symbols-rounded">home</mat-icon>
+    </a>
+    <app-language-menu></app-language-menu>
+    <button mat-icon-button class="theme-button" (click)="toggleTheme()">
       <mat-icon class="material-symbols-rounded">{{getTheme()}}</mat-icon>
     </button>
+    <button type="button" class="admin-avatar" [matMenuTriggerFor]="profileMenu"
+      [style.background-image]="avatarUrl" [attr.aria-label]="translator.t('myProfile')"></button>
+    <mat-menu #profileMenu xPosition="before">
+      <a mat-menu-item [routerLink]="['/user', userId]">
+        <mat-icon class="material-symbols-rounded">account_circle</mat-icon>
+        <span>{{translator.t('myProfile')}}</span>
+      </a>
+      <button mat-menu-item type="button" (click)="session.logout(router)">
+        <mat-icon class="material-symbols-rounded">logout</mat-icon>
+        <span>{{translator.t('exit')}}</span>
+      </button>
+    </mat-menu>
   </mat-toolbar>
 
   <div class="admin-container">

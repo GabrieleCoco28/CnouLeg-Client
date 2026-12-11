@@ -1,0 +1,15 @@
+<button mat-icon-button type="button" class="language-button" [matMenuTriggerFor]="languageMenu"
+  [matTooltip]="translator.t('language')" [attr.aria-label]="translator.t('language')">
+  <mat-icon class="material-symbols-rounded">translate</mat-icon>
+</button>
+<mat-menu #languageMenu xPosition="before" class="note-sort-menu language-menu">
+  <div class="note-sort-menu-title" aria-hidden="true">{{translator.t('language')}}</div>
+  @for (language of languages; track language.code) {
+  <!-- Il nome di ogni lingua è scritto nella lingua stessa: chi non capisce quella attuale la riconosce -->
+  <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="language.code === current"
+    [attr.lang]="language.code" [class.is-selected]="language.code === current" (click)="choose(language.code)">
+    <mat-icon class="material-symbols-rounded">{{language.code === current ? 'check' : ''}}</mat-icon>
+    <span>{{language.name}}</span>
+  </button>
+  }
+</mat-menu>

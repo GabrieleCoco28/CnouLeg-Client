@@ -3,6 +3,24 @@ import { Injectable } from '@angular/core';
 export type Language = 'it' | 'en';
 export type Translation = Record<Language, string>;
 
+/** Lingue dell'interfaccia, ognuna col nome scritto in quella lingua */
+export const LANGUAGES: { code: Language; name: string }[] = [
+  { code: 'it', name: 'Italiano' },
+  { code: 'en', name: 'English' },
+];
+/** Dove resta la lingua scelta a mano dal menu */
+export const LANGUAGE_STORAGE_KEY = 'cnouleg-language';
+
+/**
+ * Lingua dell'interfaccia: prima quella scelta a mano (salvata), poi la prima
+ * lingua del browser che il sito conosce, altrimenti l'inglese.
+ */
+export function pickLanguage(saved: string | null, browserLanguages: readonly string[]): Language {
+  const known = (value: string | null | undefined): Language | null =>
+    LANGUAGES.find(({ code }) => value?.toLowerCase().split('-')[0] === code)?.code ?? null;
+  return known(saved) ?? browserLanguages.map(known).find((lang) => lang !== null) ?? 'en';
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -1348,6 +1366,10 @@ export class TranslatorService {
       it: '{x} su 5',
       en: '{x} out of 5',
     },
+    language: {
+      it: 'Lingua',
+      en: 'Language',
+    },
     sortBy: {
       it: 'Ordina per',
       en: 'Sort by',
@@ -1696,6 +1718,10 @@ export class TranslatorService {
     adminPanel: {
       it: "Pannello",
       en: "Panel",
+    },
+    backToSearch: {
+      it: 'Esci dal pannello e torna alla ricerca',
+      en: 'Leave the panel and go back to search',
     },
     openInPanel: {
       it: "Apri nel pannello",
@@ -2285,8 +2311,27 @@ export class TranslatorService {
     QUOTE: { it: 'Citazione', en: 'Quote' },
     CITE: { it: 'Citazione', en: 'Cite' },
   };
-  /** Lingua dell'interfaccia, calcolata una sola volta dal browser */
+  /** Lingua dell'interfaccia, decisa una sola volta all'avvio (cambiarla ricarica la pagina) */
   private readonly language: Language = TranslatorService.detectLanguage();
+
+  constructor() {
+    // Lettori di schermo, sillabazione e correttore del browser seguono la lingua del sito
+    document.documentElement.lang = this.language;
+  }
+
+  /**
+   * Salva la lingua scelta e ricarica la pagina: così anche le etichette
+   * fissate all'avvio (paginazione, stepper) e le date passano alla nuova lingua.
+   */
+  public setLanguage(language: Language): void {
+    if (language === this.language) return;
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    this.reload();
+  }
+
+  protected reload(): void {
+    location.reload();
+  }
 
   public getLanguage(): Language {
     return this.language;
@@ -2320,8 +2365,13 @@ export class TranslatorService {
   }
 
   private static detectLanguage(): Language {
-    const lang = navigator.language.toLowerCase();
-    if (lang.startsWith('it')) return 'it';
-    return 'en';
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    } catch {
+      // localStorage bloccato (es. cookie disattivati): si usa il browser
+    }
+    const browser = navigator.languages?.length ? navigator.languages : [navigator.language];
+    return pickLanguage(saved, browser);
   }
 }

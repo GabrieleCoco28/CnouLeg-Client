@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { TranslatorService } from './translator.service';
+import { LANGUAGE_STORAGE_KEY, TranslatorService, pickLanguage } from './translator.service';
 
 describe('TranslatorService', () => {
   let translator: TranslatorService;
@@ -36,10 +36,48 @@ describe('TranslatorService', () => {
     expect(translator.t('chiaveCheNonEsiste')).toBe('chiaveCheNonEsiste');
   });
 
-  it('traduce nella lingua del browser', () => {
+  it('traduce nella lingua scelta', () => {
     const language = translator.getLanguage();
     expect(['it', 'en']).toContain(language);
     expect(translator.t('cancel')).toBe(translator.labels.cancel[language]);
+  });
+
+  describe('scelta della lingua', () => {
+    afterEach(() => localStorage.removeItem(LANGUAGE_STORAGE_KEY));
+
+    it('la lingua salvata vince su quella del browser', () => {
+      expect(pickLanguage('en', ['it-IT'])).toBe('en');
+      expect(pickLanguage('it', ['en-US'])).toBe('it');
+    });
+
+    it('senza scelta salvata usa la prima lingua del browser che il sito conosce', () => {
+      expect(pickLanguage(null, ['it-IT', 'en'])).toBe('it');
+      expect(pickLanguage(null, ['de-DE', 'IT'])).toBe('it');
+      expect(pickLanguage(null, ['en-GB'])).toBe('en');
+    });
+
+    it('altrimenti l\'inglese, anche con un valore salvato non valido', () => {
+      expect(pickLanguage(null, ['de-DE', 'fr'])).toBe('en');
+      expect(pickLanguage('xx', [])).toBe('en');
+    });
+
+    it('cambiare lingua la salva e ricarica la pagina; la stessa lingua non fa nulla', () => {
+      const reload = vi.spyOn(translator as unknown as { reload(): void }, 'reload').mockImplementation(() => {});
+      const current = translator.getLanguage();
+      const other = current === 'it' ? 'en' : 'it';
+
+      translator.setLanguage(current);
+      expect(reload).not.toHaveBeenCalled();
+      expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull();
+
+      translator.setLanguage(other);
+      expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe(other);
+      expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it('la pagina dichiara la lingua del sito', () => {
+      expect(document.documentElement.lang).toBe(translator.getLanguage());
+    });
   });
 
   it('il voto ha un decimale con il separatore della lingua', () => {
