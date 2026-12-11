@@ -41,10 +41,7 @@ export class NoteCardComponent {
 
   /** Media con un decimale, con la virgola in italiano: 4,6 */
   get ratingValue(): string {
-    return (this.note.avg_rating ?? 0).toLocaleString(this.translator.getLanguage(), {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    });
+    return this.translator.formatRating(this.note.avg_rating);
   }
 
   /** Numero di voti accanto alla stella: con l'ordine per voto spiega perché 4,6 sta sopra 5,0 */

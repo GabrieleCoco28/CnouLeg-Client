@@ -137,7 +137,7 @@
       <div class="rating-stats">
         <div class="avg-rating">
           <mat-icon class="material-symbols-rounded filled star-icon">star</mat-icon>
-          <span>{{noteInfo.avg_rating | number: '1.1-1'}}</span>
+          <span>{{translator.formatRating(noteInfo.avg_rating)}}</span>
         </div>
 
         <span class="stats-dot" aria-hidden="true">•</span>

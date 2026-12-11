@@ -84,15 +84,16 @@
       @if (group.target_author_role !== 'user') {
       <span class="role-chip role-{{group.target_author_role}}">{{translator.t('staffRole_' + group.target_author_role)}}</span>
       }
+      <!-- Prima del chip del blocco, che è lungo: su schermi stretti va a capo lui, non l'icona da sola -->
+      <a mat-icon-button class="small-icon-btn" [routerLink]="['/admin/users', group.target_author_id]"
+        [matTooltip]="translator.t('openUserCard')" [attr.aria-label]="translator.t('openUserCard')">
+        <mat-icon class="material-symbols-rounded">manage_accounts</mat-icon>
+      </a>
       @if (group.target_author_ban) {
       <span class="ban-chip">
         {{group.target_author_ban.permanent ? translator.t('bannedPermanently') : translator.t('bannedUntil') + ' ' + (group.target_author_ban.until | date:'dd/MM/yyyy')}}
       </span>
       }
-      <a mat-icon-button class="small-icon-btn" [routerLink]="['/admin/users', group.target_author_id]"
-        [matTooltip]="translator.t('openUserCard')" [attr.aria-label]="translator.t('openUserCard')">
-        <mat-icon class="material-symbols-rounded">manage_accounts</mat-icon>
-      </a>
     </div>
 
     <!-- Contenuto com'era quando è stato segnalato: solo testo -->

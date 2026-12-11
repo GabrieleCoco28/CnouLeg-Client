@@ -37,6 +37,15 @@ interface SearchParams {
   sort: NoteSort;
 }
 
+/** Un filtro attivo mostrato come chip sotto la barra di ricerca */
+export interface ActiveFilterChip {
+  key: string;
+  kind: 'rating' | 'subject' | 'school' | 'tag';
+  value: string;
+  label: string;
+  icon?: string;
+}
+
 interface SearchRequest extends SearchParams {
   // true se la ricerca è partita dalla digitazione: niente spinner né scroll
   silent: boolean;
@@ -67,6 +76,27 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
       (school && school !== 'all' ? 1 : 0) +
       (tags?.length ?? 0)
     );
+  }
+
+  /** Filtri attivi come chip (voto, materia, livello, poi i tag), ognuno con la sua x */
+  get activeFilterChips(): ActiveFilterChip[] {
+    const { rating, tags, subject, school } = this.filters;
+    const chips: ActiveFilterChip[] = [];
+    if (rating > 0) {
+      chips.push({ key: 'rating', kind: 'rating', value: String(rating), icon: 'star',
+        label: this.translator.t(rating === 1 ? 'ratingAtLeastOne' : 'ratingAtLeast').replace('{n}', String(rating)) });
+    }
+    if (subject && subject !== 'all') {
+      chips.push({ key: 'subject', kind: 'subject', value: subject,
+        icon: this.translator.getSubjectIcon(subject) ?? 'description', label: this.translator.translateSubject(subject) });
+    }
+    if (school && school !== 'all') {
+      chips.push({ key: 'school', kind: 'school', value: school, icon: 'school', label: this.translator.translateClass(school) });
+    }
+    for (const tag of tags ?? []) {
+      chips.push({ key: 'tag:' + tag, kind: 'tag', value: tag, icon: 'sell', label: tag });
+    }
+    return chips;
   }
 
   // Opzionale: se hai una lista fissa di valori ammessi, inseriscili qui
@@ -339,6 +369,28 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
       queryParamsHandling: 'merge',
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /** x su un chip: toglie solo quel filtro dall'URL (testo e ordine restano) */
+  removeFilter(chip: ActiveFilterChip): void {
+    const queryParams: Record<string, string | null> = {};
+    if (chip.kind === 'tag') {
+      const tags = this.filters.tags.filter((tag) => tag !== chip.value);
+      queryParams['tags'] = tags.length > 0 ? tags.join(',') : null;
+    } else {
+      queryParams[chip.kind] = null;
+    }
+    this.navigateFilters(queryParams);
+  }
+
+  /** Toglie tutti i filtri insieme */
+  clearFilters(): void {
+    this.navigateFilters({ rating: null, tags: null, subject: null, school: null });
+  }
+
+  private navigateFilters(queryParams: Record<string, string | null>): void {
+    StaticVariables.elementID = '';
+    this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge' });
   }
 
   onSearchInput(value: string): void {

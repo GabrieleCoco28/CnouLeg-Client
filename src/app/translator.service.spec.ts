@@ -42,6 +42,13 @@ describe('TranslatorService', () => {
     expect(translator.t('cancel')).toBe(translator.labels.cancel[language]);
   });
 
+  it('il voto ha un decimale con il separatore della lingua', () => {
+    const decimal = translator.getLanguage() === 'it' ? ',' : '.';
+    expect(translator.formatRating(4.25)).toBe('4' + decimal + '3');
+    expect(translator.formatRating(5)).toBe('5' + decimal + '0');
+    expect(translator.formatRating(undefined)).toBe('0' + decimal + '0');
+  });
+
   it('il titolo dei callout non dipende da maiuscole e minuscole', () => {
     expect(translator.calloutTitle('note')).toBe(translator.calloutTitle('NOTE'));
     expect(translator.calloutTitle('sconosciuto')).toBeNull();

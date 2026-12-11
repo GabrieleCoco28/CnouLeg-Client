@@ -2193,6 +2193,26 @@ export class TranslatorService {
       it: "Solo le azioni di questa persona",
       en: "Only this person's actions",
     },
+    activeFilters: {
+      it: "Filtri attivi",
+      en: "Active filters",
+    },
+    ratingAtLeastOne: {
+      it: "Da 1 stella",
+      en: "1+ stars",
+    },
+    ratingAtLeast: {
+      it: "Da {n} stelle",
+      en: "{n}+ stars",
+    },
+    removeFilterX: {
+      it: "Togli il filtro {x}",
+      en: "Remove filter {x}",
+    },
+    clearFilters: {
+      it: "Togli tutti",
+      en: "Clear all",
+    },
     removeFilter: {
       it: "Togli il filtro",
       en: "Remove filter",
@@ -2270,6 +2290,11 @@ export class TranslatorService {
 
   public getLanguage(): Language {
     return this.language;
+  }
+
+  /** Voto medio con un decimale nella lingua scelta: 4,6 in italiano, 4.6 in inglese */
+  public formatRating(value: number | null | undefined): string {
+    return (value ?? 0).toLocaleString(this.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   }
 
   /** Etichetta tradotta; se la chiave non esiste restituisce la chiave stessa */

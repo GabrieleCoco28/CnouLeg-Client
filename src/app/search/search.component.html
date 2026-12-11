@@ -24,6 +24,29 @@
 
         <app-note-sort class="sort-btn" [compact]="true" [value]="sort" (valueChange)="setSort($event)"></app-note-sort>
       </div>
+
+      <!-- Filtri attivi: si tolgono uno per volta da qui, o tutti insieme dal dialog -->
+      @if (activeFilterChips; as chips) {
+      @if (chips.length > 0) {
+      <div class="active-filters" role="list" [attr.aria-label]="translator.t('activeFilters')">
+        @for (chip of chips; track chip.key) {
+        <span class="active-filter" role="listitem" [class.is-rating]="chip.kind === 'rating'">
+          @if (chip.icon) {
+          <mat-icon class="material-symbols-rounded active-filter-icon" aria-hidden="true">{{chip.icon}}</mat-icon>
+          }
+          <span class="active-filter-label">{{chip.label}}</span>
+          <button mat-icon-button type="button" class="active-filter-remove" (click)="removeFilter(chip)"
+            [attr.aria-label]="translator.t('removeFilterX').replace('{x}', chip.label)">
+            <mat-icon class="material-symbols-rounded">close</mat-icon>
+          </button>
+        </span>
+        }
+        @if (chips.length > 1) {
+        <button type="button" class="active-filters-clear" (click)="clearFilters()">{{translator.t('clearFilters')}}</button>
+        }
+      </div>
+      }
+      }
     </div>
 
     <div class="results-list">
