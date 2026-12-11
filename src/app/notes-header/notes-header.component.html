@@ -9,10 +9,20 @@
   </button>
   }
   @if (data.markdown) {
-  <button mat-icon-button class="share-button" (click)="downloadMarkdown()"
-    [matTooltip]="translator.t('downloadMarkdown')" [attr.aria-label]="translator.t('downloadMarkdown')">
+  <button mat-icon-button class="share-button" [matMenuTriggerFor]="downloadMenu"
+    [matTooltip]="translator.t('downloadNote')" [attr.aria-label]="translator.t('downloadNote')">
     <mat-icon class="material-symbols-rounded">download</mat-icon>
   </button>
+  <mat-menu #downloadMenu xPosition="before">
+    <button mat-menu-item (click)="downloadMarkdown()">
+      <mat-icon class="material-symbols-rounded">markdown</mat-icon>
+      <span>{{translator.t('downloadMarkdown')}}</span>
+    </button>
+    <button mat-menu-item (click)="exportPdf.emit()">
+      <mat-icon class="material-symbols-rounded">picture_as_pdf</mat-icon>
+      <span>{{translator.t('exportPdf')}}</span>
+    </button>
+  </mat-menu>
   }
   <button mat-icon-button class="share-button" (click)="copyUrlToClipboard()">
     <mat-icon class="material-symbols-rounded">share</mat-icon>

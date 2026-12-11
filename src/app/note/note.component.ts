@@ -91,6 +91,8 @@ export class NoteComponent implements OnInit, OnDestroy {
   );
   /** Il prossimo (ready) è un nuovo rendering dovuto al cambio di tema */
   private themeRerender = false;
+  /** Esportazione in PDF in corso (fino alla chiusura della finestra di stampa) */
+  private exporting = false;
 
   constructor(
     public cnoulegAPIService: CnouLegAPIService,
@@ -287,6 +289,56 @@ export class NoteComponent implements OnInit, OnDestroy {
       await Promise.all([document.fonts?.ready, ...images]);
     };
     await Promise.race([rendered(), new Promise((resolve) => setTimeout(resolve, RENDER_TIMEOUT_MS))]);
+  }
+
+  /**
+   * Esporta in PDF solo il markdown disegnato, con la stampa del browser
+   * ("Salva come PDF"): formule, diagrammi e codice restano come nella pagina,
+   * nel tema che l'utente sta usando. Tutto il resto lo nasconde lo stile di
+   * stampa (body.printing-note in styles.scss).
+   */
+  async exportPdf(): Promise<void> {
+    if (this.exporting || !this.shownNoteId) return;
+    this.exporting = true;
+    const body = document.body;
+    const title = document.title;
+
+    const restore = () => {
+      window.removeEventListener('afterprint', restore);
+      body.classList.remove('printing-note');
+      document.title = title;
+      this.exporting = false;
+    };
+
+    this.spinner.show();
+    try {
+      await this.loadAllImages();
+    } finally {
+      this.spinner.hide();
+    }
+
+    // Nome proposto per il file: il titolo della nota
+    document.title = this.noteInfo.title?.trim() || title;
+    body.classList.add('printing-note');
+    window.addEventListener('afterprint', restore);
+    // Chrome desktop si ferma qui finché la finestra di stampa è aperta;
+    // su mobile può tornare subito: allora si ripristina con afterprint
+    window.print();
+  }
+
+  /** Le immagini caricate solo quando entrano nello schermo resterebbero vuote nel PDF */
+  private async loadAllImages(): Promise<void> {
+    const container: HTMLElement | undefined = this.markdownContainer?.nativeElement;
+    const images = [...(container?.querySelectorAll<HTMLImageElement>('img[loading="lazy"]') ?? [])];
+    images.forEach((img) => (img.loading = 'eager'));
+    await Promise.all(
+      images
+        .filter((img) => !img.complete)
+        .map((img) => new Promise((resolve) => {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        }))
+    );
   }
 
   /** Commento eliminato dal suo menu (con le sue risposte) */

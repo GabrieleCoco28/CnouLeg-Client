@@ -589,3 +589,133 @@ select:-webkit-autofill {
 /* Icone dei file nei diagrammi Mermaid treeView: colore del linguaggio o del tipo
    di file, per tema (generato da scripts/generate-treeview-icons.mjs) */
 @include tv.treeview-icon-colors;
+
+/*
+ * Esportazione in PDF di una nota (NoteComponent.exportPdf): si stampa solo il
+ * markdown disegnato (.note-content). Tutto ciò che non porta al markdown è
+ * nascosto; gli antenati perdono margini, sfondi e limiti di larghezza.
+ * Ciò che scorre in orizzontale nella pagina (codice, tabelle, formule,
+ * diagrammi) nel PDF va a capo o si adatta, altrimenti verrebbe tagliato.
+ */
+@media print {
+  /* Lo sfondo del body diventa quello della pagina: senza questa regola su html,
+     Chrome lo stamperebbe solo con "Grafica di sfondo" attiva */
+  html:has(> body.printing-note) {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.printing-note {
+    page: note-pdf;
+    height: auto;
+    margin: 0;
+    /* Il PDF segue il tema dell'app: sfondo della pagina compreso */
+    background: var(--app-bg) !important;
+    /* Sfondi (pagina, codice, callout, tabelle) anche senza "Grafica di sfondo" */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+
+    *:has(.note-content) > :not(:has(.note-content)):not(.note-content),
+    .cdk-overlay-container,
+    ngx-spinner {
+      display: none !important;
+    }
+
+    *:has(.note-content) {
+      display: block !important;
+      width: auto !important;
+      max-width: none !important;
+      height: auto !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      background: none !important;
+      box-shadow: none !important;
+      border: 0 !important;
+      visibility: visible !important;
+    }
+
+    .note-content {
+      margin: 0 !important;
+      padding: 16mm 14mm !important;
+      /* Il padding si ripete in cima e in fondo a ogni pagina, non solo alla prima e all'ultima */
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+
+      pre {
+        overflow: visible !important;
+        white-space: pre-wrap !important;
+        overflow-wrap: anywhere;
+
+        > code {
+          white-space: inherit !important;
+        }
+      }
+
+      /* I numeri di riga di Prism sono calcolati per righe che non vanno a capo */
+      pre.line-numbers {
+        padding-left: 1em !important;
+
+        .line-numbers-rows {
+          display: none !important;
+        }
+      }
+
+      .markdown-clipboard-toolbar,
+      .mermaid-zoom-controls {
+        display: none !important;
+      }
+
+      table {
+        display: table !important;
+        width: auto !important;
+        max-width: 100% !important;
+        overflow: visible !important;
+      }
+
+      thead {
+        display: table-header-group;
+      }
+
+      .katex-display {
+        overflow: visible !important;
+      }
+
+      .mermaid {
+        overflow: visible !important;
+        min-height: 0 !important;
+
+        &.mermaid-zoomable {
+          display: block !important;
+        }
+
+        > svg {
+          transform: none !important;
+        }
+      }
+
+      /* Non gli SVG: Mermaid dà ai diagrammi la loro larghezza naturale come max-width */
+      img {
+        max-width: 100% !important;
+      }
+
+      img,
+      tr,
+      .mermaid,
+      .katex-display {
+        break-inside: avoid;
+      }
+
+      h1, h2, h3, h4, h5, h6 {
+        break-after: avoid;
+      }
+    }
+  }
+}
+
+/* Pagine del PDF senza margini: Chrome non ha spazio per data, titolo e indirizzo
+   (intestazioni e piè di pagina). I margini li fa il padding di .note-content */
+@page note-pdf {
+  margin: 0;
+}

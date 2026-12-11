@@ -1,4 +1,4 @@
-import { Component, ElementRef, Input, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, Output, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { NavigationHistoryService } from '../navigation-history.service';
 
 import { CnouLegAPIService, Note } from '../cnou-leg-api.service';
@@ -22,6 +22,8 @@ export class NotesHeaderComponent {
   private dialog = inject(MatDialog);
   readonly session = inject(SessionService);
   @Input() data!: Note;
+  /** "Esporta in PDF": lo gestisce la pagina della nota, che ha il markdown disegnato */
+  @Output() exportPdf = new EventEmitter<void>();
   public isCurrentUser = false;
   /** Segnala: con una sessione, le note degli altri */
   public canReport = false;
