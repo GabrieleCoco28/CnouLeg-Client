@@ -18,7 +18,11 @@
 
   <div class="cropper-stage">
     @if (!ready) {
-    <mat-spinner diameter="36" strokeWidth="3" class="cropper-spinner"></mat-spinner>
+    <!-- Con una foto grande il cropper occupa la pagina per un po': la scritta resta leggibile anche se lo spinner si ferma -->
+    <div class="cropper-loading" role="status">
+      <mat-spinner diameter="40" strokeWidth="3"></mat-spinner>
+      <span>{{translator.t('imageLoading')}}</span>
+    </div>
     }
     @if (imageFile) {
     <image-cropper [imageFile]="imageFile" [maintainAspectRatio]="true" [containWithinAspectRatio]="true" [aspectRatio]="1"

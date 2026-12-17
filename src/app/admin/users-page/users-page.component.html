@@ -38,7 +38,8 @@
       <tr class="clickable-row" tabindex="0" (click)="open(user)" (keydown.enter)="open(user)">
         <td>
           <span class="user-cell">
-            <img class="avatar-sm" [src]="panel.avatarUrl(user.profile_pic_url)" alt="" loading="lazy">
+            <img class="avatar-sm" [src]="panel.avatarUrl(user.profile_pic_url)" alt="" loading="lazy"
+              (error)="panel.avatarFallback($event)">
             <span class="user-cell-text">
               <a class="author-link" [routerLink]="['/admin/users', user.id]" (click)="$event.stopPropagation()">{{user.username}}</a>
               @if (user.school || user.subject) {

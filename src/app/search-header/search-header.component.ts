@@ -1,6 +1,7 @@
 import { Component, ElementRef, ViewChild, ChangeDetectionStrategy, AfterViewInit } from '@angular/core';
 import { TranslatorService } from '../translator.service';
-import { CnouLegAPIService } from '../cnou-leg-api.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CnouLegAPIService, avatarBackground } from '../cnou-leg-api.service';
 import { Router } from '@angular/router';
 import { SessionService } from '../session.service';
 
@@ -22,7 +23,12 @@ export class SearchHeaderComponent implements AfterViewInit {
     public cnoulegAPIService: CnouLegAPIService,
     public router: Router,
     public session: SessionService
-  ) { }
+  ) {
+    // Foto cambiata dal profilo (anche a salvataggio finito dopo il cambio di pagina)
+    this.cnoulegAPIService.avatarChanged$.pipe(takeUntilDestroyed()).subscribe((url) => {
+      if (this.avatar) this.avatar.nativeElement.style.backgroundImage = avatarBackground(url);
+    });
+  }
 
   ngAfterViewInit(): void {
     this.auth();
@@ -49,9 +55,9 @@ export class SearchHeaderComponent implements AfterViewInit {
 
           this.cnoulegAPIService.getUserByJwt().subscribe((v) => {
             if (!v.users[0]?.profile_pic_url) {
-              this.avatar.nativeElement.style.backgroundImage = `url(../../assets/default.svg)`;
+              this.avatar.nativeElement.style.backgroundImage = avatarBackground(null);
             } else {
-              this.avatar.nativeElement.style.backgroundImage = `url(${this.cnoulegAPIService.apiUrl}/profile_pics/${v.users[0].profile_pic_url})`;
+              this.avatar.nativeElement.style.backgroundImage = avatarBackground(this.cnoulegAPIService.profilePicUrl(v.users[0].profile_pic_url));
             }
           });
         },

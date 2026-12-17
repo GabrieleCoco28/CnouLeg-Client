@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { AvatarCropDialogComponent } from '../avatar-crop-dialog/avatar-crop-dialog.component';
+import { DEFAULT_AVATAR_URL } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
-
-/** Sagoma mostrata quando l'utente non ha un'immagine del profilo */
-export const DEFAULT_AVATAR_URL = 'assets/default.svg';
 
 /**
  * Immagine del profilo con il pulsante per cambiarla, uguale nella modifica

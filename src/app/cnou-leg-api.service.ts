@@ -1,8 +1,22 @@
 import { HttpClient, HttpContext, HttpErrorResponse, HttpEventType, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, filter, map, of, switchMap, tap, throwError } from 'rxjs';
+import { Observable, Subject, filter, map, of, switchMap, tap, throwError } from 'rxjs';
 import { AI_TIMEOUT_MS, HANDLED_ERRORS, REQUEST_TIMEOUT, UPLOAD_TIMEOUT_MS } from './api-error.interceptor';
+
+/** Sagoma mostrata quando l'utente non ha un'immagine del profilo */
+export const DEFAULT_AVATAR_URL = 'assets/default.svg';
+
+/**
+ * Valore di background-image per un avatar: sotto l'immagine c'è quella
+ * predefinita, che si vede se la prima non si carica (es. 404 su una foto
+ * cambiata dopo che la pagina era già aperta).
+ */
+export function avatarBackground(url: string | null | undefined): string {
+  return url && url !== DEFAULT_AVATAR_URL
+    ? `url("${url}"), url("${DEFAULT_AVATAR_URL}")`
+    : `url("${DEFAULT_AVATAR_URL}")`;
+}
 
 export interface Note {
   _id: string,
@@ -375,7 +389,20 @@ export class CnouLegAPIService {
     });
   }
 
-  public updateUser(imageData: Blob | null, username: string, bio: string, birthdate: string, role: string, school: string, subject: string, gender: string, pic_deleted: boolean ) {
+  /** Indirizzo dell'immagine del profilo, o la sagoma predefinita se non ce l'ha */
+  public profilePicUrl(profilePic: string | null | undefined): string {
+    return profilePic?.trim() ? `${this.apiUrl}/profile_pics/${profilePic}` : DEFAULT_AVATAR_URL;
+  }
+
+  /**
+   * Nuova immagine del profilo salvata (indirizzo, o la sagoma se è stata tolta).
+   * Le barre in pagina aggiornano l'avatar senza aspettare la navigazione
+   * successiva: il salvataggio può finire quando si è già cambiato pagina.
+   */
+  public readonly avatarChanged$ = new Subject<string>();
+
+  /** Il server risponde col nome della nuova immagine ('' se non c'è) */
+  public updateUser(imageData: Blob | null, username: string, bio: string, birthdate: string, role: string, school: string, subject: string, gender: string, pic_deleted: boolean ): Observable<{ status: number; profile_pic_url: string }> {
     const url = this.apiUrl + "/api/user";
     let formData = new FormData();
     if(imageData !== null) {
@@ -391,7 +418,7 @@ export class CnouLegAPIService {
       formData.append('gender', gender);
     if(pic_deleted)
       formData.append('pic_deleted', "true");
-    return this.http.put(url, formData, { context: errorContext([], UPLOAD_TIMEOUT_MS) });
+    return this.http.put<{ status: number; profile_pic_url: string }>(url, formData, { context: errorContext([], UPLOAD_TIMEOUT_MS) });
   }
 
   public uploadNote(images: File[], videos: File[], documents: File[], title: string, subject: string, school: string, tags: string[], description: string, markdown: string, onProgress?: UploadProgress): Observable<{ status: number; id: string }> {

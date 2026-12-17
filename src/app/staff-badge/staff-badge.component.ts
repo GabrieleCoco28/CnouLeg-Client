@@ -14,7 +14,7 @@ import { TranslatorService } from '../translator.service';
   template: `
     @if (role === 'moderator' || role === 'admin') {
     <span [class]="'staff-badge is-' + role" [attr.title]="translator.t('staffRole_' + role)">
-      <mat-icon class="material-symbols-rounded" aria-hidden="true">{{role === 'admin' ? 'admin_panel_settings' : 'shield_person'}}</mat-icon>
+      <mat-icon class="material-symbols-rounded" aria-hidden="true">{{role === 'admin' ? 'shield_person' : 'gavel'}}</mat-icon>
       <span class="staff-badge-label">{{translator.t('staffRole_' + role)}}</span>
     </span>
     }

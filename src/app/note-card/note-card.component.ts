@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { Note } from '../cnou-leg-api.service';
+import { Note, avatarBackground } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
 
 export interface NoteCardChipFilter {
@@ -32,6 +32,9 @@ export class NoteCardComponent {
 
   /** Click su una chip: il genitore la usa come unico filtro di ricerca */
   @Output() chipFilter = new EventEmitter<NoteCardChipFilter>();
+
+  /** Immagine dell'autore con la sagoma sotto, se non si carica */
+  readonly avatarBackground = avatarBackground;
 
   constructor(public translator: TranslatorService) {}
 

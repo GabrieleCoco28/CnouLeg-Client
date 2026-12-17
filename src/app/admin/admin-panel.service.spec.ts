@@ -25,7 +25,8 @@ describe('AdminPanelService', () => {
         { provide: SessionService, useValue: session },
         { provide: Router, useValue: { navigateByUrl: navigate } },
         { provide: MatSnackBar, useValue: { open: snackOpen } },
-        { provide: CnouLegAPIService, useValue: { apiUrl: 'https://api.test' } },
+        // Indirizzo delle foto: il metodo vero, sull'indirizzo finto
+        { provide: CnouLegAPIService, useValue: { apiUrl: 'https://api.test', profilePicUrl: CnouLegAPIService.prototype.profilePicUrl } },
       ],
     });
     panel = TestBed.inject(AdminPanelService);
@@ -59,6 +60,16 @@ describe('AdminPanelService', () => {
   it('avatarUrl punta alla foto sul server o a quella predefinita', () => {
     expect(panel.avatarUrl('foto.webp')).toBe('https://api.test/profile_pics/foto.webp');
     expect(panel.avatarUrl('')).toBe('assets/default.svg');
+  });
+
+  it('una foto che non si carica lascia il posto alla sagoma, una volta sola', () => {
+    const img = document.createElement('img');
+    img.src = 'https://api.test/profile_pics/vecchia.webp';
+    panel.avatarFallback({ target: img } as unknown as Event);
+    expect(img.src.endsWith('assets/default.svg')).toBe(true);
+    const fallback = img.src;
+    panel.avatarFallback({ target: img } as unknown as Event);
+    expect(img.src).toBe(fallback);
   });
 
   describe('errori delle azioni', () => {

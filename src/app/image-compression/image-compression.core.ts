@@ -63,6 +63,25 @@ export const SCAN_COMPRESSION: ImageCompressionOptions = {
   thumbSquare: false,
 };
 
+/**
+ * Foto del profilo, prima del ritaglio: l'avatar finale è 256×256, quindi
+ * ~4 MP lasciano margine anche per ritagliare un dettaglio. Ridotta qui, in
+ * un worker, il cropper non deve decodificare una foto da 12-50 MP bloccando
+ * la pagina (spinner fermo per secondi sui telefoni).
+ */
+export const AVATAR_SOURCE_COMPRESSION: ImageCompressionOptions = {
+  maxPixels: 4_000_000,
+  maxSide: 4096,
+  photoQuality: 0.92,
+  graphicsQuality: 0.92,
+  jpegQuality: 0.92,
+  keepBelowBytes: 300 * 1024,
+  minSaving: 0.1,
+  // La miniatura non si usa: la più piccola possibile
+  thumbSize: 16,
+  thumbSquare: true,
+};
+
 export interface CompressedImage {
   /** Immagine da caricare: quella originale se comprimerla non conveniva */
   blob: Blob;

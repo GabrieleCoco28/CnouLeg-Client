@@ -1,8 +1,8 @@
-import { Component, ElementRef, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ElementRef, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { NavigationHistoryService } from '../navigation-history.service';
 
 import { ActivatedRoute, Router } from '@angular/router';
-import { CnouLegAPIService, DEFAULT_NOTE_SORT, Note, NoteSort, User, parseNoteSort } from '../cnou-leg-api.service';
+import { CnouLegAPIService, DEFAULT_AVATAR_URL, DEFAULT_NOTE_SORT, Note, NoteSort, User, parseNoteSort } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
 import { FormControl, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -10,7 +10,6 @@ import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipb
 import { MatDialog } from '@angular/material/dialog';
 import { AccessDialogComponent } from '../access-dialog/access-dialog.component';
 import { isAuthError } from '../api-error.interceptor';
-import { DEFAULT_AVATAR_URL } from '../avatar-picker/avatar-picker.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { ReportDialogComponent } from '../report-dialog/report-dialog.component';
 import { SessionService } from '../session.service';
@@ -27,6 +26,7 @@ import { Subscription } from 'rxjs';
 export class UserComponent {
   private nav = inject(NavigationHistoryService);
   private dialog = inject(MatDialog);
+  private cdr = inject(ChangeDetectorRef);
   readonly session = inject(SessionService);
   @ViewChild('usernameRef') usernameRef!: ElementRef<HTMLInputElement>;
   @ViewChild('birthRef') birthRef!: ElementRef<HTMLInputElement>;
@@ -90,11 +90,7 @@ export class UserComponent {
             this.userInfo = response.users[0];
             this.isCurrentUser =
               cnoulegAPIService.getUserIdFromJWT() === params['id'];
-            if (this.userInfo.profile_pic_url.trim().length > 0)
-              this.currentAvatarUrl =
-                cnoulegAPIService.apiUrl +
-                '/profile_pics/' +
-                this.userInfo.profile_pic_url;
+            this.currentAvatarUrl = cnoulegAPIService.profilePicUrl(this.userInfo.profile_pic_url);
 
             this.roleValue = this.userInfo.role;
             this.genderValue = this.userInfo.gender ?? '';
@@ -220,6 +216,8 @@ export class UserComponent {
       this.roleValue.trim().length <= 0 ? this.userInfo!.role : this.roleValue;
     this.userInfo!.gender = this.genderValue || this.userInfo!.gender;
     this.lastSavedAvatarUrl = this.currentAvatarUrl;
+    // Anteprima (URL blob:) inviata con questo salvataggio
+    const sentPreviewUrl = this.pendingAvatarUrl;
     this.cnoulegAPIService
       .updateUser(
         this.currentAvatarUrl !== this.defaultAvatarUrl ? this.pendingAvatar : null,
@@ -233,6 +231,20 @@ export class UserComponent {
         this.currentAvatarUrl === this.defaultAvatarUrl
       )
       .subscribe({
+        // Salvato: al posto dell'anteprima l'immagine del server, col nome nuovo
+        next: (res) => {
+          const savedUrl = this.cnoulegAPIService.profilePicUrl(res.profile_pic_url);
+          if (this.userInfo) this.userInfo.profile_pic_url = res.profile_pic_url ?? '';
+          // Se intanto si è scelta un'altra immagine da salvare, l'anteprima resta quella
+          if (this.currentAvatarUrl === this.lastSavedAvatarUrl) this.currentAvatarUrl = savedUrl;
+          this.lastSavedAvatarUrl = savedUrl;
+          // L'anteprima inviata non serve più: si libera la memoria del blob
+          if (this.pendingAvatarUrl === sentPreviewUrl) this.setPendingAvatar(null);
+          else if (sentPreviewUrl) URL.revokeObjectURL(sentPreviewUrl);
+          this.cnoulegAPIService.avatarChanged$.next(savedUrl);
+          // La risposta arriva fuori dal giro di aggiornamento di Angular: si chiede di ridisegnare
+          this.cdr.markForCheck();
+        },
         // Modifiche non salvate: il profilo torna com'era (messaggio dall'intercettore)
         error: (err) => {
           this.userInfo = previousInfo;
@@ -240,6 +252,7 @@ export class UserComponent {
           this.genderValue = previousInfo.gender;
           this.currentAvatarUrl = previousAvatarUrl;
           this.lastSavedAvatarUrl = previousAvatarUrl;
+          this.cdr.markForCheck();
           if (isAuthError(err)) this.dialog.open(AccessDialogComponent);
         },
       });

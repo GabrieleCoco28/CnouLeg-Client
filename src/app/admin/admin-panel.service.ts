@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable, map, of } from 'rxjs';
 import { isAuthError, isPermissionDenied } from '../api-error.interceptor';
-import { CnouLegAPIService, StaffRole } from '../cnou-leg-api.service';
+import { CnouLegAPIService, DEFAULT_AVATAR_URL, StaffRole } from '../cnou-leg-api.service';
 import { NO_PERMISSION_MESSAGE, WRONG_PASSWORD_MESSAGE, serverError, serverErrorText } from '../server-messages';
 import { SessionService } from '../session.service';
 import { TranslatorService } from '../translator.service';
@@ -49,7 +49,16 @@ export class AdminPanelService {
   }
 
   avatarUrl(profilePic: string | null | undefined): string {
-    return profilePic ? `${this.api.apiUrl}/profile_pics/${profilePic}` : 'assets/default.svg';
+    return this.api.profilePicUrl(profilePic);
+  }
+
+  /**
+   * Immagine che non si carica (es. 404 su una foto cambiata dopo che la
+   * pagina era aperta): al suo posto la sagoma, una volta sola.
+   */
+  avatarFallback(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (!img.src.endsWith(DEFAULT_AVATAR_URL)) img.src = DEFAULT_AVATAR_URL;
   }
 
   /** Messaggio del server, tradotto se noto */

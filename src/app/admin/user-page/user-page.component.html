@@ -14,7 +14,7 @@
 <!-- Profilo e stato -->
 <section class="admin-card user-summary">
   <div class="user-summary-head">
-    <img class="avatar-lg" [src]="panel.avatarUrl(user.profile_pic_url)" alt="">
+    <img class="avatar-lg" [src]="panel.avatarUrl(user.profile_pic_url)" alt="" (error)="panel.avatarFallback($event)">
     <div class="user-summary-text">
       <h2 class="user-summary-name">
         <span>{{user.username}}</span>

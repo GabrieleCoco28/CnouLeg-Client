@@ -6,7 +6,7 @@
     @if (linkAuthor) {
     <a class="author-info is-link" [routerLink]="'/user/' + note.author_id" (click)="$event.stopPropagation()">
       <span [class]="'comment-avatar _' + note.author_id"
-        [style.background-image]="avatarUrl ? 'url(' + avatarUrl + ')' : null"></span>
+        [style.background-image]="avatarUrl ? avatarBackground(avatarUrl) : null"></span>
       <span class="author-name">{{authorName ?? note.author_name}}</span>
       <app-staff-badge class="compact-on-mobile" [role]="note.author_staff_role"></app-staff-badge>
       <span class="note-date">{{note.data_last_modified | date:"dd/MM/yyyy"}}</span>
@@ -14,7 +14,7 @@
     } @else {
     <span class="author-info">
       <span [class]="'comment-avatar _' + note.author_id"
-        [style.background-image]="avatarUrl ? 'url(' + avatarUrl + ')' : null"></span>
+        [style.background-image]="avatarUrl ? avatarBackground(avatarUrl) : null"></span>
       <span class="author-name">{{authorName ?? note.author_name}}</span>
       <app-staff-badge class="compact-on-mobile" [role]="note.author_staff_role"></app-staff-badge>
       <span class="note-date">{{note.data_last_modified | date:"dd/MM/yyyy"}}</span>

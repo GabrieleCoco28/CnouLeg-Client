@@ -1,7 +1,6 @@
 import { Component, ChangeDetectionStrategy, ViewEncapsulation, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { CnouLegAPIService } from '../../cnou-leg-api.service';
-import { AdminPanelService } from '../admin-panel.service';
+import { CnouLegAPIService, avatarBackground } from '../../cnou-leg-api.service';
 import { NavigationHistoryService } from '../../navigation-history.service';
 import { SessionService } from '../../session.service';
 import { TranslatorService } from '../../translator.service';
@@ -22,7 +21,6 @@ import { TranslatorService } from '../../translator.service';
 export class AdminShellComponent implements OnInit {
   private readonly nav = inject(NavigationHistoryService);
   private readonly api = inject(CnouLegAPIService);
-  private readonly panel = inject(AdminPanelService);
   readonly router = inject(Router);
   readonly session = inject(SessionService);
   readonly translator = inject(TranslatorService);
@@ -30,12 +28,12 @@ export class AdminShellComponent implements OnInit {
   /** Chi è nel pannello (il guard lo apre solo allo staff con una sessione valida) */
   readonly userId: string | undefined = this.api.getUserIdFromJWT();
   /** Immagine profilo nell'avatar in alto; quella predefinita finché non arriva */
-  avatarUrl = `url(${this.panel.avatarUrl(null)})`;
+  avatarUrl = avatarBackground(null);
 
   ngOnInit(): void {
     if (!this.userId) return;
     this.api.getUserByJwt().subscribe((res) => {
-      this.avatarUrl = `url(${this.panel.avatarUrl(res.users[0]?.profile_pic_url)})`;
+      this.avatarUrl = avatarBackground(this.api.profilePicUrl(res.users[0]?.profile_pic_url));
     });
   }
 

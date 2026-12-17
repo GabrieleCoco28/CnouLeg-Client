@@ -8,7 +8,7 @@ import {
   OnDestroy
 } from '@angular/core';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { CnouLegAPIService, DEFAULT_NOTE_SORT, Note, NoteSort, User, Users, parseNoteSort } from '../cnou-leg-api.service';
+import { CnouLegAPIService, DEFAULT_NOTE_SORT, avatarBackground, Note, NoteSort, User, Users, parseNoteSort } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
 import { StaticVariables } from '../static-variables';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -171,7 +171,7 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
                     if (v.profile_pic_url && v.profile_pic_url.trim().length > 0) {
                       e.setAttribute(
                         'style',
-                        `background-image: url(${this.cnoulegAPIService.apiUrl}/profile_pics/${v.profile_pic_url})`
+                        `background-image: ${avatarBackground(this.cnoulegAPIService.profilePicUrl(v.profile_pic_url))}`
                       );
                     }
                   });

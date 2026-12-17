@@ -15,6 +15,7 @@ import {
   Comment,
   User,
   Users,
+  avatarBackground,
 } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -80,7 +81,7 @@ export class CommentCardComponent implements OnInit {
             if(v.profile_pic_url !== "") {
               e.setAttribute(
                 'style',
-                `background-image: url(${this.cnoulegAPIService.apiUrl}/profile_pics/${v.profile_pic_url})`
+                `background-image: ${avatarBackground(this.cnoulegAPIService.profilePicUrl(v.profile_pic_url))}`
               );
             }
           });
@@ -113,7 +114,7 @@ export class CommentCardComponent implements OnInit {
                 if(v.profile_pic_url !== "") {
                   e.setAttribute(
                     'style',
-                    `background-image: url(${this.cnoulegAPIService.apiUrl}/profile_pics/${v.profile_pic_url})`
+                    `background-image: ${avatarBackground(this.cnoulegAPIService.profilePicUrl(v.profile_pic_url))}`
                   );
                 }
               });
@@ -231,13 +232,13 @@ export class CommentCardComponent implements OnInit {
                 this.el.nativeElement.querySelector(
                   '.subcomment_avatar'
                 ) as HTMLElement
-              ).style.backgroundImage = `url(../../assets/default.svg)`;
+              ).style.backgroundImage = avatarBackground(null);
             } else
               (
                 this.el.nativeElement.querySelector(
                   '.subcomment_avatar'
                 ) as HTMLElement
-              ).style.backgroundImage = `url(${this.cnoulegAPIService.apiUrl}/profile_pics/${v.users[0].profile_pic_url})`;
+              ).style.backgroundImage = avatarBackground(this.cnoulegAPIService.profilePicUrl(v.users[0].profile_pic_url));
           });
         },
         error: (v) => {
@@ -245,13 +246,13 @@ export class CommentCardComponent implements OnInit {
             this.el.nativeElement.querySelector(
               '.subcomment_avatar'
             ) as HTMLElement
-          ).style.backgroundImage = `url(../../assets/default.svg)`;
+          ).style.backgroundImage = avatarBackground(null);
         },
       });
     } else {
       (
         this.el.nativeElement.querySelector('.subcomment_avatar') as HTMLElement
-      ).style.backgroundImage = `url(../../assets/default.svg)`;
+      ).style.backgroundImage = avatarBackground(null);
     }
   }
 

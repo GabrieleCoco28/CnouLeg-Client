@@ -1366,6 +1366,10 @@ export class TranslatorService {
       it: '{x} su 5',
       en: '{x} out of 5',
     },
+    imageLoading: {
+      it: 'Caricamento dell\'immagine…',
+      en: 'Loading image…',
+    },
     language: {
       it: 'Lingua',
       en: 'Language',
@@ -1594,6 +1598,10 @@ export class TranslatorService {
     srvUsernameBirthRequired: {
       it: "Inserisci username e data di nascita.",
       en: "Enter a username and a date of birth.",
+    },
+    srvProfileNotFound: {
+      it: 'Profilo non trovato: potrebbe essere stato eliminato.',
+      en: 'Profile not found: it may have been deleted.',
     },
     errorConflict: {
       it: "L'operazione è in conflitto con lo stato attuale: ricarica e riprova.",

@@ -1,7 +1,7 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { CnouLegAPIService, parseNoteSort } from './cnou-leg-api.service';
+import { CnouLegAPIService, DEFAULT_AVATAR_URL, avatarBackground, parseNoteSort } from './cnou-leg-api.service';
 
 const NOTE_ID = '665f1c2a9b1e8a0012345678';
 const USER_ID = '665f1c2a9b1e8a0087654321';
@@ -41,6 +41,30 @@ describe('CnouLegAPIService', () => {
     expect(req.request.url).toContain('rating=3');
     expect(req.request.url).toContain('tags[]=limiti');
     req.flush({ notes: [] });
+  });
+
+  describe('immagine del profilo', () => {
+    it('l\'indirizzo punta al server, o alla sagoma se non c\'è un\'immagine', () => {
+      expect(api.profilePicUrl('abc.webp')).toBe(`${api.apiUrl}/profile_pics/abc.webp`);
+      expect(api.profilePicUrl('')).toBe(DEFAULT_AVATAR_URL);
+      expect(api.profilePicUrl('  ')).toBe(DEFAULT_AVATAR_URL);
+      expect(api.profilePicUrl(null)).toBe(DEFAULT_AVATAR_URL);
+    });
+
+    it('sotto l\'immagine c\'è la sagoma, che si vede se la prima non si carica', () => {
+      expect(avatarBackground('https://x/profile_pics/a.webp')).toBe(`url("https://x/profile_pics/a.webp"), url("${DEFAULT_AVATAR_URL}")`);
+      expect(avatarBackground(DEFAULT_AVATAR_URL)).toBe(`url("${DEFAULT_AVATAR_URL}")`);
+      expect(avatarBackground(undefined)).toBe(`url("${DEFAULT_AVATAR_URL}")`);
+    });
+
+    it('il salvataggio del profilo restituisce il nome della nuova immagine', () => {
+      let saved: { status: number; profile_pic_url: string } | undefined;
+      api.updateUser(null, 'mario', '', '2000-01-01', 'student', '', '', '', false).subscribe((res) => (saved = res));
+      const req = backend.expectOne(`${api.apiUrl}/api/user`);
+      expect(req.request.method).toBe('PUT');
+      req.flush({ status: 200, profile_pic_url: 'nuova.webp' });
+      expect(saved?.profile_pic_url).toBe('nuova.webp');
+    });
   });
 
   describe('ordinamento', () => {

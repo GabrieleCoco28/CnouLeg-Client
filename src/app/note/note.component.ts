@@ -28,6 +28,7 @@ import {
   Note,
   Users,
   Comment,
+  avatarBackground,
 } from '../cnou-leg-api.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatorService } from '../translator.service';
@@ -140,7 +141,7 @@ export class NoteComponent implements OnInit, OnDestroy {
                     .querySelector('.user-subtitle-avatar')
                     ?.setAttribute(
                       'style',
-                      `background-image: url(${cnoulegAPIService.apiUrl}/profile_pics/${author.profile_pic_url})`
+                      `background-image: ${avatarBackground(cnoulegAPIService.profilePicUrl(author.profile_pic_url))}`
                     );
                 }
               });
@@ -427,13 +428,13 @@ export class NoteComponent implements OnInit, OnDestroy {
                 this.el.nativeElement.querySelector(
                   '.user-comment-avatar'
                 ) as HTMLElement
-              ).style.backgroundImage = `url(../../assets/default.svg)`;
+              ).style.backgroundImage = avatarBackground(null);
             } else
               (
                 this.el.nativeElement.querySelector(
                   '.user-comment-avatar'
                 ) as HTMLElement
-              ).style.backgroundImage = `url(${this.cnoulegAPIService.apiUrl}/profile_pics/${v.users[0].profile_pic_url})`;
+              ).style.backgroundImage = avatarBackground(this.cnoulegAPIService.profilePicUrl(v.users[0].profile_pic_url));
           });
         },
         error: (v) => {
@@ -441,7 +442,7 @@ export class NoteComponent implements OnInit, OnDestroy {
             this.el.nativeElement.querySelector(
               '.user-comment-avatar'
             ) as HTMLElement
-          ).style.backgroundImage = `url(../../assets/default.svg)`;
+          ).style.backgroundImage = avatarBackground(null);
         },
       });
     } else
@@ -449,6 +450,6 @@ export class NoteComponent implements OnInit, OnDestroy {
         this.el.nativeElement.querySelector(
           '.user-comment-avatar'
         ) as HTMLElement
-      ).style.backgroundImage = `url(../../assets/default.svg)`;
+      ).style.backgroundImage = avatarBackground(null);
   }
 }

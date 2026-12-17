@@ -6,11 +6,10 @@ import { TranslatorService } from '../translator.service';
 import { StepperOrientation } from '@angular/cdk/stepper';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Router } from '@angular/router';
-import { CnouLegAPIService, RegistrationData } from '../cnou-leg-api.service';
+import { CnouLegAPIService, DEFAULT_AVATAR_URL, RegistrationData } from '../cnou-leg-api.service';
 import { MatSelect } from '@angular/material/select';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { MatStepper } from '@angular/material/stepper';
-import { DEFAULT_AVATAR_URL } from '../avatar-picker/avatar-picker.component';
 
 @Component({
   selector: 'app-register',

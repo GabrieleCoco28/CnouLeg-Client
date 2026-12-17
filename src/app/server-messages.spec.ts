@@ -25,6 +25,12 @@ describe('messaggi del server', () => {
     expect(serverErrorText(translator, err)).toBe(translator.t('birthInFuture'));
   });
 
+  it('traduce il 404 del salvataggio di un profilo che non esiste più', () => {
+    const err = response(404, { status: 404, error: 'Profile not found.' });
+    expect(serverMessageKey(err)).toBe('srvProfileNotFound');
+    expect(serverErrorText(translator, err)).toBe(translator.t('srvProfileNotFound'));
+  });
+
   it('mostra così com\'è un messaggio che non conosce', () => {
     const err = response(400, { error: 'Something new.' });
     expect(serverMessageKey(err)).toBeNull();

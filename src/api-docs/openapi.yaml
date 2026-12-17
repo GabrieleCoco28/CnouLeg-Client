@@ -195,6 +195,10 @@ paths:
         Aggiorna il profilo dell'utente autenticato. L'immagine di profilo cambia solo se viene
         caricata (`avatar`) o rimossa (`pic_deleted`); viene convertita dal server in un JPEG
         256×256. Il genere cambia solo se è uno dei valori previsti.
+
+        Ogni immagine caricata ha un nome nuovo, `<userId>-<16 caratteri casuali>.jpeg`, e
+        quella precedente viene eliminata: il vecchio URL risponde `404`. Il nome attuale è in
+        `profile_pic_url` nella risposta, così il client può mostrare subito la nuova immagine.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -226,7 +230,19 @@ paths:
                   description: JPEG, PNG, WebP, GIF o AVIF; max 5 MB e 24 megapixel.
       responses:
         "200":
-          $ref: "#/components/responses/StatusOk"
+          description: Profilo aggiornato
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: integer, example: 200 }
+                  profile_pic_url:
+                    type: string
+                    example: "6650f1a2c3d4e5f6a7b8c9d0-Xq3vB9kLm2Pz7RtY.jpeg"
+                    description: |
+                      Nome dell'immagine di profilo dopo la modifica (quello nuovo se è stata
+                      caricata), vuoto se non c'è.
         "400":
           description: Username o data di nascita mancanti o non validi, immagine non valida
           content:
@@ -250,6 +266,12 @@ paths:
                     }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/InvalidToken" }
+        "404":
+          description: L'account esiste ma il suo profilo no (eliminazione dell'account interrotta)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { status: 404, error: Profile not found. }
         "500":
           $ref: "#/components/responses/Error"
     delete:
@@ -261,7 +283,8 @@ paths:
         - i suoi commenti sulle note degli altri: un commento principale insieme a tutte le
           risposte, una risposta da sola;
         - i like e le valutazioni che ha dato, ricalcolando i totali di commenti e note;
-        - immagine e profilo in MongoDB e, per ultime, le credenziali in MSSQL.
+        - le immagini di profilo dell'utente (anche quelle precedenti rimaste sul disco), il
+          profilo in MongoDB e, per ultime, le credenziali in MSSQL.
 
         Se l'operazione si interrompe, l'utente può ancora autenticarsi e riprovare. Dopo
         l'eliminazione il token riceve `401`.
@@ -1048,17 +1071,30 @@ paths:
     get:
       tags: [File]
       summary: Immagine di profilo
-      description: Il nome del file è il campo `profile_pic_url` del profilo.
+      description: |
+        Il nome del file è il campo `profile_pic_url` del profilo.
+        - Nomi `<userId>-<16 caratteri casuali>.jpeg`: ogni upload ne crea uno nuovo e il file
+          non cambia mai, quindi è servito con `Cache-Control: public, max-age=31536000, immutable`.
+          Cambiando foto cambia l'URL, e il vecchio risponde `404`.
+        - Nomi `<userId>.jpeg` (profili non ancora aggiornati): il file può essere sostituito,
+          quindi è servito con `Cache-Control: public, max-age=0`, ETag e Last-Modified (`304`
+          se non è cambiato). Al primo cambio di foto diventa un nome con versione.
       parameters:
         - {
             name: file,
             in: path,
             required: true,
-            schema: { type: string, example: "6650f1a2c3d4e5f6a7b8c9d0.jpeg" },
+            schema:
+              {
+                type: string,
+                example: "6650f1a2c3d4e5f6a7b8c9d0-Xq3vB9kLm2Pz7RtY.jpeg",
+              },
           }
       responses:
         "200":
           description: Immagine JPEG
+        "304":
+          description: Non modificata (richiesta con `If-None-Match` o `If-Modified-Since`)
           content:
             image/jpeg:
               schema: { type: string, format: binary }

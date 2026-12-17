@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, Inject } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef, MatDialogState } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
 import { ImageCroppedEvent, ImageTransform } from 'ngx-image-cropper';
+import { AVATAR_SOURCE_COMPRESSION } from '../image-compression/image-compression.core';
+import { ImageCompressionService } from '../image-compression/image-compression.service';
 import { TranslatorService } from '../translator.service';
 
 /** Immagine ritagliata (JPEG 256×256) oppure 'invalid' se il file non si è potuto aprire */
@@ -35,8 +38,21 @@ export class AvatarCropDialogComponent {
     @Inject(MAT_DIALOG_DATA) file: File,
     private dialogRef: MatDialogRef<AvatarCropDialogComponent, AvatarCropResult>,
     public translator: TranslatorService,
+    private compression: ImageCompressionService,
+    private cdr: ChangeDetectorRef,
   ) {
-    dialogRef.afterOpened().subscribe(() => (this.imageFile = file));
+    // Foto ridotta in un worker mentre il dialog si apre; se non si può (es. HEIC
+    // in Chrome) si passa l'originale e decide il cropper se sa aprirla
+    const source = compression.prepare(file, undefined, AVATAR_SOURCE_COMPRESSION).then(
+      (prepared) => prepared.file,
+      () => file,
+    );
+    Promise.all([source, firstValueFrom(dialogRef.afterOpened())]).then(([image]) => {
+      if (dialogRef.getState() !== MatDialogState.OPEN) return;
+      this.imageFile = image;
+      // Arriva da un worker, fuori dal giro di aggiornamento di Angular
+      this.cdr.markForCheck();
+    });
   }
 
   static open(dialog: MatDialog, file: File): MatDialogRef<AvatarCropDialogComponent, AvatarCropResult> {
@@ -58,6 +74,7 @@ export class AvatarCropDialogComponent {
 
   onReady(): void {
     this.ready = true;
+    this.cdr.markForCheck();
   }
 
   onLoadFailed(): void {

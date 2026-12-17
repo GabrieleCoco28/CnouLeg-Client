@@ -34,6 +34,8 @@ const SERVER_MESSAGES: Record<string, string> = {
   'Invalid birthdate: it cannot be in the future.': 'birthInFuture',
   'Invalid birthdate: it cannot be before 1900-01-01.': 'srvBirthTooOld',
   'username and birthdate are required.': 'srvUsernameBirthRequired',
+  // Salvataggio di un profilo che non esiste più (PUT /api/user)
+  'Profile not found.': 'srvProfileNotFound',
 };
 
 /** Chiave della traduzione di un messaggio del server, se è tra quelli conosciuti */

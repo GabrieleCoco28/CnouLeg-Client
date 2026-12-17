@@ -14,7 +14,11 @@
 
     <div class="cropper-stage">
       @if (!cropperReady) {
-      <mat-spinner diameter="32" strokeWidth="3" class="cropper-spinner"></mat-spinner>
+      <!-- La foto originale (anche 12-50 MP) si apre a piena risoluzione: può volerci qualche secondo -->
+      <div class="cropper-loading" role="status">
+        <mat-spinner diameter="40" strokeWidth="3"></mat-spinner>
+        <span>{{translator.t('imageLoading')}}</span>
+      </div>
       }
       <image-cropper [imageFile]="crop.file" [maintainAspectRatio]="false" [autoCrop]="false" output="blob"
         format="jpeg" [imageQuality]="95"
