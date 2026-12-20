@@ -125,6 +125,10 @@
 
 .viewer-slide {
     position: relative;
+    /* La foto ingrandita esce dal suo riquadro: si taglia qui, non allarga lo scorrimento */
+    overflow: hidden;
+    /* Swipe tra le foto al browser; pizzico e doppio tocco li gestisce il viewer */
+    touch-action: pan-x;
     flex: 0 0 100%;
     width: 100%;
     height: 100%;
@@ -154,6 +158,44 @@
 
 img.viewer-media {
     -webkit-user-drag: none;
+    cursor: zoom-in;
+    transform-origin: center;
+    will-change: transform;
+
+    &.zoom-animating {
+        transition: opacity 0.25s ease, transform 0.22s ease;
+    }
+
+    &.is-dragging {
+        cursor: grabbing;
+    }
+}
+
+/* Foto ingrandita: si sposta col dito o trascinandola, lo swipe tra le foto è fermo */
+.viewer.zoomed {
+    .viewer-track {
+        overflow-x: hidden;
+    }
+
+    .viewer-slide {
+        touch-action: none;
+    }
+
+    img.viewer-media {
+        cursor: zoom-out;
+        border-radius: 0;
+        box-shadow: none;
+
+        &.is-dragging {
+            cursor: grabbing;
+        }
+    }
+
+    .viewer-nav,
+    .viewer-dots {
+        opacity: 0;
+        pointer-events: none;
+    }
 }
 
 video.viewer-media {

@@ -1,4 +1,5 @@
 <div class="viewer" #viewer [class.chrome-hidden]="chromeHidden" [class.is-fullscreen]="isFullscreen"
+  [class.zoomed]="zoomed"
   role="region" [attr.aria-roledescription]="'carousel'" [attr.aria-label]="current?.name">
 
   <!-- Barra superiore: posizione, nome, azioni -->
@@ -44,9 +45,10 @@
       <mat-spinner class="viewer-spinner" diameter="36" strokeWidth="3"></mat-spinner>
       }
       @if (item.type === 'image') {
-      <img class="viewer-media" [class.ready]="loaded.has(i)" [src]="item.url" [alt]="item.name" draggable="false"
-        [attr.loading]="i === index ? 'eager' : 'lazy'" (load)="onLoaded(i)" (error)="onFailed(i)"
-        (click)="toggleChrome($event)">
+      <!-- Zoom: clic o doppio tocco sul punto, pizzico, Ctrl + rotella; ingrandita si trascina (vedi il componente) -->
+      <img #image class="viewer-media viewer-image" [class.ready]="loaded.has(i)" [src]="item.url" [alt]="item.name"
+        draggable="false" [attr.data-index]="i" [attr.loading]="i === index ? 'eager' : 'lazy'"
+        (load)="onLoaded(i)" (error)="onFailed(i)" (click)="onImageClick($event, i)">
       } @else {
       <video #video class="viewer-media" [class.ready]="loaded.has(i)" [src]="item.url" [attr.data-index]="i"
         controls playsinline preload="metadata" (loadedmetadata)="onLoaded(i)" (error)="onFailed(i)"
