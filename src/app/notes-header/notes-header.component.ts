@@ -82,7 +82,7 @@ export class NotesHeaderComponent {
   auth() {
     if (localStorage.getItem('access_token')) {
       this.cnoulegAPIService.auth().subscribe({
-        next: (v) => {
+        next: () => {
           this.avatar.nativeElement.style.display = 'block';
           this.buttons.nativeElement.style.display = 'none';
           this.cnoulegAPIService.getUserByJwt().subscribe((v) => {
@@ -92,7 +92,7 @@ export class NotesHeaderComponent {
               this.avatar.nativeElement.style.backgroundImage = avatarBackground(this.cnoulegAPIService.profilePicUrl(v.users[0].profile_pic_url));
           });
         },
-        error: (v) => {
+        error: () => {
           this.avatar.nativeElement.style.display = 'none';
           this.buttons.nativeElement.style.display = 'block';
         },

@@ -5,7 +5,6 @@ import { TranslatorService } from '../translator.service';
 @Component({
     selector: 'app-account-deleted',
     templateUrl: './account-deleted.component.html',
-    styleUrl: './account-deleted.component.scss',
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })

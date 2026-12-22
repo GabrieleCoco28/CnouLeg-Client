@@ -1,13 +1,13 @@
-import { createMarkdownFormatter, formatObsidianMarkdown } from './markdown-rendering';
+import { createMarkdownFormatter, formatMarkdown } from './markdown-rendering';
 
 const TITLES: Record<string, string> = { NOTE: 'Nota', WARNING: 'Attenzione' };
 const calloutTitle = (type: string) => TITLES[type] ?? null;
-const format = (markdown: string) => formatObsidianMarkdown(markdown, calloutTitle);
+const format = (markdown: string) => formatMarkdown(markdown, calloutTitle);
 
-describe('formatObsidianMarkdown', () => {
+describe('formatMarkdown', () => {
   it('restituisce una stringa vuota senza testo', () => {
     expect(format('')).toBe('');
-    expect(formatObsidianMarkdown(null, calloutTitle)).toBe('');
+    expect(formatMarkdown(null, calloutTitle)).toBe('');
   });
 
   it('trasforma un callout con titolo in intestazione con icona', () => {
@@ -44,7 +44,7 @@ describe('formatObsidianMarkdown', () => {
     expect(format(code)).toContain(code);
   });
 
-  it('trasforma i link interni di Obsidian in link alle ancore', () => {
+  it('trasforma i link interni [[#Titolo]] in link alle ancore', () => {
     expect(format('vai a [[#Derivate]]')).toContain('[Derivate](#Derivate)');
     expect(format('vai a [[#Limiti notevoli|limiti]]')).toContain('[limiti](#Limiti%20notevoli)');
   });

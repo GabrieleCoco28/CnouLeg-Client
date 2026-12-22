@@ -4,7 +4,6 @@ import { NavigationHistoryService } from '../navigation-history.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CnouLegAPIService, DEFAULT_AVATAR_URL, DEFAULT_NOTE_SORT, Note, NoteSort, User, parseNoteSort } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
-import { FormControl, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SnackBarCopiedToClipboardComponent } from '../snack-bar-copied-to-clipboard/snack-bar-copied-to-clipboard.component';
 import { MatDialog } from '@angular/material/dialog';
@@ -65,7 +64,6 @@ export class UserComponent {
   constructor(
     public route: ActivatedRoute,
     public cnoulegAPIService: CnouLegAPIService,
-    private el: ElementRef,
     private router: Router,
     public translator: TranslatorService,
     private snackBar: MatSnackBar

@@ -55,6 +55,15 @@ export const MERMAID_TEMPLATE_GROUPS: MermaidTemplateGroup[] = [
             Alice->>Bob: Request
             Bob-->>Alice: Response
       `),
+      template('zenuml', 'zenuml_diagram', 'sync_alt', `
+        zenuml
+            title Richiesta
+            @Actor Utente
+            Utente->Server.richiesta() {
+              Database.leggi()
+              return risposta
+            }
+      `),
       template('state', 'state_diagram', 'conversion_path', `
         stateDiagram-v2
             [*] --> Idle
@@ -225,6 +234,19 @@ export const MERMAID_TEMPLATE_GROUPS: MermaidTemplateGroup[] = [
             Rel(web, api, "Chiama", "JSON")
             Rel(api, db, "Legge e scrive")
       `),
+      template('c4beta', 'c4beta_diagram', 'view_in_ar', `
+        c4-beta container
+        title Sistema
+        person utente "Utente" "Usa l'applicazione"
+        group app "Applicazione" {
+          container web "Client web" "Interfaccia utente" "Angular"
+          container api "API" "Logica applicativa" "REST"
+          container db "Database" "Dati" "SQL"
+        }
+        utente --> web : "Usa" "HTTPS"
+        web --> api : "Chiama" "JSON"
+        api --> db : "Legge e scrive"
+      `),
       template('architecture', 'architecture_diagram', 'cloud', `
         architecture-beta
             group cloud(cloud)[Cloud]
@@ -377,6 +399,33 @@ export const MERMAID_TEMPLATE_GROUPS: MermaidTemplateGroup[] = [
             "Emergenza"
 
           chaotic --> complex : "Stabilizzazione"
+      `),
+    ],
+  },
+  {
+    label: 'diagram_group_data',
+    icon: 'data_object',
+    templates: [
+      template('json', 'json_diagram', 'data_object', `
+        json
+        {
+          "titolo": "Appunti di analisi",
+          "tag": ["limiti", "derivate"],
+          "voti": { "media": 4.5, "totale": 12 },
+          "pubblica": true,
+          "allegati": null
+        }
+      `),
+      template('yaml', 'yaml_diagram', 'segment', `
+        yaml
+        titolo: Appunti di analisi
+        tag:
+          - limiti
+          - derivate
+        voti:
+          media: 4.5
+          totale: 12
+        pubblica: true
       `),
     ],
   },

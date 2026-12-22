@@ -3,7 +3,6 @@ import { NavigationHistoryService } from '../navigation-history.service';
 
 import { TranslatorService } from '../translator.service';
 import { CnouLegAPIService } from '../cnou-leg-api.service';
-import { Router } from '@angular/router';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
@@ -41,7 +40,6 @@ export class LoginComponent {
   constructor(
     public translator: TranslatorService,
     private cnoulegAPIService: CnouLegAPIService,
-    private router: Router,
     private _formBuilder: FormBuilder
   ) {
     merge(this.email.statusChanges, this.email.valueChanges)
@@ -53,7 +51,7 @@ export class LoginComponent {
       .subscribe(() => this.updatePasswordErrorMessage());
   }
 
-  login(e: Event) {
+  login() {
     if(this.passwordRef.nativeElement.value.trim().length <= 0 || this.emailRef.nativeElement.value.trim().length <= 0) return;
     this.cnoulegAPIService
       .getJWT(

@@ -195,7 +195,7 @@
               @for (type of group.types; track type) {
               <button mat-menu-item (click)="insertCallout(type)">
                 <mat-icon class="material-symbols-rounded"
-                  [style.color]="'var(--obs-' + group.color + ')'">{{calloutIcons[type] || 'info'}}</mat-icon>
+                  [style.color]="'var(--md-' + group.color + ')'">{{calloutIcons[type] || 'info'}}</mat-icon>
                 <span>{{translator.calloutTitle(type)}}</span>
               </button>
               }

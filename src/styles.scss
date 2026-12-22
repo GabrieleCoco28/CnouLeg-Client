@@ -1,8 +1,4 @@
 @use '@angular/material' as mat;
-@use '@angular/material-experimental' as matx;
-@use './app/treeview-icons/colors' as tv;
-
-@import url(fullpage.js/dist/fullpage.min.css);
 
 @include mat.elevation-classes();
 @include mat.app-background();
@@ -55,58 +51,30 @@ body {
 
 
 body.light-theme {
-  /* Palette markdown in stile Obsidian (tema chiaro) */
-  --obs-text-normal: #222222;
-  --obs-text-muted: #5c5c5c;
-  --obs-text-faint: #ababab;
-  --obs-accent: #8a6cef;
-  --obs-bg-primary: #ffffff;
-  --mermaid-page-bg: #fdfbff;
-  /* Diagrammi Mermaid (vedi _markdown-obsidian.scss e mermaid-obsidian-config.ts) */
-  --mm-c1: #086ddd;
-  --mm-c2: #ec7500;
-  --mm-c3: #08b94e;
-  --mm-c4: #e93147;
-  --mm-c5: #7852ee;
-  --mm-c6: #00bfbc;
-  --mm-c7: #e0ac00;
-  --mm-c8: #d53984;
-  --mm-bg: #ffffff;
-  --mm-surface: #f6f6f6;
-  --mm-surface-alt: #fafafa;
-  --mm-border: #d0d0d0;
-  --mm-text: #222222;
-  --mm-text-strong: #111111;
-  --mm-muted: #5c5c5c;
-  --mm-on-color: #1a1a1a;
-  --mm-accent: #8a5cf5;
-  --mm-red: #e93147;
-  --mm-line: #8a8a8a;
-  --mm-line-soft: #b0b0b0;
-  /* Alone chiaro dietro le percentuali sulle fette della torta */
-  --mm-slice-halo: rgba(255, 255, 255, 0.55);
-  --mm-grid: #e4e4e4;
-  --mm-done-border: #bdbdbd;
-  --mm-root-bg: #ececec;
-  --mm-root-border: #9a9a9a;
-  --obs-text-accent: #7d5bed;
-  --obs-text-accent-hover: #9a82f2;
-  --obs-border: #e0e0e0;
-  --obs-indent-guide: rgba(0, 0, 0, 0.12);
-  --obs-highlight: rgba(255, 208, 0, 0.4);
-  --obs-code-bg: #f6f6f6;
-  --obs-code-normal: #222222;
-  --obs-code-comment: #ababab;
-  --obs-code-punctuation: #5c5c5c;
-  --obs-red: #e93147;
-  --obs-orange: #ec7500;
-  --obs-yellow: #e0ac00;
-  --obs-green: #08b94e;
-  --obs-cyan: #00bfbc;
-  --obs-blue: #086ddd;
-  --obs-purple: #7852ee;
-  --obs-pink: #d53984;
-  --obs-gray: #9e9e9e;
+  /* Palette del markdown (tema chiaro) */
+  --md-text-normal: #222222;
+  --md-text-muted: #5c5c5c;
+  --md-text-faint: #ababab;
+  --md-accent: #8a6cef;
+  --md-bg-primary: #ffffff;
+  --md-text-accent: #7d5bed;
+  --md-text-accent-hover: #9a82f2;
+  --md-border: #e0e0e0;
+  --md-indent-guide: rgba(0, 0, 0, 0.12);
+  --md-highlight: rgba(255, 208, 0, 0.4);
+  --md-code-bg: #f6f6f6;
+  --md-code-normal: #222222;
+  --md-code-comment: #ababab;
+  --md-code-punctuation: #5c5c5c;
+  --md-red: #e93147;
+  --md-orange: #ec7500;
+  --md-yellow: #e0ac00;
+  --md-green: #08b94e;
+  --md-cyan: #00bfbc;
+  --md-blue: #086ddd;
+  --md-purple: #7852ee;
+  --md-pink: #d53984;
+  --md-gray: #9e9e9e;
 
   margin: 0;
   padding: 0;
@@ -139,25 +107,8 @@ body.light-theme {
     color: #1a1b1f;
   }
 
-  #searchQuerySubmit {
-    border: 1px solid black;
-    color: #1a1b1f;
-    background-color: #e7e7e7;
-  }
-
   .content-icon {
     background-color: #eeedf1;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      cursor: pointer;
-      border-color: #111;
-      box-shadow: 5px 5px 10px 0 #c0bec5;
-    }
-  }
-
-  .add-icon {
-    background-color: #d0c7eb;
     transition: box-shadow 0.3s;
 
     &:hover {
@@ -175,57 +126,30 @@ body.light-theme {
 }
 
 body.dark-theme {
-  /* Palette markdown in stile Obsidian (tema scuro) */
-  --obs-text-normal: #dadada;
-  --obs-text-muted: #b3b3b3;
-  --obs-text-faint: #666666;
-  --obs-accent: #8a6cef;
-  --obs-bg-primary: #1e1e1e;
-  --mermaid-page-bg: #1a1b1f;
-  /* Diagrammi Mermaid (vedi _markdown-obsidian.scss e mermaid-obsidian-config.ts) */
-  --mm-c1: #027aff;
-  --mm-c2: #e9973f;
-  --mm-c3: #44cf6e;
-  --mm-c4: #fb464c;
-  --mm-c5: #a882ff;
-  --mm-c6: #53dfdd;
-  --mm-c7: #e0de71;
-  --mm-c8: #fa99cd;
-  --mm-bg: #1e1e1e;
-  --mm-surface: #2a2a2a;
-  --mm-surface-alt: #232323;
-  --mm-border: #454545;
-  --mm-text: #dadada;
-  --mm-text-strong: #f0f0f0;
-  --mm-muted: #b3b3b3;
-  --mm-on-color: #1e1e1e;
-  --mm-accent: #8a5cf5;
-  --mm-red: #fb464c;
-  --mm-line: #9a9a9a;
-  --mm-line-soft: #5f5f5f;
-  --mm-slice-halo: transparent;
-  --mm-grid: #3a3a3a;
-  --mm-done-border: #5a5a5a;
-  --mm-root-bg: #303030;
-  --mm-root-border: #6a6a6a;
-  --obs-text-accent: #9478f0;
-  --obs-text-accent-hover: #a993f3;
-  --obs-border: #363636;
-  --obs-indent-guide: rgba(255, 255, 255, 0.12);
-  --obs-highlight: rgba(255, 208, 0, 0.4);
-  --obs-code-bg: #242424;
-  --obs-code-normal: #dadada;
-  --obs-code-comment: #666666;
-  --obs-code-punctuation: #b3b3b3;
-  --obs-red: #fb464c;
-  --obs-orange: #e9973f;
-  --obs-yellow: #e0de71;
-  --obs-green: #44cf6e;
-  --obs-cyan: #53dfdd;
-  --obs-blue: #027aff;
-  --obs-purple: #a882ff;
-  --obs-pink: #fa99cd;
-  --obs-gray: #9e9e9e;
+  /* Palette del markdown (tema scuro) */
+  --md-text-normal: #dadada;
+  --md-text-muted: #b3b3b3;
+  --md-text-faint: #666666;
+  --md-accent: #8a6cef;
+  --md-bg-primary: #1e1e1e;
+  --md-text-accent: #9478f0;
+  --md-text-accent-hover: #a993f3;
+  --md-border: #363636;
+  --md-indent-guide: rgba(255, 255, 255, 0.12);
+  --md-highlight: rgba(255, 208, 0, 0.4);
+  --md-code-bg: #242424;
+  --md-code-normal: #dadada;
+  --md-code-comment: #666666;
+  --md-code-punctuation: #b3b3b3;
+  --md-red: #fb464c;
+  --md-orange: #e9973f;
+  --md-yellow: #e0de71;
+  --md-green: #44cf6e;
+  --md-cyan: #53dfdd;
+  --md-blue: #027aff;
+  --md-purple: #a882ff;
+  --md-pink: #fa99cd;
+  --md-gray: #9e9e9e;
 
   margin: 0;
   padding: 0;
@@ -257,25 +181,8 @@ body.dark-theme {
     color: gainsboro;
   }
 
-  #searchQuerySubmit {
-    border: 1px solid gray;
-    color: gainsboro;
-    background-color: #3d3d3d;
-  }
-
   .content-icon {
     background-color: #9178db;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      cursor: pointer;
-      border-color: #111;
-      box-shadow: 5px 5px 10px 0 black;
-    }
-  }
-
-  .add-icon {
-    background-color: #cdc4e7;
     transition: box-shadow 0.3s;
 
     &:hover {
@@ -623,10 +530,6 @@ select:-webkit-autofill {
     transition: background-color 0s 600000s, color 0s 600000s;
 }
 
-/* Icone dei file nei diagrammi Mermaid treeView: colore del linguaggio o del tipo
-   di file, per tema (generato da scripts/generate-treeview-icons.mjs) */
-@include tv.treeview-icon-colors;
-
 /*
  * Esportazione in PDF di una nota (NoteComponent.exportPdf): si stampa solo il
  * markdown disegnato (.note-content). Tutto ciò che non porta al markdown è
@@ -719,7 +622,7 @@ select:-webkit-autofill {
         overflow: visible !important;
       }
 
-      .mermaid {
+      div.mermaid {
         overflow: visible !important;
         min-height: 0 !important;
 
@@ -739,7 +642,7 @@ select:-webkit-autofill {
 
       img,
       tr,
-      .mermaid,
+      div.mermaid,
       .katex-display {
         break-inside: avoid;
       }

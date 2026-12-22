@@ -17,7 +17,7 @@ import { COMMA, ENTER, TAB } from '@angular/cdk/keycodes';
 import { MatChipEditedEvent, MatChipInputEvent } from '@angular/material/chips';
 import { MermaidAPI } from 'ngx-markdown';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
-import { observeMermaidDiagrams } from '../mermaid-pie-layout';
+import { observeMermaidZoom } from '../mermaid-zoom';
 import { MERMAID_TEMPLATE_GROUPS, MERMAID_TEMPLATES } from './mermaid-templates';
 import {
   CALLOUT_ICONS,
@@ -26,9 +26,9 @@ import {
   renderMath,
 } from '../markdown-rendering';
 import {
-  getObsidianMermaidOptions,
+  getMermaidOptions,
   observeMermaidTheme,
-} from '../mermaid-obsidian-config';
+} from '../mermaid-config';
 import { AttachmentChoice, LinkDialogData, MarkdownLinkDialogComponent } from '../markdown-link-dialog/markdown-link-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
 import { ImageCompressionService } from '../image-compression/image-compression.service';
@@ -284,7 +284,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
   /**
    * Tipi di callout proposti nel menu, raggruppati per colore come in
-   * _markdown-obsidian.scss (le icone sono le stesse usate nel rendering).
+   * _markdown-content.scss (le icone sono le stesse usate nel rendering).
    */
   readonly calloutGroups = [
     { color: 'blue', types: ['NOTE', 'INFO', 'TODO'] },
@@ -301,8 +301,8 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
   public announcer = inject(LiveAnnouncer);
 
-  public mermaidOptions: MermaidAPI.MermaidConfig = getObsidianMermaidOptions();
-  /** Markdown pre-elaborato in stile Obsidian (ricalcolato solo se il testo cambia) */
+  public mermaidOptions: MermaidAPI.MermaidConfig = getMermaidOptions();
+  /** Markdown pre-elaborato (ricalcolato solo se il testo cambia) */
   readonly formatMarkdown = createMarkdownFormatter((type) =>
     this.translator.calloutTitle(type)
   );
@@ -451,7 +451,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     // Fuori da Angular: trascinamento e zoom non devono avviare il change detection a ogni movimento
     this.stopDiagramObserver = this.zone.runOutsideAngular(() =>
-      observeMermaidDiagrams(this.elementRef.nativeElement, (key) => this.translator.t(key))
+      observeMermaidZoom(this.elementRef.nativeElement, (key) => this.translator.t(key))
     );
     // Link #titolo nell'anteprima: scorrono fin sotto la barra fissa dell'editor
     this.stopAnchorLinks = observeAnchorLinks(
@@ -460,7 +460,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
     );
     // Nuovo oggetto di opzioni = ngx-markdown ridisegna i diagrammi col tema giusto
     this.stopThemeObserver = observeMermaidTheme((theme) => {
-      this.mermaidOptions = getObsidianMermaidOptions(theme);
+      this.mermaidOptions = getMermaidOptions(theme);
     });
     this.autoResizeDescription();
     const textarea = this.markdownRef?.nativeElement;

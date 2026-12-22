@@ -38,7 +38,7 @@ export class AvatarCropDialogComponent {
     @Inject(MAT_DIALOG_DATA) file: File,
     private dialogRef: MatDialogRef<AvatarCropDialogComponent, AvatarCropResult>,
     public translator: TranslatorService,
-    private compression: ImageCompressionService,
+    compression: ImageCompressionService,
     private cdr: ChangeDetectorRef,
   ) {
     // Foto ridotta in un worker mentre il dialog si apre; se non si può (es. HEIC

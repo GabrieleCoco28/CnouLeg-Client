@@ -121,9 +121,8 @@ export class CommentCardComponent implements OnInit {
             });
           });
       },
-      error: (e) => {
-        console.log(e);
-      },
+      // Errore già segnalato dall'intercettore
+      error: () => {},
     });
   }
   toggleAnswerPanel(e: Event) {
@@ -225,7 +224,7 @@ export class CommentCardComponent implements OnInit {
   auth() {
     if (localStorage.getItem('access_token')) {
       this.cnoulegAPIService.auth().subscribe({
-        next: (v) => {
+        next: () => {
           this.cnoulegAPIService.getUserByJwt().subscribe((v) => {
             if (!v.users[0]?.profile_pic_url) {
               (
@@ -241,7 +240,7 @@ export class CommentCardComponent implements OnInit {
               ).style.backgroundImage = avatarBackground(this.cnoulegAPIService.profilePicUrl(v.users[0].profile_pic_url));
           });
         },
-        error: (v) => {
+        error: () => {
           (
             this.el.nativeElement.querySelector(
               '.subcomment_avatar'

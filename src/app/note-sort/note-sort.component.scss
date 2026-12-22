@@ -14,7 +14,8 @@
 
 /* Pillola con lo stesso bordo tenue della barra di ricerca */
 .note-sort {
-    display: inline-block;
+    /* flex e non inline-block: niente spazio dei discendenti sotto il testo */
+    display: flex;
     width: auto;
     max-width: 100%;
     box-sizing: border-box;
@@ -36,7 +37,14 @@
             gap: 0.2rem;
         }
 
-        .mat-mdc-select-value {
+        /* Valore centrato in verticale come la freccia: senza flex il testo
+           resta in cima al riquadro, un paio di pixel sopra il centro */
+        .mat-mdc-select-value,
+        .mat-mdc-select-value-text,
+        mat-select-trigger {
+            display: flex;
+            align-items: center;
+            min-width: 0;
             color: inherit;
         }
 

@@ -275,10 +275,6 @@ export class TranslatorService {
       it: 'Email già esistente',
       en: 'Email already exists'
     },
-    roleSchoolSubjectBio: {
-      it: 'Ruolo, istituto, studi e bio',
-      en: 'Role, institution, studies and bio'
-    },
     role: {
       it: 'Ruolo',
       en: 'Role'
@@ -625,6 +621,26 @@ export class TranslatorService {
     diagram_group_planning: {
       it: 'Pianificazione e strategia',
       en: 'Planning and strategy'
+    },
+    diagram_group_data: {
+      it: 'Dati',
+      en: 'Data'
+    },
+    zenuml_diagram: {
+      it: 'Diagramma di sequenza (ZenUML)',
+      en: 'Sequence diagram (ZenUML)'
+    },
+    c4beta_diagram: {
+      it: 'Diagramma C4 (nuova sintassi)',
+      en: 'C4 diagram (new syntax)'
+    },
+    json_diagram: {
+      it: 'Struttura JSON',
+      en: 'JSON structure'
+    },
+    yaml_diagram: {
+      it: 'Struttura YAML',
+      en: 'YAML structure'
     },
     user_journey: {
       it: 'Percorso utente',
@@ -2289,7 +2305,7 @@ export class TranslatorService {
     },
   };
 
-  /** Titoli predefiniti dei callout di Obsidian ([!TIPO] senza titolo) */
+  /** Titoli predefiniti dei callout ([!TIPO] senza titolo) */
   public callouts: Record<string, Translation> = {
     NOTE: { it: 'Nota', en: 'Note' },
     ABSTRACT: { it: 'Abstract', en: 'Abstract' },

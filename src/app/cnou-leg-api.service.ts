@@ -284,11 +284,6 @@ export class CnouLegAPIService {
     return this.http.get<Notes>(url);
   }
 
-  public getUsers(): Observable<Users> {
-    const url = this.apiUrl + "/api/users";
-    return this.http.get<Users>(url);
-  }
-
   public getUsersById(ids: string[]): Observable<Users> {
     const validIds = Array.from(new Set(ids.filter(Boolean)));
     // Senza id il server restituirebbe tutti gli utenti: risposta vuota senza chiamata

@@ -1,14 +1,12 @@
 /**
- * Rendering markdown in stile Obsidian condiviso tra la pagina della nota e
+ * Rendering markdown condiviso tra la pagina della nota e
  * l'anteprima dell'editor: pre-elaborazione del testo (callout, formule,
  * ==evidenziato==, #tag, a capo) e ritocchi del DOM dopo il rendering.
  */
 
-import { normalizeTreeViewFrontmatter, normalizeTreeViewIconLine } from './treeview-icons/resolve-icon';
-
 declare const renderMathInElement: any;
 
-/** Icone Material Symbols dei callout di Obsidian (i titoli sono nel TranslatorService) */
+/** Icone Material Symbols dei callout ([!TIPO]; i titoli sono nel TranslatorService) */
 export const CALLOUT_ICONS: Record<string, string> = {
   NOTE: 'edit',
   ABSTRACT: 'assignment',
@@ -51,21 +49,21 @@ export function createMarkdownFormatter(
   return (content) => {
     if (content !== lastInput) {
       lastInput = content;
-      lastOutput = formatObsidianMarkdown(content, calloutTitle);
+      lastOutput = formatMarkdown(content, calloutTitle);
     }
     return lastOutput;
   };
 }
 
-export function formatObsidianMarkdown(
+export function formatMarkdown(
   content: string | null | undefined,
   calloutTitle: (type: string) => string | null
 ): string {
   if (!content) return '';
 
-  const normalized = prepareTableMath(prepareMermaidBlocks(content.replace(/\r\n?/g, '\n')));
+  const normalized = prepareTableMath(content.replace(/\r\n?/g, '\n'));
 
-  // Supporta anche i callout pieghevoli di Obsidian: [!NOTE]- e [!NOTE]+
+  // Supporta anche i callout pieghevoli: [!NOTE]- e [!NOTE]+
   const calloutHeaderRegex =
     /^[ \t]*>[ \t]*\[!([A-Z0-9_-]+)\][+-]?[ \t]*(.*)$/i;
 
@@ -172,13 +170,13 @@ export function formatObsidianMarkdown(
         return `\n\n$$\n${cleanMath}\n$$\n\n`;
       }
     )
-    // 4b. Link interni di Obsidian alla stessa nota: [[#Titolo]] e [[#Titolo|testo]]
+    // 4b. Link interni alla stessa nota: [[#Titolo]] e [[#Titolo|testo]]
     //     diventano link Markdown a #Titolo (gestiti da observeAnchorLinks)
     .replace(
       /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|\$\$[\s\S]+?\$\$|(?<!\\)\$(?!\s)[^$\n]+?(?<!\s)\$)|\[\[#([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g,
       (match, protectedBlock, target: string | undefined, alias: string | undefined) => {
         if (protectedBlock || target === undefined) return match;
-        // Con [[#A#B]] Obsidian punta al titolo B dentro A: conta l'ultimo
+        // [[#A#B]] punta al titolo B dentro A: conta l'ultimo
         const heading = target.split('#').pop()!.trim();
         const text = (alias ?? heading).trim().replace(/[[\]]/g, '\\$&');
         return `[${text}](#${encodeURIComponent(heading)})`;
@@ -195,7 +193,7 @@ export function formatObsidianMarkdown(
         return match;
       }
     )
-    // 6. Converte i #tag in stile Obsidian ignorando codice, formule e tag HTML
+    // 6. Converte i #tag ignorando codice, formule e tag HTML
     .replace(
       /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`|\$\$[\s\S]+?\$\$|(?<!\\)\$(?!\s)[^$\n]+?(?<!\s)\$|<[^>\n]+>)|(^|[ \t])#([\p{L}\p{N}_\/-]*[\p{L}_\/-][\p{L}\p{N}_\/-]*)/gmu,
       (match, protectedBlock, lead, tag) => {
@@ -269,7 +267,7 @@ export function formatObsidianMarkdown(
  * intercettato e la pagina scorre fino al punto indicato:
  * - un elemento con quell'id (o name), es. <span id="nota1"></span>;
  * - altrimenti il titolo il cui testo corrisponde, sia nello stile di GitHub
- *   (#teorema-del-ritardo) sia in quello di Obsidian (#Teorema del ritardo).
+ *   (#teorema-del-ritardo) sia scritto com'è (#Teorema del ritardo).
  * Tutti gli altri link del markdown si aprono in una nuova scheda, per non
  * lasciare la nota (o l'editor, con le modifiche non salvate).
  * `stickyOffset` restituisce l'altezza da lasciare libera in alto (barre fisse).
@@ -440,67 +438,8 @@ export function prepareTableMath(markdown: string): string {
   return out.join('\n');
 }
 
-/** Elementi per riga nei diagrammi C4, se l'autore non li indica (come Obsidian) */
-const C4_SHAPES_PER_ROW = 2;
-const C4_HEADER = /^C4(?:Context|Container|Component|Dynamic|Deployment)$/;
-
 /**
- * Ritocchi al sorgente dei diagrammi Mermaid prima del rendering:
- * - le mindmap usano il loro layout radiale: la configurazione globale impone dagre
- *   (per flowchart e simili), che le disegnerebbe come un albero dall'alto in basso;
- * - i C4 dispongono gli elementi su righe da C4_SHAPES_PER_ROW, salvo un
- *   UpdateLayoutConfig dell'autore (Mermaid ne affianca 4: troppo larghi per una nota).
- */
-export function prepareMermaidBlocks(markdown: string): string {
-  return markdown.replace(
-    /^([ \t>]*)(```|~~~)[ \t]*mermaid[^\n]*\n([\s\S]*?)^\1\2[ \t]*$/gm,
-    (block: string, prefix: string, fence: string, body: string) => {
-      const lines = body.split('\n');
-      const strip = (line: string) => line.slice(prefix.length).trim();
-
-      // Intestazione: prima riga utile, dopo frontmatter e direttive %%
-      let i = 0;
-      if (strip(lines[0] ?? '') === '---') {
-        i = lines.findIndex((line, idx) => idx > 0 && strip(line) === '---') + 1;
-        if (i === 0) return block;
-      }
-      while (i < lines.length && (strip(lines[i]) === '' || strip(lines[i]).startsWith('%%'))) i++;
-      const header = strip(lines[i] ?? '');
-
-      if (/^mindmap\b/.test(header) && !/\blayout\b/.test(body)) {
-        lines.splice(i, 0, `${prefix}%%{init: {"layout": "cose-bilkent"}}%%`);
-      } else if (C4_HEADER.test(header) && !/\bUpdateLayoutConfig\s*\(/.test(body)) {
-        lines.splice(
-          i + 1,
-          0,
-          `${prefix}UpdateLayoutConfig($c4ShapeInRow="${C4_SHAPES_PER_ROW}", $c4BoundaryInRow="${C4_SHAPES_PER_ROW}")`
-        );
-      } else if (/^treeView-beta\b/.test(header)) {
-        const original = lines.join('\n');
-        // Icone di pacchetti non registrati (logos:, devicon:…) -> equivalenti del sito
-        for (let j = i + 1; j < lines.length; j++) lines[j] = normalizeTreeViewIconLine(lines[j]);
-        // La radice "/" è implicita: una riga "/" la duplicherebbe con una cartella senza nome
-        const first = lines.findIndex((line, idx) => idx > i && strip(line) !== '' && !strip(line).startsWith('%%'));
-        const hasChildren = lines.slice(first + 1).some((line) => strip(line) !== '');
-        if (first > 0 && hasChildren && /^\/(?:[ \t]+icon\([^)]*\))?$/.test(strip(lines[first]))) lines.splice(first, 1);
-        // Configurazione nel frontmatter (defaultIconPack, filenameIcons, extensionIcons)
-        if (strip(lines[0]) === '---') {
-          const end = lines.findIndex((line, idx) => idx > 0 && strip(line) === '---');
-          const yaml = lines.slice(1, end).map((line) => line.slice(prefix.length));
-          const fixed = normalizeTreeViewFrontmatter(yaml).map((line) => prefix + line);
-          lines.splice(1, end - 1, ...fixed);
-        }
-        if (lines.join('\n') === original) return block;
-      } else {
-        return block;
-      }
-      return `${prefix}${fence}mermaid\n${lines.join('\n')}${prefix}${fence}`;
-    }
-  );
-}
-
-/**
- * Comandi di plain TeX che Obsidian (MathJax) accetta e KaTeX no:
+ * Comandi di plain TeX che MathJax accetta e KaTeX no:
  * \cases{...}, \matrix{...}, \pmatrix{...} ecc. diventano i rispettivi ambienti
  * (\begin{cases}...\end{cases}), con le righe separate da \\ o \cr.
  * Usati sia dall'estensione KaTeX di marked (app.module) sia da renderMath.

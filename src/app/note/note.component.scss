@@ -1,4 +1,4 @@
-@use '../markdown-obsidian' as md;
+@use '../markdown-content' as md;
 
 :host {
     display: block;
@@ -110,7 +110,7 @@
     padding-left: 6px !important;
 }
 
-/* Contenuto Markdown (stile Obsidian, condiviso in _markdown-obsidian.scss) */
+/* Contenuto Markdown (stile condiviso in _markdown-content.scss) */
 .note-content {
     margin-bottom: 2.5rem;
     max-width: 100%;
@@ -118,7 +118,7 @@
 }
 
 markdown::ng-deep {
-    @include md.obsidian-markdown;
+    @include md.markdown-content;
 }
 
 /* Sezioni allegati (Immagini, Video, Documenti) */

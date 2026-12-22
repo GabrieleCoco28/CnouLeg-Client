@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   OnDestroy,
-  OnInit,
   ViewChild,
   ChangeDetectionStrategy,
   inject,
@@ -11,17 +10,17 @@ import {
 } from '@angular/core';
 import { NavigationHistoryService } from '../navigation-history.service';
 import { CopyButtonComponent } from '../copy-button/copy-button.component';
-import { observeMermaidDiagrams } from '../mermaid-pie-layout';
+import { observeMermaidZoom } from '../mermaid-zoom';
 import {
   createMarkdownFormatter,
   observeAnchorLinks,
   renderMath,
 } from '../markdown-rendering';
 import {
-  getObsidianMermaidOptions,
+  getMermaidOptions,
   observeMermaidTheme,
   whenMermaidIdle,
-} from '../mermaid-obsidian-config';
+} from '../mermaid-config';
 import { MermaidAPI } from 'ngx-markdown';
 import {
   CnouLegAPIService,
@@ -52,7 +51,7 @@ const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class NoteComponent implements OnInit, OnDestroy {
+export class NoteComponent implements OnDestroy {
   private nav = inject(NavigationHistoryService);
   private zone = inject(NgZone);
   @ViewChild('markdownContainer', { read: ElementRef })
@@ -60,8 +59,8 @@ export class NoteComponent implements OnInit, OnDestroy {
 
   readonly copyComponent = CopyButtonComponent;
   public noteInfo: Note = {} as Note;
-  public mermaidOptions: MermaidAPI.MermaidConfig = getObsidianMermaidOptions();
-  /** Markdown pre-elaborato in stile Obsidian (ricalcolato solo se il testo cambia) */
+  public mermaidOptions: MermaidAPI.MermaidConfig = getMermaidOptions();
+  /** Markdown pre-elaborato (ricalcolato solo se il testo cambia) */
   readonly formatMarkdown = createMarkdownFormatter((type) =>
     this.translator.calloutTitle(type)
   );
@@ -192,15 +191,6 @@ export class NoteComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnInit(): void {
-    // console.log('gemini requested');
-    // this.cnoulegAPIService.testGeminiCall().subscribe({
-    //   next: (v: any) => {
-    //     console.log(v.response);
-    //   }
-    // })
-  }
-
   /** Apre il visualizzatore sopra la nota, partendo dall'elemento cliccato */
   openMediaViewer(type: MediaItem['type'], index: number) {
     const paths = type === 'image' ? this.imagesPath : this.videosPath;
@@ -215,13 +205,13 @@ export class NoteComponent implements OnInit, OnDestroy {
   ngAfterViewInit() {
     // Fuori da Angular: trascinamento e zoom non devono avviare il change detection a ogni movimento
     this.stopDiagramObserver = this.zone.runOutsideAngular(() =>
-      observeMermaidDiagrams(this.elementRef.nativeElement, (key) => this.translator.t(key))
+      observeMermaidZoom(this.elementRef.nativeElement, (key) => this.translator.t(key))
     );
     this.stopAnchorLinks = observeAnchorLinks(this.elementRef.nativeElement);
     // Nuovo oggetto di opzioni = ngx-markdown ridisegna i diagrammi col tema giusto
     this.stopThemeObserver = observeMermaidTheme((theme) => {
       this.themeRerender = true;
-      this.mermaidOptions = getObsidianMermaidOptions(theme);
+      this.mermaidOptions = getMermaidOptions(theme);
     });
     this.spinner.show();
     this.auth();
@@ -274,8 +264,8 @@ export class NoteComponent implements OnInit, OnDestroy {
     const rendered = async () => {
       // ngx-markdown emette ready prima che Mermaid abbia finito
       await whenMermaidIdle();
-      // KaTeX (renderMath, in un setTimeout) e le sistemazioni dei diagrammi
-      // (observeMermaidDiagrams, in un requestAnimationFrame)
+      // KaTeX (renderMath, in un setTimeout) e lo zoom dei diagrammi
+      // (observeMermaidZoom, in un requestAnimationFrame)
       await new Promise((resolve) => setTimeout(resolve));
       await nextFrame();
       await nextFrame();
@@ -421,7 +411,7 @@ export class NoteComponent implements OnInit, OnDestroy {
   auth() {
     if (localStorage.getItem('access_token')) {
       this.cnoulegAPIService.auth().subscribe({
-        next: (v) => {
+        next: () => {
           this.cnoulegAPIService.getUserByJwt().subscribe((v) => {
             if (!v.users[0]?.profile_pic_url) {
               (
@@ -437,7 +427,7 @@ export class NoteComponent implements OnInit, OnDestroy {
               ).style.backgroundImage = avatarBackground(this.cnoulegAPIService.profilePicUrl(v.users[0].profile_pic_url));
           });
         },
-        error: (v) => {
+        error: () => {
           (
             this.el.nativeElement.querySelector(
               '.user-comment-avatar'

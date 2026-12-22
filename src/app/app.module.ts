@@ -1,7 +1,6 @@
-import { CUSTOM_ELEMENTS_SCHEMA, NgModule, inject, provideAppInitializer } from '@angular/core';
+import { NgModule, inject, provideAppInitializer } from '@angular/core';
 import { NavigationHistoryService } from './navigation-history.service';
 import { SessionService } from './session.service';
-import { RouterModule } from '@angular/router';
 import { BrowserModule } from '@angular/platform-browser';
 import {
     provideMarkdown,
@@ -42,7 +41,6 @@ import { CredentialsDialogComponent } from './credentials-dialog/credentials-dia
 import { MatButtonModule } from '@angular/material/button';
 import { MatDivider } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
-import { MatCheckbox } from '@angular/material/checkbox';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule, MatLabel } from '@angular/material/form-field';
 import {
     DateAdapter,
@@ -70,16 +68,13 @@ import {
     MatDialogContent,
     MatDialogTitle,
 } from '@angular/material/dialog';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 
 import { NgxSpinnerModule } from 'ngx-spinner';
 
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideNativeDateAdapter } from '@angular/material/core';
 
-import { Ng2FittextModule } from 'ng2-fittext';
 import { NoteComponent } from './note/note.component';
 import { SearchComponent } from './search/search.component';
 import { TruncateName } from './truncate-name-pipe';
@@ -135,7 +130,7 @@ import { MatRadioModule } from '@angular/material/radio';
         NoteSortComponent
     ],
     bootstrap: [AppComponent],
-    schemas: [CUSTOM_ELEMENTS_SCHEMA], imports: [
+    imports: [
         BrowserModule,
         AppRoutingModule,
         MarkdownComponent,
@@ -144,7 +139,6 @@ import { MatRadioModule } from '@angular/material/radio';
         MatButtonModule,
         DragDropModule,
         MatDivider,
-        MatCheckbox,
         MatFormFieldModule,
         MatLabel,
         MatOption,
@@ -156,8 +150,6 @@ import { MatRadioModule } from '@angular/material/radio';
         MatChipsModule,
         MatInputModule,
         MatExpansionModule,
-        Ng2FittextModule,
-        RouterModule.forRoot([]),
         MatProgressSpinnerModule,
         NgxSpinnerModule,
         TruncateName,
@@ -171,10 +163,8 @@ import { MatRadioModule } from '@angular/material/radio';
         MatMenuModule,
         ImageCropperComponent,
         FormsModule,
-        MatButtonToggleModule,
         MatRadioModule,
         LanguageMenuComponent], providers: [
-            provideHttpClient(withInterceptorsFromDi()),
             provideMarkdown({
                 loader: HttpClient,
                 // Sorgente dei diagrammi Mermaid inserito come testo, non come HTML
@@ -189,12 +179,11 @@ import { MatRadioModule } from '@angular/material/radio';
                     useValue: {
                         throwOnError: false,
                         nonStandard: true,
-                        // \cases{...}, \pmatrix{...} ecc. come in Obsidian (vedi KATEX_MACROS)
+                        // \cases{...}, \pmatrix{...} ecc. come in MathJax (vedi KATEX_MACROS)
                         macros: { ...KATEX_MACROS },
                     },
                 },
             }),
-            provideAnimationsAsync(),
             // Avviato prima della navigazione iniziale, per registrarla nella cronologia
             provideAppInitializer(() => {
                 inject(NavigationHistoryService);

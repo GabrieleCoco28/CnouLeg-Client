@@ -1,5 +1,5 @@
 /**
- * Zoom e trascinamento dei diagrammi Mermaid, come in Obsidian.
+ * Zoom e trascinamento dei diagrammi Mermaid (Mermaid non li ha).
  *
  * - Pulsanti +, − e ripristino in alto a destra: compaiono al passaggio del mouse
  *   e sono sempre visibili sui dispositivi touch.
@@ -16,12 +16,39 @@
 
 export type MermaidZoomLabel = 'diagramZoomIn' | 'diagramZoomOut' | 'diagramZoomReset';
 
+/**
+ * Osserva un elemento host e aggiunge lo zoom a ogni diagramma Mermaid che vi
+ * compare (ngx-markdown non attende mermaid.run(), quindi l'evento `ready` arriva
+ * prima che gli SVG esistano). Restituisce una funzione di cleanup.
+ */
+export function observeMermaidZoom(host: HTMLElement, label: (key: MermaidZoomLabel) => string): () => void {
+  const zoom = new MermaidZoom(label);
+  let scheduled = false;
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      zoom.attach(host);
+    });
+  };
+
+  const observer = new MutationObserver(schedule);
+  observer.observe(host, { childList: true, subtree: true });
+  schedule();
+
+  return () => {
+    observer.disconnect();
+    zoom.destroy();
+  };
+}
+
 const ZOOM_ATTR = 'data-zoom';
 /**
- * Solo dopo la resa fluida (data-fluid-layout, vedi mermaid-pie-layout.ts), che
- * fissa le dimensioni del diagramma; i messaggi di errore di Mermaid restano fermi
+ * Diagrammi disegnati da Mermaid dentro il div del blocco (anche l'SVG di Mermaid 13
+ * ha la classe "mermaid", da qui il div); i messaggi di errore restano fermi
  */
-const ZOOM_SELECTOR = `.mermaid > svg[data-fluid-layout]:not([${ZOOM_ATTR}]):not([aria-roledescription="error"])`;
+const ZOOM_SELECTOR = `div.mermaid > svg:not([${ZOOM_ATTR}]):not([aria-roledescription="error"])`;
 const ZOOMABLE_CLASS = 'mermaid-zoomable';
 const CONTROLS_CLASS = 'mermaid-zoom-controls';
 
@@ -35,6 +62,12 @@ const DRAG_THRESHOLD = 4;
 const TOUCH_THRESHOLD = 8;
 /** Altezza minima massima del riquadro dei diagrammi larghi e bassi */
 const MAX_BOX_HEIGHT = 400;
+/**
+ * Frazione della larghezza piena sotto la quale il testo di un diagramma diventa
+ * difficile da leggere: il riquadro dei diagrammi larghi e bassi è alto quanto il
+ * diagramma a questa larghezza, così si possono ingrandire
+ */
+const READABLE_FRACTION = 0.65;
 const ANIMATION_MS = 200;
 const EPSILON = 0.001;
 
@@ -80,7 +113,10 @@ export class MermaidZoom {
 
     host.querySelectorAll<SVGSVGElement>(ZOOM_SELECTOR).forEach((svg) => {
       const viewport = svg.parentElement;
-      if (!viewport) return;
+      // Senza viewBox l'SVG non si può scalare; largo 0 (anteprima nascosta) non si può
+      // misurare: si riprova al prossimo rendering
+      const viewBox = svg.viewBox.baseVal;
+      if (!viewport || !viewBox?.width || !viewBox.height || !viewport.clientWidth) return;
       svg.setAttribute(ZOOM_ATTR, '');
       const previous = this.byElement.get(viewport);
       if (previous) this.release(previous);
@@ -118,7 +154,7 @@ class DiagramZoom {
   private readonly zoomOutButton: HTMLButtonElement;
   private readonly resetButton: HTMLButtonElement;
   private animationTimer = 0;
-  /** Larghezza del diagramma a dimensione piena e quella minima ancora leggibile (resa fluida) */
+  /** Larghezza del diagramma a dimensione piena e quella minima ancora leggibile */
   private readonly naturalWidth: number;
   private readonly readableWidth: number;
   private readonly aspect: number;
@@ -140,14 +176,13 @@ class DiagramZoom {
     viewport.querySelector(`:scope > .${CONTROLS_CLASS}`)?.remove();
     viewport.classList.add(ZOOMABLE_CLASS);
 
-    // Il diagramma parte intero, adattato alla larghezza della nota, invece di uscire
-    // a destra: la larghezza minima leggibile della resa fluida serve solo a
-    // dimensionare il riquadro e lo zoom massimo
+    // Il diagramma parte intero, adattato alla larghezza della nota (Mermaid mette
+    // width="100%" e la larghezza piena in max-width); la larghezza minima leggibile
+    // serve solo a dimensionare il riquadro
     const viewBox = svg.viewBox.baseVal;
     this.naturalWidth = parseFloat(svg.style.maxWidth) || viewBox.width;
-    this.readableWidth = parseFloat(svg.style.minWidth) || 0;
+    this.readableWidth = this.naturalWidth * READABLE_FRACTION;
     this.aspect = viewBox.height / viewBox.width;
-    svg.style.minWidth = '';
 
     this.controls = document.createElement('div');
     this.controls.className = CONTROLS_CLASS;
@@ -192,7 +227,7 @@ class DiagramZoom {
   /**
    * Riquadro abbastanza alto da poter ingrandire anche i diagrammi larghi e bassi:
    * alto come il diagramma alla larghezza leggibile, al massimo MAX_BOX_HEIGHT e il 60% dello schermo.
-   * Il diagramma resta centrato in verticale (vedi _markdown-obsidian.scss)
+   * Il diagramma resta centrato in verticale (vedi _markdown-content.scss)
    */
   private updateMinHeight(): void {
     const width = this.viewport.clientWidth;

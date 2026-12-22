@@ -1,4 +1,4 @@
-@use '../markdown-obsidian' as md;
+@use '../markdown-content' as md;
 
 :host {
     display: block;
@@ -471,7 +471,7 @@ mat-error {
     }
 
     .char-counter.below-min {
-        color: var(--obs-orange, #ec7500);
+        color: var(--md-orange, #ec7500);
         opacity: 0.95;
     }
 }
@@ -689,15 +689,6 @@ mat-error {
     min-height: 320px;
 }
 
-/* Sfondo reale dell'anteprima (leggermente tinto), usato dai diagrammi Mermaid */
-:host-context(body.dark-theme) .markdown-preview-area {
-    --mermaid-page-bg: #1d1e22;
-}
-
-:host-context(body.light-theme) .markdown-preview-area {
-    --mermaid-page-bg: #f9f7fb;
-}
-
 .preview-header {
     display: flex;
     align-items: center;
@@ -868,7 +859,7 @@ mat-error {
     }
 }
 
-/* Contenuto Markdown (stile Obsidian, condiviso in _markdown-obsidian.scss) */
+/* Contenuto Markdown (stile condiviso in _markdown-content.scss) */
 .note-content {
     margin-bottom: 2.5rem;
     max-width: 100%;
@@ -876,7 +867,7 @@ mat-error {
 }
 
 markdown::ng-deep {
-    @include md.obsidian-markdown;
+    @include md.markdown-content;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1207,7 +1198,7 @@ button.attachment-add-tile {
         width: 18px;
         height: 18px;
         line-height: 18px;
-        color: var(--obs-orange, #ec7500);
+        color: var(--md-orange, #ec7500);
     }
 
     .status-text {
@@ -1224,7 +1215,7 @@ button.attachment-add-tile {
 }
 
 .publish-bar.ready .status-icon {
-    color: var(--obs-green, #08b94e);
+    color: var(--md-green, #08b94e);
 }
 
 .publish-btn {

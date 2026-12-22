@@ -1,6 +1,6 @@
 # Handoff: diagrammi Mermaid (dal client web all'app Android)
 
-Questo documento spiega come il client web di CnouLeg mostra i diagrammi Mermaid delle note e come portare lo stesso risultato nell'app Android. L'obiettivo è che un diagramma si veda uguale sulle due piattaforme: stesso tema, stesse correzioni, stesso zoom.
+Questo documento spiega come il client web di CnouLeg mostra i diagrammi Mermaid delle note e come portare lo stesso risultato nell'app Android. L'obiettivo è che un diagramma si veda uguale sulle due piattaforme.
 
 Il server non è coinvolto. Una nota contiene solo il testo markdown con i blocchi ```` ```mermaid ````, e tutto quello che segue avviene nel client.
 
@@ -8,13 +8,14 @@ Il server non è coinvolto. Una nota contiene solo il testo markdown con i blocc
 
 ## 1. In breve
 
-- Il web usa **Mermaid 12.4.1**, caricato come script globale. Sopra Mermaid ci sono quattro strati:
-  1. una configurazione in stile Obsidian, con tema chiaro e scuro;
-  2. alcuni ritocchi al sorgente prima del disegno;
-  3. circa 1200 righe di correzioni agli SVG dopo il disegno;
-  4. lo zoom con trascinamento, più circa 1200 righe di CSS.
-- Su Android non esiste un renderer Mermaid nativo. Riscrivere questi strati in Kotlin vorrebbe dire avere due versioni che divergono. La strada consigliata è **mostrare la nota in una WebView e riusare il codice del web compilato in un asset**: una sola fonte, e quando il web cambia basta rigenerare gli asset.
-- Gli asset si generano dal repository web con uno script (sezione 3 e appendici). Lo script è già stato provato: ho disegnato tutti i 33 modelli dell'editor a 390 px di larghezza, in tema scuro e chiaro.
+- Il web usa **Mermaid 13 così com'è**: nessuno stile o tema personalizzato, nessuna correzione agli SVG. Si usano i temi di Mermaid: `default` con il tema chiaro dell'app, `dark` con quello scuro.
+- Sopra Mermaid il web aggiunge solo queste cose, che non cambiano il disegno:
+  1. la scelta del tema e il nuovo disegno quando l'utente cambia tema;
+  2. l'attesa della fine del disegno prima di mostrare la nota;
+  3. lo **zoom con trascinamento**, che Mermaid non ha;
+  4. le **icone** con la sintassi standard di Mermaid (`fa:fa-car`, `icon: "logos:aws"`, `::icon(mdi:fire)`, icone dei `treeView`), grazie al plugin ufficiale `@mermaid-js/plugin-icons` e a cinque pacchetti di icone.
+- Su Android non esiste un renderer Mermaid nativo. La strada consigliata è **mostrare la nota in una WebView** con lo stesso `mermaid.min.js` del web, più un piccolo modulo (34 KB) compilato dal codice web per queste aggiunte. I pacchetti di icone sono file a parte che la WebView carica solo quando un diagramma li usa.
+- Gli asset si generano dal repository web con uno script (sezione 3 e appendici). Ho provato lo script con tutti i 37 modelli dell'editor a 390 px di larghezza, in tema scuro e chiaro.
 - L'app deve fare quattro cose:
   1. produrre `<div class="mermaid">` con il sorgente **come testo**;
   2. caricare gli asset;
@@ -25,15 +26,9 @@ Il server non è coinvolto. Una nota contiene solo il testo markdown con i blocc
 
 ## 2. Perché una WebView
 
-| Cosa fa il web | Dove | Riscrivibile in nativo? |
-|---|---|---|
-| Disegno dei diagrammi (33 tipi nel menu dell'editor) | Mermaid, JavaScript + DOM + misura del testo | No: non esiste un port |
-| Palette Obsidian, opzioni per tipo di diagramma | `src/app/mermaid-obsidian-config.ts` | Sì, ma serve comunque Mermaid |
-| Correzioni dopo il disegno (torta, radar, timeline, C4…) | `src/app/mermaid-pie-layout.ts` (1191 righe) | No: lavorano sul DOM SVG |
-| Zoom e trascinamento | `src/app/mermaid-zoom.ts` | Solo dentro la WebView |
-| Stile | `src/app/_markdown-obsidian.scss`, variabili `--mm-*` in `src/styles.scss` | Solo come CSS |
+Mermaid è JavaScript: analizza il sorgente, misura il testo e produce un SVG. Non ne esiste un port nativo, e riscriverlo non ha senso. In una WebView con lo stesso `mermaid.min.js` i diagrammi escono identici a quelli del web.
 
-Il bundle **non copia** questi file: li importa e li compila. Se un file del web cambia, si rilancia lo script e gli asset si aggiornano.
+Il bundle **non copia** i file del web: li importa e li compila (`src/app/mermaid-config.ts`, `src/app/mermaid-zoom.ts`). Se cambiano, si rilancia lo script.
 
 ---
 
@@ -49,27 +44,27 @@ Il bundle **non copia** questi file: li importa e li compila. Se un file del web
 2. Si lancia:
 
    ```
-   npm ci
+   npm ci --legacy-peer-deps
    node scripts/android-mermaid/build.mjs
    ```
 
-3. Si copia il contenuto di `dist/android-mermaid/` in `app/src/main/assets/cnouleg/` del progetto Android. `dist/` è già in `.gitignore`.
+   `--legacy-peer-deps` serve perché il progetto ha già un conflitto di peer dependency che non riguarda Mermaid: `ngx-markdown` 22 chiede `marked` 17 o 18, il progetto usa la 16.
+3. Si copia il contenuto di `dist/android-mermaid/`, **compresa la cartella `chunks/`**, in `app/src/main/assets/cnouleg/` del progetto Android. `dist/` è già in `.gitignore`.
 
 | File | Dimensione | Contenuto |
 |---|---|---|
-| `mermaid.min.js` | 5,6 MB | Mermaid, la stessa versione di `package.json` del web |
-| `cnouleg-mermaid.js` | 201 KB | Configurazione, ritocchi, correzioni, zoom e patch dei C4 del web. Contiene anche il pacchetto di icone dei treeView (~160 KB) |
-| `cnouleg-markdown.css` | 76 KB | Variabili dei due temi (`body.light-theme`, `body.dark-theme`) e stile Obsidian del markdown sotto `.cnouleg-markdown` |
-| `mermaid-templates.json` | 13 KB | I 33 modelli del menu dell'editor, con etichette italiane e inglesi (sezione 7) |
+| `mermaid.min.js` | 2,6 MB | Mermaid 13, la stessa versione di `package.json` del web |
+| `cnouleg-mermaid.js` | 34 KB | Modulo ES con tema, attesa del disegno, zoom e plugin delle icone del web |
+| `chunks/` | 13,7 MB in tutto | Pacchetti di icone (sezione 6.5), più alcuni pezzi piccoli del plugin. I nomi contengono un hash che cambia a ogni build: si copia la cartella intera, sostituendo la vecchia |
+| `cnouleg-markdown.css` | 16 KB | Variabili dei due temi (`body.light-theme`, `body.dark-theme`) e stile del markdown sotto `.cnouleg-markdown`, compreso il riquadro dei diagrammi e i pulsanti dello zoom |
+| `mermaid-templates.json` | 14 KB | I 37 modelli del menu dell'editor, con etichette italiane e inglesi (sezione 7) |
 
 ### 3.2 Quando rigenerarli
 
-- Quando cambia la versione di `mermaid` in `package.json`.
+- Quando cambia la versione di `mermaid`, di `@mermaid-js/plugin-icons` o di un pacchetto `@iconify-json/*` in `package.json`.
 - Quando cambia uno di questi file:
-  - `mermaid-obsidian-config.ts`, `mermaid-pie-layout.ts`, `mermaid-zoom.ts`;
-  - `markdown-rendering.ts` (funzione `prepareMermaidBlocks`);
-  - `treeview-icons/*`;
-  - `_markdown-obsidian.scss`, oppure le variabili `--obs-*` e `--mm-*` di `styles.scss`;
+  - `mermaid-config.ts`, `mermaid-zoom.ts`;
+  - `_markdown-content.scss`, oppure le variabili `--md-*` di `styles.scss`;
   - `markdown-editor/mermaid-templates.ts`.
 
 ---
@@ -99,8 +94,6 @@ Se il sorgente entrasse come HTML, il browser lo interpreterebbe. Per esempio `<
 Dentro le etichette Mermaid interpreta comunque l'HTML: `A["a<b"]` mostra solo `a`, sul web come su Android. Per scrivere un `<` nell'etichetta si usa `#lt;`, come prevede la sintassi di Mermaid. Mermaid legge il contenuto del div e decodifica le entità, quindi riceve il sorgente originale. Sul web lo fa `createMarkdownRenderer` in `src/app/markdown-sanitizer.ts`.
 
 Il riconoscimento usa solo la prima parola dell'info string, come marked: ```` ```mermaid title ```` è ancora un diagramma.
-
-**Non serve** applicare `prepareMermaidBlocks` lato Kotlin: il bundle lo fa da solo su ogni blocco (sezione 6.1).
 
 Se nella stessa pagina si usa KaTeX auto-render, deve ignorare i blocchi Mermaid con `ignoredClasses: ['mermaid']`. Altrimenti il `$` di `UpdateLayoutConfig($c4ShapeInRow=...)` diventa una formula e il C4 non è più valido.
 
@@ -157,10 +150,12 @@ Se invece la nota è già disegnata in una WebView con marked, come sul web, bas
 
 Conviene **una sola WebView per tutta la nota**, che scorre da sola:
 
-- lo zoom dei diagrammi decide da solo quando un dito sposta il diagramma e quando scorre la pagina (sezione 6.6);
+- lo zoom dei diagrammi decide da solo quando un dito sposta il diagramma e quando scorre la pagina (sezione 6.3);
 - dentro un `NestedScrollView` o una `LazyColumn` quel gesto sarebbe conteso con il contenitore nativo.
 
-`mermaid.min.js` pesa 5,6 MB. Conviene tenere viva la WebView, o prepararne una in anticipo, invece di crearne una nuova per ogni nota.
+`mermaid.min.js` pesa 2,6 MB. Conviene tenere viva la WebView, o prepararne una in anticipo, invece di crearne una nuova per ogni nota.
+
+`cnouleg-mermaid.js` è un **modulo ES** (`<script type="module">`). Per questo serve l'origine `https://` del `WebViewAssetLoader`: da `file://` i moduli non si caricano. Il loader deve servire i `.js` con il tipo `text/javascript`, altrimenti la WebView rifiuta il modulo e i pacchetti di icone (da verificare sul dispositivo, sezione 9).
 
 ### 5.2 Codice
 
@@ -211,10 +206,11 @@ class NoteWebView(private val webView: WebView, context: Context) {
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <link rel="stylesheet" href="$ASSETS/cnouleg-markdown.css">
             <script src="$ASSETS/mermaid.min.js"></script>
-            <script src="$ASSETS/cnouleg-mermaid.js"></script>
+            <script type="module" src="$ASSETS/cnouleg-mermaid.js"></script>
             </head><body class="$theme-theme">
             <div class="cnouleg-markdown" id="root">$noteHtml</div>
-            <script>
+            <!-- type="module": parte dopo cnouleg-mermaid.js, che è un modulo -->
+            <script type="module">
               CnouLegMermaid.render(document.getElementById('root'), { theme: '$theme', lang: '$lang' })
                 .then(() => CnouLegAndroid.onRendered());
             </script>
@@ -223,7 +219,7 @@ class NoteWebView(private val webView: WebView, context: Context) {
         webView.loadDataWithBaseURL("https://appassets.androidplatform.net/", page, "text/html", "utf-8", null)
     }
 
-    /** Cambio di tema: ridisegna i diagrammi con la nuova palette, senza ricaricare la pagina. */
+    /** Cambio di tema: ridisegna i diagrammi con l'altro tema di Mermaid, senza ricaricare la pagina. */
     fun setTheme(theme: String, lang: String) {
         webView.evaluateJavascript(
             "CnouLegMermaid.render(document.getElementById('root'), { theme: '$theme', lang: '$lang' })", null
@@ -249,107 +245,46 @@ class NoteWebView(private val webView: WebView, context: Context) {
 
 ### 5.3 Attenzione: diagrammi in una vista nascosta
 
-Le correzioni dopo il disegno misurano gli SVG. Se il contenitore è largo 0 (WebView `GONE`, scheda dell'anteprima nascosta), si fermano e aspettano la prossima modifica del DOM, che però non arriva.
+Lo zoom misura il riquadro di ogni diagramma. Se il contenitore è largo 0 (WebView `GONE`, scheda dell'anteprima nascosta), lo zoom non si aggiunge e aspetta il prossimo disegno.
 
 - Si chiama `render` **quando la WebView ha già una larghezza**. `INVISIBLE` va bene, `GONE` no.
 - Se la vista era nascosta, si richiama `render` quando torna visibile. Sul web l'editor fa lo stesso: ridisegna l'anteprima quando si passa da "scrivi" ad "anteprima".
 
 ---
 
-## 6. Cosa fa il bundle (comportamenti da riconoscere)
+## 6. Cosa fa il bundle
 
 Questa parte serve per capire cosa si vede e per verificarlo. Non va riscritto niente: lo fa già il codice del web dentro `cnouleg-mermaid.js`.
 
-### 6.1 Ritocchi al sorgente
+### 6.1 Configurazione di Mermaid
 
-Sul web: `prepareMermaidBlocks` in `markdown-rendering.ts`. Nel bundle si applica a ogni blocco prima del disegno. Risultati verificati con Node:
+Sul web: `getMermaidOptions(theme)` in `mermaid-config.ts`. Sono le uniche opzioni passate a Mermaid; tutto il resto è il comportamento predefinito di Mermaid 13.
 
-| Diagramma | Sorgente dell'autore | Cosa riceve Mermaid |
+| Opzione | Valore | Perché |
 |---|---|---|
-| Mindmap senza layout | `mindmap` | `%%{init: {"layout": "cose-bilkent"}}%%` prima di `mindmap`. La configurazione globale impone `dagre`, che la disegnerebbe come albero dall'alto |
-| Mindmap con layout proprio | frontmatter `layout: tidy-tree` | invariato |
-| C4 (`C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`) | senza `UpdateLayoutConfig` | dopo l'intestazione: `UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")`. Di serie Mermaid ne affianca 4, troppo largo per una nota |
-| C4 con `UpdateLayoutConfig` | `UpdateLayoutConfig($c4ShapeInRow="3")` | invariato |
-| treeView, icona di un altro pacchetto | `App.tsx icon(logos:react)` | `App.tsx icon(cnouleg:react)` |
-| treeView, icona sconosciuta | `x.foo icon(mdi:unknown-thing)` | `x.foo` (vale l'icona dell'estensione) |
-| treeView, nessuna icona | `y icon()` | invariato |
-| treeView, radice `/` esplicita | `/` come prima riga con figli | riga tolta (la radice è implicita) |
-| treeView, frontmatter | `defaultIconPack: logos`, `ts: logos:typescript-icon` | `defaultIconPack: cnouleg`, `ts: cnouleg:typescript` |
-| Tutti gli altri | — | invariato |
-
-### 6.2 Configurazione di Mermaid
-
-Sul web: `getObsidianMermaidOptions(theme)` in `mermaid-obsidian-config.ts`.
-
-| Opzione | Valore | Note |
-|---|---|---|
-| `theme` | `dark` / `default` | Più tutte le `themeVariables` della palette (6.3) |
-| `layout`, `look` | `dagre`, `classic` | Mermaid 12 userebbe ELK e l'aspetto "neo" |
-| `htmlLabels` | `true` | Testo a capo e formattazione nelle etichette |
-| `wrap` | `true` | Testo a capo in sequenza e C4. Va messo globale: `c4.wrap` arriva troppo tardi |
+| `theme` | `default` nel tema chiaro dell'app, `dark` in quello scuro | I due temi di Mermaid 13 |
+| `startOnLoad` | `false` | Il bundle globale di Mermaid 13 disegnerebbe da solo i `.mermaid` della pagina appena si carica, prima che `render` ne conservi il sorgente |
 | `securityLevel` | `strict` | Niente script dai diagrammi |
-| `fontFamily` | `ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif` | Su Android vale Roboto |
-| `themeCSS` | peso del testo delle mindmap 500, radice 600 | Deve valere già quando Mermaid misura le etichette |
-| `flowchart` | `curve: basis`, `padding: 8`, `minNodeWidth: 0`, `wrappingWidth: 200` | Blocchi larghi quanto il testo, a capo oltre i 200 px |
-| `mindmap` | `maxNodeWidth: 200` | |
-| `sequence` | `wrap`, `mirrorActors`, `useMaxWidth: false`, `actorMargin: 50`, `messageMargin: 36` | |
-| `gantt` | `useWidth: 860`, `barHeight: 24`, `barGap: 6`, `fontSize: 12`, `leftPadding: 90` | |
-| `gitGraph` | `rotateCommitLabel: true` | |
-| `radar`, `venn` | 380×380, 600×480 | Di serie sono 600 e 800 px |
-| `treeView` | `showIcons`, pacchetto `cnouleg`, icone per estensione e per nome di file | Il pacchetto si registra la prima volta che serve |
 
-### 6.3 Temi
+`setupMermaid` (in `mermaid-config.ts`) avvolge anche `mermaid.run`:
+- conta i disegni in corso, così `whenMermaidIdle()` sa quando hanno finito tutti;
+- passa `suppressErrors: true`, così un diagramma sbagliato mostra il suo errore senza far fallire tutta la chiamata.
 
-| Ruolo | Scuro | Chiaro |
-|---|---|---|
-| Colori delle serie (blu, arancio, verde, rosso, viola, ciano, giallo, rosa) | `#027aff #e9973f #44cf6e #fb464c #a882ff #53dfdd #e0de71 #fa99cd` | `#086ddd #ec7500 #08b94e #e93147 #7852ee #00bfbc #e0ac00 #d53984` |
-| Sfondo / blocchi / bordo | `#1e1e1e` / `#2a2a2a` / `#454545` | `#ffffff` / `#f6f6f6` / `#d0d0d0` |
-| Testo / secondario / linee | `#dadada` / `#b3b3b3` / `#a3a3a3` | `#222222` / `#5c5c5c` / `#6e6e6e` |
-| Accento (Gantt) | `#8a5cf5` | `#8a5cf5` |
-| Torta oltre l'ottava fetta | grigi `#8a8a8a #666666 #bfbfbf #4a4a4a` | grigi `#8a8a8a #a6a6a6 #6e6e6e #b8b8b8` |
+### 6.2 Temi
 
-- Il tema arriva da `render(root, { theme })`. Il bundle mette anche `light-theme` o `dark-theme` sul `body`, perché le variabili CSS `--mm-*` e `--obs-*` sono legate a quella classe.
+- Il tema arriva da `render(root, { theme })`. Il bundle mette anche `light-theme` o `dark-theme` sul `body`, perché le variabili CSS `--md-*` (colori dei pulsanti dello zoom) sono legate a quella classe.
 - **Al cambio di tema i diagrammi vanno ridisegnati**: i colori sono scritti dentro gli SVG. Si richiama `render` con il nuovo tema (`setTheme` in 5.2). Il bundle conserva il sorgente originale di ogni blocco, quindi funziona anche se il div contiene già l'SVG.
 
-### 6.4 Correzioni dopo il disegno
+### 6.3 Zoom e trascinamento
 
-Sul web: `observeMermaidDiagrams` in `mermaid-pie-layout.ts`. Osserva il contenitore e sistema ogni nuovo SVG in un `requestAnimationFrame`.
+Sul web: `mermaid-zoom.ts`. Vale per ogni diagramma, tranne i messaggi d'errore.
 
-| Diagramma | Correzione |
-|---|---|
-| Torta | Legenda a destra se c'è spazio, altrimenti sotto. Testo lungo a capo. Titolo appena sopra la torta. `viewBox` sul contenuto reale: niente più legenda tagliata sui telefoni |
-| Radar | Come la torta (legenda accanto o sotto, `viewBox` sul contenuto) |
-| Sankey | Nodi nei colori della palette, nell'ordine di Obsidian. Collegamenti sfumati dal nodo di partenza a quello di arrivo |
-| Kanban | Colonne neutre tutte alte uguali, più distanziate, con titolo a sinistra e numero di schede a destra |
-| Venn | Titolo subito sopra i cerchi (il CSS di Mermaid lo faceva uscire dal bordo) |
-| Grafico XY | Pallini sui vertici delle linee |
-| Mappa di Wardley | Disegna il componente "evoluto" in fondo alla freccia di `evolve`, che Mermaid non disegna |
-| Timeline | Riquadri arrotondati, spazi vuoti ridotti, asse limitato al contenuto, titolo centrato |
-| C4 | Colori del tema al posto di quelli inline. "Testa" piccola sopra la persona. Etichette delle relazioni con sfondo, spostate dove non coprono i blocchi. Titolo centrato |
-| gitGraph verticale | Tratto iniziale sotto le etichette dei rami |
-| Agent flow | Niente cornice sul flusso più esterno |
-| Tutti | **Resa fluida**: larghi al massimo quanto la loro larghezza naturale, si restringono con lo schermo fino a una frazione minima (sotto) |
-
-Frazione minima della resa fluida (`FLUID_MIN_SCALE`): **0,65** per tutti i tipi, tranne flowchart **0,8**, timeline **0,6** e C4 **0,7**. Sotto questa frazione il testo diventerebbe illeggibile. La frazione serve anche a dare al riquadro un'altezza sufficiente per ingrandire (6.6).
-
-### 6.5 C4 uguali su ogni schermo
-
-Mermaid dispone i blocchi dei C4 entro `screen.availWidth`. Su un telefono (circa 400 px) metteva un blocco per riga, con linee sovrapposte.
-
-`patchMermaidC4Layout` avvolge `mermaid.run`: durante il disegno lo schermo risulta largo 1920 px. Così il C4 ha la stessa disposizione del desktop, poi si rimpicciolisce e si ingrandisce come gli altri diagrammi.
-
-La stessa patch conta i disegni in corso, così `whenMermaidIdle()` sa quando hanno finito tutti. Nel bundle è già attiva.
-
-### 6.6 Zoom e trascinamento
-
-Sul web: `mermaid-zoom.ts`, in stile Obsidian. Vale per ogni diagramma dopo la resa fluida, tranne i messaggi d'errore.
-
-- Il diagramma parte intero, adattato alla larghezza della nota. Si ingrandisce con translate + scale dentro il riquadro `.mermaid`, che taglia ciò che esce.
+- Il diagramma parte intero, adattato alla larghezza della nota. Si ingrandisce con translate + scale dentro il riquadro `div.mermaid`, che taglia ciò che esce.
 - **Pulsanti** `+`, `−` e ripristino in alto a destra. Su touch sono sempre visibili (`@media (hover: none)`). Etichette: "Ingrandisci", "Riduci", "Ripristina la vista" / "Zoom in", "Zoom out", "Reset view", scelte con `lang`.
 - **Due dita**: pizzico, con il punto tra le dita fermo. Se si alza un dito si continua a spostare con l'altro.
 - **Un dito**: sposta il diagramma **solo se in quella direzione c'è altro da vedere**, altrimenti la pagina scorre normalmente. Per questo la WebView deve scorrere da sola (5.1).
 - Alla fine di uno spostamento il tocco non apre i link del diagramma.
-- Il riquadro di un diagramma largo e basso diventa abbastanza alto da poterlo ingrandire: al massimo 400 px e il 60% dello schermo.
+- Il riquadro di un diagramma largo e basso diventa abbastanza alto da poterlo ingrandire: alto come il diagramma al 65% della sua larghezza piena, al massimo 400 px e il 60% dello schermo. Su un telefono un Gantt alto 44 px riceve un riquadro di 120 px.
 
 | Costante | Valore |
 |---|---|
@@ -358,9 +293,57 @@ Sul web: `mermaid-zoom.ts`, in stile Obsidian. Vale per ogni diagramma dopo la r
 | Ogni pulsante | ×1,5 / ÷1,5, con animazione di 200 ms |
 | Soglia prima che un dito sposti o scorra | 8 px |
 
-### 6.7 Errori
+Attenzione: anche l'SVG disegnato da Mermaid 13 ha la classe `mermaid`. Il bundle e il CSS cercano quindi sempre `div.mermaid`, il blocco, e non `.mermaid`.
 
-Un sorgente sbagliato mostra il messaggio di Mermaid: l'icona della bomba, "Syntax error in text" e il dettaglio dell'errore. Gli altri diagrammi della nota restano validi. Il messaggio non ha lo zoom.
+### 6.4 Errori
+
+Un sorgente sbagliato mostra il messaggio di Mermaid ("Syntax error in text", con riga, colonna e cosa si aspettava). Gli altri diagrammi della nota restano validi. Il messaggio non ha lo zoom.
+
+### 6.5 Icone
+
+Il bundle globale di Mermaid 13 non disegna icone: servono il plugin ufficiale `@mermaid-js/plugin-icons` e i pacchetti di icone (formato Iconify). Sul web `setupMermaid` registra il plugin e cinque pacchetti, con i nomi usati nella documentazione di Mermaid. Gli autori delle note scrivono quindi la sintassi standard:
+
+```
+flowchart LR
+  A[fa:fa-car Auto] --> B@{ icon: "logos:aws", form: "rounded", label: "Deploy" }
+```
+
+| Nome nel diagramma | Pacchetto npm | Peso nel bundle Android |
+|---|---|---|
+| `material-icon-theme` (icone di file e cartelle dei `treeView`) | `@iconify-json/material-icon-theme` | 836 KB |
+| `logos` (loghi di aziende e tecnologie) | `@iconify-json/logos` | 8,4 MB |
+| `fa` (Font Awesome 6, solid) | `@iconify-json/fa6-solid` | 832 KB |
+| `fab` (Font Awesome 6, marchi) | `@iconify-json/fa6-brands` | 484 KB |
+| `mdi` (Material Design Icons) | `@iconify-json/mdi` | 3,1 MB |
+
+- Un pacchetto si carica **solo la prima volta che un diagramma lo usa**: una nota senza icone non ne legge nessuno. Per questo nel bundle Android ogni pacchetto è un file a parte in `chunks/`.
+- `render` aspetta anche il caricamento dei pacchetti: quando la promessa si risolve, le icone sono già disegnate.
+- Esempio di `treeView` con le icone dei file (`.txt: none` toglie l'icona):
+
+  ```
+  ---
+  config:
+    treeView:
+      showIcons: true
+      defaultIconPack: material-icon-theme
+      filenameIcons:
+        Dockerfile: docker
+      extensionIcons:
+        .ts: typescript
+        .tsx: react-ts
+        .txt: none
+  ---
+  treeView-beta
+      my-project/
+          src/
+              App.tsx
+              utils.ts
+          Dockerfile
+          notes.txt
+          README.md
+  ```
+
+- Un'icona che non esiste nel pacchetto non blocca il diagramma: Mermaid scrive un avviso nella console e mette la sua icona di ripiego.
 
 ---
 
@@ -368,7 +351,7 @@ Un sorgente sbagliato mostra il messaggio di Mermaid: l'icona della bomba, "Synt
 
 ### 7.1 Menu dei modelli
 
-Nella barra dell'editor c'è un pulsante "Diagramma Mermaid" / "Mermaid diagram" (icona Material Symbols `schema`, versione rounded). Apre un menu con quattro sottomenu. I sorgenti completi sono in `mermaid-templates.json`:
+Nella barra dell'editor c'è un pulsante "Diagramma Mermaid" / "Mermaid diagram" (icona Material Symbols `schema`, versione rounded). Apre un menu con cinque sottomenu. I sorgenti completi sono in `mermaid-templates.json`:
 
 ```json
 [{ "icon": "account_tree", "label": { "it": "Flussi e processi", "en": "Flows and processes" },
@@ -379,10 +362,11 @@ Nella barra dell'editor c'è un pulsante "Diagramma Mermaid" / "Mermaid diagram"
 
 | Gruppo (icona) | Modelli (`id`) |
 |---|---|
-| Flussi e processi (`account_tree`) | `flowchart`, `flowchart_lr`, `sequence`, `state`, `journey`, `swimlane`, `agentflow`, `eventmodeling` |
+| Flussi e processi (`account_tree`) | `flowchart`, `flowchart_lr`, `sequence`, `zenuml`, `state`, `journey`, `swimlane`, `agentflow`, `eventmodeling` |
 | Grafici (`bar_chart`) | `pie`, `xychart`, `radar`, `sankey`, `quadrant`, `treemap`, `venn` |
-| Strutture e sistemi (`widgets`) | `mindmap`, `class`, `er`, `c4`, `architecture`, `block`, `packet`, `requirement`, `usecase`, `gitgraph`, `treeview`, `railroad` |
+| Strutture e sistemi (`widgets`) | `mindmap`, `class`, `er`, `c4`, `c4beta`, `architecture`, `block`, `packet`, `requirement`, `usecase`, `gitgraph`, `treeview`, `railroad` |
 | Pianificazione e strategia (`event`) | `gantt`, `timeline`, `kanban`, `ishikawa`, `wardley`, `cynefin` |
+| Dati (`data_object`) | `json`, `yaml` |
 
 ### 7.2 Inserimento
 
@@ -438,20 +422,17 @@ La stampa va lanciata dopo `onRendered`.
 
 ## 9. Casi da verificare
 
-La colonna "Prototipo" riporta il risultato della prova degli asset in Chrome headless, 390×844 con touch, con tutti i 33 modelli dell'editor, un diagramma sbagliato e un treeView con icone di altri pacchetti. Va ripetuta su un dispositivo vero.
+La colonna "Prototipo" riporta il risultato della prova degli asset in Chrome headless, 390×844 con touch: tutti i 37 modelli dell'editor, un diagramma sbagliato, un diagramma delle classi con `<<interface>>` e un'etichetta con `&`. Va ripetuta su un dispositivo vero.
 
 | Caso | Atteso | Prototipo |
 |---|---|---|
-| Tutti i modelli dell'editor, tema scuro | Disegnati, con resa fluida e pulsanti di zoom | 34 SVG su 34 diagrammi validi, 34 riquadri con zoom, nessuno scorrimento orizzontale della pagina |
-| Stessa pagina, poi `render` in tema chiaro | Ridisegnati con la palette chiara, `body.light-theme` | Sì. Blocchi del flowchart da `#2a2a2a` a `#f6f6f6`, etichette dei pulsanti da "Ingrandisci" a "Zoom in" |
-| Tempo di disegno (35 blocchi) | — | 1,4 s il primo, 0,65 s il cambio di tema (PC; su telefono sarà di più) |
-| Torta con legenda | Legenda sotto la torta su telefono, niente tagliato | Sì |
-| C4 su telefono | Stessa disposizione del desktop, rimpicciolita | Sì, su 2 colonne |
-| treeView con `icon(logos:react)` | Icona React del pacchetto `cnouleg` | Sì, nessun "?" |
-| Mindmap | Layout radiale | Sì |
+| Tutti i modelli dell'editor, tema scuro | Disegnati con il tema `dark` di Mermaid, con i pulsanti di zoom | Sì: 37 modelli su 37 disegnati con lo zoom, nessuno scorrimento orizzontale della pagina |
+| Stessa pagina, poi `render` in tema chiaro | Ridisegnati con il tema `default`, `body.light-theme` | Sì. Sfondo dei blocchi da `#23254a` a `#f0f1fe`, etichette dei pulsanti da "Ingrandisci" a "Zoom in" |
 | Diagramma con errore di sintassi | Messaggio di Mermaid, gli altri intatti | Sì |
 | Diagramma delle classi con `<<interface>>` | Stereotipo visibile | Sì (sorgente con l'escape della sezione 4). Da riprovare con l'escape Kotlin |
 | Etichetta con `&` | `&` visibile | Sì |
+| Icone: il `treeView` della sezione 6.5, `fa:fa-car`, `logos:aws`, `::icon(mdi:fire)`, `::icon(fa fa-book)` | Icone disegnate; si scaricano solo `material-icon-theme`, `fa6-solid`, `logos` e `mdi` | Sì, con gli asset serviti in http da un server locale |
+| Icone sul dispositivo, dal `WebViewAssetLoader` | Come sopra, nessun errore "Failed to fetch dynamically imported module" nella console | Da provare sul dispositivo |
 | Pizzico su un diagramma | Zoom attorno al punto tra le dita, la pagina non si ingrandisce | Da provare sul dispositivo |
 | Un dito in verticale su un diagramma non ingrandito | Scorre la pagina | Da provare sul dispositivo |
 | Un dito su un diagramma ingrandito | Sposta il diagramma, finché c'è altro da vedere | Da provare sul dispositivo |
@@ -463,9 +444,10 @@ La colonna "Prototipo" riporta il risultato della prova degli asset in Chrome he
 
 ## 10. Limiti noti (uguali al web)
 
-- Il **Gantt** ha una larghezza minima di 640 px (`_markdown-obsidian.scss`). Su un telefono esce dal riquadro e si vede trascinandolo con un dito. Succede anche sul web.
 - I **messaggi d'errore** non hanno lo zoom.
-- `mermaid.min.js` pesa 5,6 MB: la prima apertura di una WebView nuova lo deve leggere tutto (vedi 5.1).
+- Le **icone** funzionano solo con i cinque pacchetti della sezione 6.5. Un pacchetto diverso (per esempio `@iconify-json/simple-icons`) va aggiunto in `ICON_PACKS` di `mermaid-config.ts`, e poi negli asset rigenerando.
+- `mermaid.min.js` pesa 2,6 MB: la prima apertura di una WebView nuova lo deve leggere tutto (vedi 5.1).
+- I pacchetti di icone aggiungono circa 13,7 MB agli asset dell'APK. Se è troppo, l'unico che pesa davvero è `logos` (8,4 MB): toglierlo vuol dire che i diagrammi con `logos:` mostrano l'icona di ripiego su Android ma non sul web.
 
 ---
 
@@ -473,13 +455,10 @@ La colonna "Prototipo" riporta il risultato della prova degli asset in Chrome he
 
 | Argomento | File |
 |---|---|
-| Configurazione, palette, patch dei C4, attesa dei disegni | `src/app/mermaid-obsidian-config.ts` |
-| Correzioni dopo il disegno, resa fluida | `src/app/mermaid-pie-layout.ts` |
+| Opzioni di Mermaid, tema, attesa dei disegni, plugin e pacchetti di icone (`ICON_PACKS`) | `src/app/mermaid-config.ts` |
 | Zoom e trascinamento | `src/app/mermaid-zoom.ts` |
-| Ritocchi al sorgente | `prepareMermaidBlocks` in `src/app/markdown-rendering.ts` |
-| Icone dei treeView | `src/app/treeview-icons/`, generate da `scripts/generate-treeview-icons.mjs` |
 | Sorgente come testo | `createMarkdownRenderer` in `src/app/markdown-sanitizer.ts` |
-| Stile | `src/app/_markdown-obsidian.scss` (sezione `--- Mermaid ---`), variabili in `src/styles.scss` |
+| Stile del riquadro e dei pulsanti | `src/app/_markdown-content.scss` (sezione `--- Mermaid ---`) |
 | Pagina della nota (tema, attesa, PDF) | `src/app/note/note.component.ts` |
 | Editor (menu, inserimento, anteprima) | `src/app/markdown-editor/` |
 
@@ -491,16 +470,15 @@ La colonna "Prototipo" riporta il risultato della prova degli asset in Chrome he
 /**
  * Bundle dei diagrammi Mermaid per la WebView dell'app Android.
  *
- * Riusa i file del client web, senza copiarli: configurazione Obsidian,
- * ritocchi al sorgente, sistemazioni dopo il rendering, zoom, patch dei C4.
- * Va caricato DOPO mermaid.min.js (stessa versione del web).
+ * Riusa i file del client web, senza copiarli: tema di Mermaid scelto in base al
+ * tema dell'app, attesa della fine del disegno, zoom e trascinamento.
+ * Va caricato DOPO mermaid.min.js (stessa versione del web), come modulo:
+ * <script type="module">. I pacchetti di icone sono file a parte (chunks/).
  *
  * API esposta: window.CnouLegMermaid.render(root, { theme, lang })
  */
-import { getObsidianMermaidOptions, MermaidTheme, patchMermaidC4Layout, whenMermaidIdle } from '../../src/app/mermaid-obsidian-config';
-import { observeMermaidDiagrams } from '../../src/app/mermaid-pie-layout';
-import { prepareMermaidBlocks } from '../../src/app/markdown-rendering';
-import { MermaidZoomLabel } from '../../src/app/mermaid-zoom';
+import { getMermaidOptions, MermaidTheme, setupMermaid, whenMermaidIdle } from '../../src/app/mermaid-config';
+import { MermaidZoomLabel, observeMermaidZoom } from '../../src/app/mermaid-zoom';
 
 declare const mermaid: {
   initialize: (config: object) => void;
@@ -515,61 +493,47 @@ const LABELS: Record<Lang, Record<MermaidZoomLabel, string>> = {
   en: { diagramZoomIn: 'Zoom in', diagramZoomOut: 'Zoom out', diagramZoomReset: 'Reset view' },
 };
 
-const FENCE_START = '```mermaid\n';
-const FENCE_END = '\n```';
-
-/** Ritocchi del web (mindmap radiali, C4 su 2 colonne, icone dei treeView) su un solo blocco */
-function prepareSource(source: string): string {
-  const out = prepareMermaidBlocks(`${FENCE_START}${source}${FENCE_END}`);
-  return out.slice(FENCE_START.length, -FENCE_END.length);
-}
-
 const sources = new WeakMap<Element, string>();
-let stopObserver: (() => void) | null = null;
+let stopZoom: (() => void) | null = null;
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 /**
  * Disegna (o ridisegna, per esempio al cambio di tema) tutti i blocchi
  * <div class="mermaid"> dentro root. Si risolve quando i diagrammi sono
- * disegnati e sistemati: solo allora la nota va mostrata.
+ * disegnati e hanno lo zoom: solo allora la nota va mostrata.
  */
 async function render(root: HTMLElement, options: { theme: MermaidTheme; lang: Lang }): Promise<void> {
-  // Il tema si legge dalla classe del body, come sul web (CSS --mm-* e currentMermaidTheme)
+  // Il tema si legge dalla classe del body, come sul web (variabili --md-* dei pulsanti dello zoom)
   document.body.classList.toggle('light-theme', options.theme === 'light');
   document.body.classList.toggle('dark-theme', options.theme === 'dark');
 
-  stopObserver?.();
-  const nodes = Array.from(root.querySelectorAll<HTMLElement>('.mermaid'));
+  stopZoom?.();
+  const nodes = Array.from(root.querySelectorAll<HTMLElement>('div.mermaid'));
   for (const node of nodes) {
     // Il sorgente originale si conserva: al cambio di tema il div contiene già l'SVG
-    if (!sources.has(node)) sources.set(node, prepareSource(node.textContent ?? ''));
+    if (!sources.has(node)) sources.set(node, node.textContent ?? '');
     node.removeAttribute('data-processed');
     node.textContent = sources.get(node)!;
   }
 
-  mermaid.initialize({ ...getObsidianMermaidOptions(options.theme), startOnLoad: false });
+  mermaid.initialize(getMermaidOptions(options.theme));
   const labels = LABELS[options.lang] ?? LABELS.en;
-  stopObserver = observeMermaidDiagrams(root, (key) => labels[key]);
-  try {
-    await mermaid.run({ nodes });
-  } catch (e) {
-    // Un diagramma sbagliato mostra il suo messaggio d'errore, gli altri restano validi
-    console.warn('Mermaid', e);
-  }
+  stopZoom = observeMermaidZoom(root, (key) => labels[key]);
+  // Un diagramma sbagliato mostra il suo errore, gli altri restano validi (setupMermaid)
+  await mermaid.run({ nodes });
   await whenMermaidIdle();
-  // Le sistemazioni (observeMermaidDiagrams) avvengono in un requestAnimationFrame
+  // Lo zoom si aggiunge in un requestAnimationFrame
   await nextFrame();
   await nextFrame();
 }
 
-// Niente disegno automatico al caricamento: lo comanda render(), che prima conserva il sorgente
-mermaid.initialize({ startOnLoad: false });
-patchMermaidC4Layout();
+// Niente disegno automatico al caricamento e conteggio dei disegni in corso, come sul web
+setupMermaid();
 (window as unknown as Record<string, unknown>)['CnouLegMermaid'] = { render };
 ```
 
-Nota sull'ultima parte: senza `startOnLoad: false` Mermaid disegna da solo i `.mermaid` della pagina appena si carica, prima di `render`. Il bundle leggerebbe allora come sorgente il CSS dell'SVG già disegnato, e nessun diagramma verrebbe più mostrato. È successo nella prima prova del prototipo.
+Nota sull'ultima parte: `setupMermaid` disattiva `startOnLoad`. Senza, Mermaid disegnerebbe da solo i `.mermaid` della pagina appena si carica, prima di `render`. Il bundle leggerebbe allora come sorgente il contenuto dell'SVG già disegnato, e nessun diagramma verrebbe più mostrato. È successo nella prima prova del prototipo.
 
 ## Appendice B: `scripts/android-mermaid/build.mjs`
 
@@ -580,8 +544,9 @@ Nota sull'ultima parte: senza `startOnLoad: false` Mermaid disegna da solo i `.m
 //
 // Produce, nella cartella di uscita (di default dist/android-mermaid):
 // - mermaid.min.js        Mermaid, la stessa versione del web (package.json)
-// - cnouleg-mermaid.js    configurazione, ritocchi e zoom del web (mermaid-android.ts)
-// - cnouleg-markdown.css  stile Obsidian del markdown e dei diagrammi, temi chiaro e scuro
+// - cnouleg-mermaid.js    modulo ES: tema, attesa del disegno, zoom e icone del web (mermaid-android.ts)
+// - chunks/               pacchetti di icone e pezzi del plugin, caricati solo quando servono
+// - cnouleg-markdown.css  stile del markdown e del riquadro dei diagrammi, temi chiaro e scuro
 // - mermaid-templates.json  modelli di diagrammi del menu dell'editor
 
 import fs from 'node:fs';
@@ -598,14 +563,18 @@ fs.mkdirSync(OUT, { recursive: true });
 // 1. Mermaid
 fs.copyFileSync(path.join(ROOT, 'node_modules/mermaid/dist/mermaid.min.js'), path.join(OUT, 'mermaid.min.js'));
 
-// 2. Codice del web (il pacchetto di icone dei treeView finisce nello stesso file)
+// 2. Codice del web, come modulo ES: i pacchetti di icone restano file a parte
+//    (chunks/) che la WebView scarica solo quando un diagramma li usa
+fs.rmSync(path.join(OUT, 'chunks'), { recursive: true, force: true });
 await esbuild.build({
-  entryPoints: [path.join(HERE, 'mermaid-android.ts')],
+  entryPoints: { 'cnouleg-mermaid': path.join(HERE, 'mermaid-android.ts') },
   bundle: true,
-  format: 'iife',
+  format: 'esm',
+  splitting: true,
   minify: true,
   target: 'chrome90',
-  outfile: path.join(OUT, 'cnouleg-mermaid.js'),
+  outdir: OUT,
+  chunkNames: 'chunks/[name]-[hash]',
   logLevel: 'warning',
 });
 
@@ -624,7 +593,7 @@ const themeVars = (selector) => {
   }
   return `${selector} {\n  ${lines.join('\n  ')}\n}\n`;
 };
-const markdown = sass.compileString('@use "markdown-obsidian" as md;\n.cnouleg-markdown { @include md.obsidian-markdown; }', {
+const markdown = sass.compileString('@use "markdown-content" as md;\n.cnouleg-markdown { @include md.markdown-content; }', {
   loadPaths: [path.join(ROOT, 'src/app')],
   style: 'compressed',
 }).css;
@@ -656,7 +625,9 @@ const templates = MERMAID_TEMPLATE_GROUPS.map((group) => ({
 }));
 fs.writeFileSync(path.join(OUT, 'mermaid-templates.json'), JSON.stringify(templates, null, 2));
 
-for (const f of fs.readdirSync(OUT)) {
-  console.log(f.padEnd(24), `${Math.round(fs.statSync(path.join(OUT, f)).size / 1024)} KB`);
+const kb = (f) => `${Math.round(fs.statSync(f).size / 1024)} KB`;
+for (const f of fs.readdirSync(OUT, { recursive: true })) {
+  const full = path.join(OUT, f);
+  if (fs.statSync(full).isFile()) console.log(f.padEnd(48), kb(full));
 }
 ```

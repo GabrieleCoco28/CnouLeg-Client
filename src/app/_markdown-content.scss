@@ -1,0 +1,694 @@
+/*
+ * Stile del markdown disegnato, condiviso tra la pagina della nota e
+ * l'anteprima dell'editor.
+ *
+ * Le variabili --md-* sono definite in styles.scss per il tema chiaro e scuro.
+ *
+ * Uso:   markdown::ng-deep { @include md.markdown-content; }
+ */
+
+$font-text: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Microsoft YaHei Light", sans-serif;
+$font-mono: ui-monospace, SFMono-Regular, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono",
+    "Liberation Mono", Menlo, Monaco, Consolas, "Source Code Pro", monospace;
+
+$external-link-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E");
+$checkmark-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+
+@mixin markdown-content {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    font-family: $font-text;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--md-text-normal);
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    /* Il contenuto della nota (scritto da altri) resta nel suo riquadro: elementi
+       con classi del sito in position: fixed/absolute, transform o margini negativi
+       non possono coprire intestazione, pulsanti o dialoghi */
+    contain: layout paint;
+
+    > :first-child {
+        margin-top: 0 !important;
+    }
+
+    > :last-child {
+        margin-bottom: 0 !important;
+    }
+
+    /* --- Testo --- */
+    p {
+        margin: 1rem 0;
+    }
+
+    strong,
+    b {
+        font-weight: 600;
+    }
+
+    em,
+    i {
+        font-style: italic;
+    }
+
+    del,
+    s {
+        text-decoration: line-through;
+    }
+
+    mark {
+        padding: 0;
+        border-radius: 0;
+        background-color: var(--md-highlight);
+        color: var(--md-text-normal);
+    }
+
+    /* --- Intestazioni --- */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        margin: 1.75rem 0 0.75rem;
+        line-height: 1.2;
+        font-weight: 600;
+        color: var(--md-text-normal);
+        font-variant: normal;
+    }
+
+    h1 {
+        font-size: 1.802em;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+    }
+
+    h2 {
+        font-size: 1.602em;
+        letter-spacing: -0.015em;
+    }
+
+    h3 {
+        font-size: 1.424em;
+        letter-spacing: -0.015em;
+    }
+
+    h4 {
+        font-size: 1.266em;
+    }
+
+    h5 {
+        font-size: 1.125em;
+    }
+
+    h6 {
+        font-size: 1em;
+    }
+
+    /* --- Link (quelli esterni hanno un'icona) --- */
+    a {
+        color: var(--md-text-accent);
+        text-decoration: underline;
+        text-decoration-thickness: from-font;
+        text-underline-offset: 0.15em;
+        cursor: pointer;
+        transition: color 0.12s ease;
+
+        &:hover {
+            color: var(--md-text-accent-hover);
+        }
+    }
+
+    a[href^="http"]:not(:has(img))::after {
+        content: "";
+        display: inline-block;
+        width: 0.8em;
+        height: 0.8em;
+        margin-inline-start: 0.2em;
+        vertical-align: -0.05em;
+        background-color: currentColor;
+        opacity: 0.75;
+        -webkit-mask: $external-link-icon no-repeat center / contain;
+        mask: $external-link-icon no-repeat center / contain;
+    }
+
+    /* --- Tag #esempio --- */
+    .md-tag {
+        display: inline-block;
+        padding: 0.25em 0.65em;
+        border-radius: 2em;
+        background-color: color-mix(in srgb, var(--md-accent) 10%, transparent);
+        color: var(--md-text-accent);
+        font-size: 0.875em;
+        line-height: 1;
+        white-space: nowrap;
+        vertical-align: baseline;
+        transition: background-color 0.12s ease;
+
+        &:hover {
+            background-color: color-mix(in srgb, var(--md-accent) 20%, transparent);
+        }
+    }
+
+    /* --- Linea orizzontale --- */
+    hr {
+        margin: 2rem 0;
+        border: none;
+        border-top: 2px solid var(--md-border);
+    }
+
+    /* --- Citazioni (grigie) --- */
+    blockquote {
+        margin: 1rem 0;
+        padding: 0 0 0 12px;
+        border: none;
+        border-inline-start: 3px solid color-mix(in srgb, var(--md-text-normal) 21%, transparent);
+        background: transparent;
+        color: color-mix(in srgb, var(--md-text-normal) 62%, transparent);
+        font-style: normal;
+        max-width: 100%;
+        box-sizing: border-box;
+
+        > :first-child {
+            margin-top: 0;
+        }
+
+        > :last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    /* --- Elenchi --- */
+    ul,
+    ol {
+        margin: 1rem 0;
+        padding-inline-start: 1.625em;
+    }
+
+    li {
+        margin: 0.075em 0;
+
+        > p {
+            margin: 0.25rem 0;
+        }
+    }
+
+    li > ul,
+    li > ol {
+        position: relative;
+        margin: 0;
+
+        /* Guida di indentazione verticale */
+        &::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            inset-inline-start: -0.6em;
+            border-inline-start: 1px solid var(--md-indent-guide);
+        }
+    }
+
+    /* --- Task list --- */
+    li:has(> input[type="checkbox"]),
+    li:has(> p > input[type="checkbox"]) {
+        list-style: none;
+    }
+
+    li > input[type="checkbox"],
+    li > p > input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        position: relative;
+        top: 0.15em;
+        width: 1em;
+        height: 1em;
+        margin: 0 0.45em 0 -1.4em;
+        padding: 0;
+        border: 1px solid var(--md-text-faint);
+        border-radius: 4px;
+        background-color: transparent;
+        cursor: default;
+        flex-shrink: 0;
+
+        &:checked {
+            border-color: var(--md-text-muted);
+            background-color: var(--md-text-muted);
+
+            &::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background-color: var(--md-bg-primary, #1e1e1e);
+                -webkit-mask: $checkmark-icon no-repeat center / 75%;
+                mask: $checkmark-icon no-repeat center / 75%;
+            }
+        }
+    }
+
+    li:has(> input[type="checkbox"]:checked),
+    li:has(> p > input[type="checkbox"]:checked) {
+        color: var(--md-text-muted);
+        text-decoration: line-through;
+    }
+
+    /* --- Codice inline --- */
+    :not(pre) > code {
+        padding: 0.1em 0.25em;
+        border-radius: 4px;
+        background-color: var(--md-code-bg);
+        color: var(--md-code-normal);
+        font-family: $font-mono;
+        font-size: 0.875em;
+        word-break: break-word;
+    }
+
+    /* --- Blocchi di codice: tema Prism originale (VS Code Dark+) con numeri di riga --- */
+    pre {
+        max-width: 100%;
+        overflow-x: auto;
+        box-sizing: border-box;
+
+        /* Stessa scrollbar sottile e arrotondata dei diagrammi Mermaid e delle formule */
+        &::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        /* Colore del testo della nota, non quello del codice: uguale a quella dei diagrammi */
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, var(--md-text-normal) 22%, transparent);
+        }
+
+        &::-webkit-scrollbar-track,
+        &::-webkit-scrollbar-corner {
+            background: transparent;
+        }
+    }
+
+    /* Pulsante copia: compare al passaggio del mouse (dissolvenza, sempre visibile su touch) */
+    .markdown-clipboard-toolbar {
+        top: 8px !important;
+        right: 8px !important;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+
+        &.hover,
+        &:focus-within {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        @media (hover: none) {
+            opacity: 1;
+            pointer-events: auto;
+        }
+    }
+
+    /* --- Tabelle --- */
+    table {
+        display: block;
+        width: max-content;
+        max-width: 100%;
+        /* Solo in orizzontale: con overflow-y implicito (auto) le formule nelle
+           celle (frazioni, apici, pedici) che sporgono di qualche pixel
+           farebbero comparire anche una barra verticale */
+        overflow-x: auto;
+        overflow-y: hidden;
+        margin: 1rem 0;
+        border: none;
+        border-collapse: collapse;
+        border-spacing: 0;
+        border-radius: 0;
+
+        /* Stessa scrollbar sottile e arrotondata di codice, diagrammi e formule */
+        &::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, var(--md-text-normal) 22%, transparent);
+        }
+
+        &::-webkit-scrollbar-track,
+        &::-webkit-scrollbar-corner {
+            background: transparent;
+        }
+    }
+
+    th,
+    td {
+        padding: 4px 8px;
+        border: 1px solid var(--md-border);
+        text-align: start;
+        vertical-align: middle;
+        white-space: normal;
+        overflow-wrap: normal;
+        word-wrap: normal;
+        min-width: 4ch;
+    }
+
+    th {
+        font-weight: 600;
+        background-color: transparent;
+        color: var(--md-text-normal);
+    }
+
+    /* Allineamento delle colonne (:--, :--:, --:), che text-align: start annullerebbe */
+    th[align="center"],
+    td[align="center"] {
+        text-align: center;
+    }
+
+    th[align="right"],
+    td[align="right"] {
+        text-align: end;
+    }
+
+    /* Intestazione tutta vuota (es. tabelle Word convertite con pandoc): nascosta */
+    thead:not(:has(th:not(:empty))) {
+        display: none;
+    }
+
+    /* Formule $$...$$ nelle celle: centrate nella cella, senza i margini dei blocchi */
+    td,
+    th {
+        .katex-display {
+            margin: 0;
+            padding: 0.2rem 0;
+        }
+    }
+
+    /* --- Immagini --- */
+    img {
+        display: inline-block;
+        max-width: 100%;
+        height: auto;
+        border-radius: 4px;
+        vertical-align: bottom;
+    }
+
+    /* Immagine nel testo ancora in caricamento (segnaposto dell'editor) */
+    .md-image-uploading {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5em;
+        padding: 0.45em 0.8em;
+        border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+        border-radius: 6px;
+        font-size: 0.9em;
+        opacity: 0.75;
+
+        &::before {
+            content: '';
+            flex-shrink: 0;
+            width: 0.9em;
+            height: 0.9em;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            border-radius: 50%;
+            animation: md-image-uploading-spin 0.8s linear infinite;
+        }
+    }
+
+    @keyframes md-image-uploading-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* --- Callout --- */
+    blockquote:has(.md-callout-header) {
+        --callout-color: var(--md-blue);
+        margin: 1rem 0;
+        padding: 12px 12px 12px 24px;
+        border: none !important;
+        border-radius: 4px;
+        background-color: color-mix(in srgb, var(--callout-color) 10%, transparent) !important;
+        color: var(--md-text-normal) !important;
+        font-style: normal !important;
+        mix-blend-mode: normal;
+
+        &:has(.md-callout-note),
+        &:has(.md-callout-info),
+        &:has(.md-callout-todo) {
+            --callout-color: var(--md-blue);
+        }
+
+        &:has(.md-callout-abstract),
+        &:has(.md-callout-summary),
+        &:has(.md-callout-tldr),
+        &:has(.md-callout-tip),
+        &:has(.md-callout-hint),
+        &:has(.md-callout-important) {
+            --callout-color: var(--md-cyan);
+        }
+
+        &:has(.md-callout-success),
+        &:has(.md-callout-check),
+        &:has(.md-callout-done) {
+            --callout-color: var(--md-green);
+        }
+
+        &:has(.md-callout-question),
+        &:has(.md-callout-help),
+        &:has(.md-callout-faq),
+        &:has(.md-callout-warning),
+        &:has(.md-callout-caution),
+        &:has(.md-callout-attention) {
+            --callout-color: var(--md-orange);
+        }
+
+        &:has(.md-callout-failure),
+        &:has(.md-callout-fail),
+        &:has(.md-callout-missing),
+        &:has(.md-callout-danger),
+        &:has(.md-callout-error),
+        &:has(.md-callout-bug) {
+            --callout-color: var(--md-red);
+        }
+
+        &:has(.md-callout-example) {
+            --callout-color: var(--md-purple);
+        }
+
+        &:has(.md-callout-quote),
+        &:has(.md-callout-cite) {
+            --callout-color: var(--md-gray);
+        }
+
+        > p:first-child {
+            margin: 0;
+        }
+
+        > p:first-child + * {
+            margin-top: 0.5rem;
+        }
+
+        > :last-child {
+            margin-bottom: 0;
+        }
+
+        .md-callout-header {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 600;
+            font-size: inherit;
+            line-height: 1.3;
+            color: var(--callout-color);
+        }
+
+        .md-callout-icon {
+            font-size: 18px;
+            width: 18px;
+            height: 18px;
+            line-height: 18px;
+            flex-shrink: 0;
+        }
+    }
+
+    /* --- KaTeX --- */
+    .katex {
+        white-space: normal;
+        word-break: normal;
+        overflow-wrap: normal;
+    }
+
+    .katex-display {
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0.35rem 0;
+        margin: 0.75rem 0;
+
+        > .katex {
+            display: inline-block;
+            min-width: 100%;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        &::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, currentColor 22%, transparent);
+        }
+    }
+
+    /* --- Mermaid ---
+       I diagrammi restano come li disegna Mermaid: qui solo il riquadro (il div del
+       blocco; anche l'SVG di Mermaid 13 ha la classe "mermaid") e lo zoom */
+    div.mermaid {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        overflow-x: auto;
+        overflow-y: hidden;
+        margin: 1.5rem 0;
+        padding: 0.75rem 0;
+
+        > svg {
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* Zoom e trascinamento (mermaid-zoom.ts): il diagramma parte intero, il riquadro
+           taglia ciò che esce quando si ingrandisce, i pizzichi non ingrandiscono la pagina */
+        &.mermaid-zoomable {
+            position: relative;
+            /* Diagramma centrato in verticale nel riquadro (alto almeno quanto serve
+               per ingrandire, vedi updateMinHeight in mermaid-zoom.ts) */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+            touch-action: pan-x pan-y;
+
+            > svg {
+                flex: none;
+                transform-origin: 0 0;
+                user-select: none;
+                -webkit-user-select: none;
+            }
+
+            &.is-pannable > svg {
+                cursor: grab;
+            }
+
+            &.is-dragging > svg {
+                cursor: grabbing;
+            }
+
+            &.is-animating > svg {
+                transition: transform 0.2s ease;
+            }
+
+            &:hover > .mermaid-zoom-controls {
+                opacity: 1;
+            }
+        }
+
+        .mermaid-zoom-controls {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 3px;
+            border: 1px solid var(--md-border);
+            border-radius: 8px;
+            background-color: color-mix(in srgb, var(--md-bg-primary) 90%, transparent);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+            opacity: 0;
+            transition: opacity 0.15s ease;
+
+            &:focus-within {
+                opacity: 1;
+            }
+
+            /* Niente hover sui touch: pulsanti sempre visibili */
+            @media (hover: none) {
+                opacity: 1;
+            }
+
+            @media print {
+                display: none;
+            }
+        }
+
+        .mermaid-zoom-button {
+            display: grid;
+            place-items: center;
+            width: 28px;
+            height: 28px;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--md-text-muted);
+            cursor: pointer;
+
+            /* Icone Lucide disegnate con una maschera: le regole sugli
+               SVG dei diagrammi non le toccano */
+            &::before {
+                content: '';
+                width: 16px;
+                height: 16px;
+                background-color: currentColor;
+                -webkit-mask: var(--zoom-icon) center / contain no-repeat;
+                mask: var(--zoom-icon) center / contain no-repeat;
+            }
+
+            &:hover:not(:disabled) {
+                background-color: color-mix(in srgb, var(--md-text-normal) 10%, transparent);
+                color: var(--md-text-normal);
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--md-accent);
+                outline-offset: 1px;
+            }
+
+            &:disabled {
+                opacity: 0.35;
+                cursor: default;
+            }
+        }
+
+        .mermaid-zoom-in {
+            --zoom-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14M12 5v14'/%3E%3C/svg%3E");
+        }
+
+        .mermaid-zoom-out {
+            --zoom-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+        }
+
+        .mermaid-zoom-reset {
+            --zoom-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E");
+        }
+
+        &::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            border-radius: 9999px;
+            background-color: color-mix(in srgb, currentColor 22%, transparent);
+        }
+    }
+}

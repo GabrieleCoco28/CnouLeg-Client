@@ -52,8 +52,8 @@ npm install --legacy-peer-deps
 npm start
 ```
 
-`--legacy-peer-deps` serve per un conflitto tra le dipendenze di `@coreui/angular` e
-Angular Material.
+`--legacy-peer-deps` serve perché `ngx-markdown` 22 chiede `marked` 17 o 18, mentre il
+progetto usa `marked` 16.
 
 L'app si apre su <http://localhost:4200>. Per provarla da un telefono nella stessa rete, usa
 `npx ng serve --host 0.0.0.0 --ssl`.
@@ -70,7 +70,6 @@ server di produzione. Per lavorare con un server locale avviato con Docker Compo
 | `npm start` | Server di sviluppo con ricaricamento automatico |
 | `npm run build` | Build di produzione in `dist/cnou-leg-client/browser` |
 | `npm test` | Test unitari |
-| `node scripts/generate-treeview-icons.mjs` | Rigenera le icone dei file per i diagrammi Mermaid `treeView` |
 
 ## Pubblicazione
 

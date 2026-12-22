@@ -134,7 +134,7 @@ Verifica come la nota trova i file allegati scritti nel markdown, per esempio `!
 
 ### markdown-rendering.spec.ts (11 test)
 
-Verifica `formatObsidianMarkdown`, che traduce la sintassi di Obsidian in markdown standard prima del rendering.
+Verifica `formatMarkdown`, che traduce le estensioni della sintassi (callout, link interni, #tag, ==evidenziato==) in markdown standard prima del rendering.
 
 - Un testo vuoto restituisce una stringa vuota.
 - I callout `> [!note] Titolo` diventano un'intestazione con icona; senza titolo usano il nome tradotto del tipo; un tipo sconosciuto prende l'icona info e il nome del tipo come titolo. Una citazione normale resta una citazione.
@@ -286,8 +286,6 @@ I test coprono servizi, funzioni e logica dei dialog, non le pagine. Queste part
 | Compressione delle immagini (`image-compression.core.ts`) | Usa `canvas` e `createImageBitmap`, che jsdom non ha | A mano, caricando immagini vere |
 | Flussi completi (login → nota → commento) | Richiedono un browser vero e un server: sono test end-to-end, non unitari | Non ci sono test end-to-end |
 | Regole di sicurezza del server | Sono nel progetto del server, non nel client | Il client testa solo come reagisce alle risposte |
-
-Nel `package.json` sono rimaste le dipendenze di Karma e Jasmine, il vecchio sistema di test di Angular. Non sono più usate e si possono togliere.
 
 ### La prova di rottura
 

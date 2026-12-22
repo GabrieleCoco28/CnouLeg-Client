@@ -7,8 +7,6 @@ import { StepperOrientation } from '@angular/cdk/stepper';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Router } from '@angular/router';
 import { CnouLegAPIService, DEFAULT_AVATAR_URL, RegistrationData } from '../cnou-leg-api.service';
-import { MatSelect } from '@angular/material/select';
-import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { MatStepper } from '@angular/material/stepper';
 
 @Component({
@@ -80,7 +78,7 @@ export class RegisterComponent implements OnDestroy {
   constructor(
     public translator: TranslatorService,
     private _formBuilder: FormBuilder,
-    private breakpointObserver: BreakpointObserver,
+    breakpointObserver: BreakpointObserver,
     private router: Router,
     private cnoulegAPIService: CnouLegAPIService
   ) {
@@ -158,13 +156,6 @@ export class RegisterComponent implements OnDestroy {
         this.translator.t('emailAlreadyExists');
     } else {
       this.emailErrorMessage = '';
-    }
-  }
-
-  checkEmailAlreadyExists() {
-    if (this.email.hasError('exists')) {
-      this.emailErrorMessage =
-        this.translator.t('emailAlreadyExists');
     }
   }
 
