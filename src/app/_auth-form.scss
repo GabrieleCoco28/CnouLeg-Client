@@ -11,7 +11,8 @@
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    padding: 0 1rem 3rem;
+    --page-gutter: 1rem;
+    padding: 0 var(--page-gutter) 3rem;
     box-sizing: border-box;
 }
 

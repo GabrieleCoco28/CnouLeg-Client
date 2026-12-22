@@ -5,7 +5,8 @@
 }
 
 .editor-root {
-    padding: 0 1.5rem 1.5rem;
+    --page-gutter: 1.5rem;
+    padding: 0 var(--page-gutter) 1.5rem;
     box-sizing: border-box;
 }
 
@@ -1238,7 +1239,8 @@ button.attachment-add-tile {
  * ------------------------------------------------------------------------- */
 @media (max-width: 600px) {
     .editor-root {
-        padding: 0 1rem 1rem;
+        --page-gutter: 1rem;
+        padding: 0 var(--page-gutter) 1rem;
     }
 
     /* Titolo e pulsante "Importa" sulla stessa riga */

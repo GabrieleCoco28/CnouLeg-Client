@@ -3,7 +3,7 @@
 }
 
 .profile-toolbar {
-    padding: 0 24px !important;
+    padding: 0 var(--header-edge) !important;
     box-sizing: border-box;
     background: transparent !important;
     color: inherit !important;

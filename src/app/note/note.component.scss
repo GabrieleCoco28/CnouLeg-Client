@@ -5,7 +5,8 @@
 }
 
 .noteElementRoot {
-    padding: 0 1.5rem 4rem;
+    --page-gutter: 1.5rem;
+    padding: 0 var(--page-gutter) 4rem;
     box-sizing: border-box;
 }
 
@@ -478,7 +479,8 @@ markdown::ng-deep {
 
 @media (max-width: 600px) {
     .noteElementRoot {
-        padding: 0 1rem 3rem;
+        --page-gutter: 1rem;
+        padding: 0 var(--page-gutter) 3rem;
     }
 
     .attachment-card,

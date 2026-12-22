@@ -49,6 +49,23 @@ body {
   height: 100%;
 }
 
+/*
+ * Header delle pagine: distanza dei pulsanti dal bordo dello schermo. Il
+ * pulsante icona è largo 36px con l'icona da 22px al centro, quindi l'icona
+ * resta a 6px + 7px = 13px dal bordo, a sinistra (freccia) come a destra.
+ * Non meno di 6px: l'area di tocco invisibile del pulsante (48px) sporge di
+ * 6px per lato e oltre il bordo farebbe scorrere la pagina in orizzontale.
+ */
+:root {
+  --header-edge: 6px;
+}
+
+/* Avatar in fondo agli header: rientra come l'icona dentro un pulsante, così
+   il cerchio si allinea alle icone */
+mat-toolbar .toolbar-avatar,
+mat-toolbar .admin-avatar {
+  margin-right: 7px;
+}
 
 body.light-theme {
   /* Palette del markdown (tema chiaro) */

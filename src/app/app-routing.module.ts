@@ -77,7 +77,9 @@ const routes: Routes = [
 
 @NgModule({
   imports: [
-    RouterModule.forRoot(routes),
+    // Ogni pagina parte dall'alto. Al ritorno nella ricerca la posizione la
+    // ripristina SearchComponent, centrando la nota da cui si era usciti
+    RouterModule.forRoot(routes, { scrollPositionRestoration: 'top' }),
   ],
   exports: [RouterModule],
 })

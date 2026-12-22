@@ -1,9 +1,16 @@
+/* Esce dal padding laterale della pagina (--page-gutter): i pulsanti stanno a
+   --header-edge dal bordo dello schermo, come negli altri header */
+:host {
+    display: block;
+    margin-inline: calc(-1 * var(--page-gutter, 0px));
+}
+
 .spacer {
     flex: 1 1 auto;
 }
 
 mat-toolbar {
-    padding: 0 8px;
+    padding: 0 var(--header-edge);
     background: transparent !important;
     color: inherit !important;
     --mat-toolbar-container-background-color: transparent;

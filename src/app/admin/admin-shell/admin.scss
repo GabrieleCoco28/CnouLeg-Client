@@ -51,7 +51,7 @@
     /* --- Barra in alto ------------------------------------------------------ */
 
     .admin-toolbar {
-        padding: 0 24px !important;
+        padding: 0 var(--header-edge) !important;
         box-sizing: border-box;
         background: transparent !important;
         color: inherit !important;
@@ -953,10 +953,6 @@
 /* Schermi stretti: margini ridotti, azioni a capo */
 @media (max-width: 640px) {
     .admin-panel {
-        .admin-toolbar {
-            padding: 0 8px !important;
-        }
-
         /* Con ricerca, lingua, tema e avatar la scritta non ci sta: restano scudo e ruolo */
         .admin-toolbar-title {
             gap: 0.35rem;
