@@ -145,7 +145,7 @@ export class UserComponent {
       : 'light_mode';
   }
 
-  /** Il campo "subject" del profilo: materia insegnata per i docenti, percorso di studi per gli altri */
+  /** Il campo "subject" del profilo: materia insegnata per i docenti, campo di studi per gli altri */
   get subjectLabelKey(): string {
     return this.roleValue === 'teacher' ? 'profileTaughtSubject' : 'profileStudyPath';
   }

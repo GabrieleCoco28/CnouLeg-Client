@@ -98,7 +98,7 @@ export const MERMAID_TEMPLATE_GROUPS: MermaidTemplateGroup[] = [
         agentflow TB
           flow ricerca["Ricerca"]
             domanda["domanda"]@{ shape: input, value: "Argomento" }
-            cerca["cerca_appunti"]@{ shape: tool, returns: "Note" }
+            cerca["cerca_appunti"]@{ shape: tool, returns: "Appunti" }
             controlla{"Risultati sufficienti?"}@{ shape: decision }
             domanda --> cerca --> controlla
             controlla --x domanda
@@ -295,7 +295,7 @@ export const MERMAID_TEMPLATE_GROUPS: MermaidTemplateGroup[] = [
         direction LR
         actor Utente("Utente")
         systemBoundary app["Applicazione"]
-          Scrivi("Scrivi una nota")
+          Scrivi("Scrivi un appunto")
           Cerca("Cerca")
         end
         Utente --> Scrivi

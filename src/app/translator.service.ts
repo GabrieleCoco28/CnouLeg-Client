@@ -160,7 +160,7 @@ export class TranslatorService {
       en: 'Comments',
     },
     rateThisNote: {
-      it: 'Valuta questa nota',
+      it: 'Valuta questo appunto',
       en: 'Rate this note',
     },
     answer: {
@@ -291,7 +291,7 @@ export class TranslatorService {
     },
     // Profilo: il campo "subject" cambia nome con il ruolo
     profileStudyPath: {
-      it: 'Percorso di studi',
+      it: 'Campo di studi',
       en: 'Field of study'
     },
     profileTaughtSubject: {
@@ -315,11 +315,11 @@ export class TranslatorService {
       en: 'Other'
     },
     noteNotFound: {
-      it: 'Nota non trovata',
+      it: 'Appunto non trovato',
       en: 'Note not found'
     },
     noteNotFoundSubtext: {
-      it: 'Ci dispiace, ma la nota che stai cercando non esiste o è stata eliminata',
+      it: "Ci dispiace, ma l'appunto che stai cercando non esiste o è stato eliminato",
       en: 'We are sorry, but the note you are looking for does not exist or has been deleted'
     },
     accountSuccessfullyRegistered: {
@@ -383,7 +383,7 @@ export class TranslatorService {
       en: 'Markdown (.md)'
     },
     downloadNote: {
-      it: 'Scarica la nota',
+      it: "Scarica l'appunto",
       en: 'Download the note'
     },
     exportPdf: {
@@ -435,11 +435,11 @@ export class TranslatorService {
       en: 'Title'
     },
     createNote: {
-      it: 'Crea una nuova nota',
+      it: 'Crea un nuovo appunto',
       en: 'Create a new note'
     },
     updateNote: {
-      it: 'Aggiorna la nota',
+      it: "Aggiorna l'appunto",
       en: 'Update the note'
     },
     addTag: {
@@ -739,7 +739,7 @@ export class TranslatorService {
       en: 'Remove formatting'
     },
     notes: {
-      it: 'Note',
+      it: 'Appunti',
       en: 'Notes'
     },
     edit: {
@@ -819,11 +819,11 @@ export class TranslatorService {
       en: 'Upload an image from your device or enter its URL',
     },
     insertImageAttachmentsHint: {
-      it: "Scegli un'immagine della nota, caricane una dal dispositivo o inserisci un URL",
+      it: "Scegli un'immagine dell'appunto, caricane una dal dispositivo o inserisci un URL",
       en: "Choose one of the note's images, upload one from your device or enter a URL",
     },
     fromAttachments: {
-      it: 'Dagli allegati della nota',
+      it: "Dagli allegati dell'appunto",
       en: "From the note's attachments",
     },
     insertAttachment: {
@@ -847,7 +847,7 @@ export class TranslatorService {
       en: 'Upload from device',
     },
     uploadFromDeviceHint: {
-      it: 'Diventa un allegato della nota. Puoi anche incollare o trascinare le immagini nel testo.',
+      it: "Diventa un allegato dell'appunto. Puoi anche incollare o trascinare le immagini nel testo.",
       en: 'It becomes an attachment of the note. You can also paste or drop images into the text.',
     },
     orSeparator: {
@@ -883,7 +883,7 @@ export class TranslatorService {
       en: 'Unsupported format: use .pdf, .docx, .odt, .rtf, .epub, .xlsx, .csv, .tsv, .pptx, .ipynb, .tex or .typ.',
     },
     noteUnsafeHtml: {
-      it: 'La nota contiene HTML che non è stato possibile rendere sicuro: togli i tag HTML scritti a mano (es. <script>, <iframe>, <style>) e riprova.',
+      it: "L'appunto contiene HTML che non è stato possibile rendere sicuro: togli i tag HTML scritti a mano (es. <script>, <iframe>, <style>) e riprova.",
       en: 'The note contains HTML that could not be made safe: remove the hand-written HTML tags (e.g. <script>, <iframe>, <style>) and try again.',
     },
     documentTooLong: {
@@ -939,7 +939,7 @@ export class TranslatorService {
       en: 'Restore {name}',
     },
     attachmentRemoveReferenced: {
-      it: 'Il testo della nota richiama «{name}»: dopo il salvataggio quel collegamento non funzionerà più. Rimuoverlo comunque?',
+      it: "Il testo dell'appunto richiama «{name}»: dopo il salvataggio quel collegamento non funzionerà più. Rimuoverlo comunque?",
       en: `The note's text links to "{name}": after saving, that link will stop working. Remove it anyway?`,
     },
     attachmentRemoveConfirm: {
@@ -951,7 +951,7 @@ export class TranslatorService {
       en: 'Sending attachments… {n}%',
     },
     attachmentsSaving: {
-      it: 'Salvataggio della nota…',
+      it: "Salvataggio dell'appunto…",
       en: 'Saving the note…',
     },
     attachmentsTooMany: {
@@ -963,7 +963,7 @@ export class TranslatorService {
       en: 'An attachment is too large: remove it and try again.',
     },
     noteChangedMeanwhile: {
-      it: "La nota è stata modificata nel frattempo (forse da un'altra scheda): ricaricala e riprova.",
+      it: "L'appunto è stato modificato nel frattempo (forse da un'altra scheda): ricaricalo e riprova.",
       en: 'The note was changed in the meantime (maybe in another tab): reload it and try again.',
     },
     attachmentsInvalidImages: {
@@ -1015,7 +1015,7 @@ export class TranslatorService {
       en: 'Import a .md or .txt file',
     },
     writeHerePlaceholder: {
-      it: 'Scrivi qui la tua nota in Markdown…',
+      it: 'Scrivi qui il tuo appunto in Markdown…',
       en: 'Write your note here in Markdown…',
     },
     startWritingOr: {
@@ -1191,15 +1191,15 @@ export class TranslatorService {
       en: 'Delete account',
     },
     deleteAccountDescription: {
-      it: "Il tuo profilo verrà eliminato definitivamente insieme a tutte le tue note, compresi i loro allegati, le valutazioni e i commenti ricevuti. Verranno eliminati anche i commenti, i like e le valutazioni che hai lasciato. L'operazione è irreversibile.",
+      it: "Il tuo profilo verrà eliminato definitivamente insieme a tutti i tuoi appunti, compresi i loro allegati, le valutazioni e i commenti ricevuti. Verranno eliminati anche i commenti, i like e le valutazioni che hai lasciato. L'operazione è irreversibile.",
       en: "Your profile will be permanently deleted along with all your notes, including their attachments and the ratings and comments they received. The comments, likes and ratings you left will be deleted too. This can't be undone.",
     },
     deleteNoteConfirm: {
-      it: 'Sei sicuro di voler eliminare la nota «{title}»? Verranno eliminati anche allegati, commenti e valutazioni, e non si potrà annullare.',
+      it: "Sei sicuro di voler eliminare l'appunto «{title}»? Verranno eliminati anche allegati, commenti e valutazioni, e non si potrà annullare.",
       en: 'Are you sure you want to delete the note "{title}"? Its attachments, comments and ratings will be deleted too, and this cannot be undone.',
     },
     deleteAccountConfirm: {
-      it: 'Vuoi davvero eliminare il tuo account? Il profilo, le note, i commenti, i like e le valutazioni verranno eliminati e non potranno essere recuperati.',
+      it: 'Vuoi davvero eliminare il tuo account? Il profilo, gli appunti, i commenti, i like e le valutazioni verranno eliminati e non potranno essere recuperati.',
       en: "Do you really want to delete your account? Your profile, notes, comments, likes and ratings will be deleted and can't be recovered.",
     },
     typeUsernameToConfirm: {
@@ -1279,7 +1279,7 @@ export class TranslatorService {
       en: 'Details',
     },
     noteDetailsHint: {
-      it: 'Come apparirà la nota nella ricerca',
+      it: "Come apparirà l'appunto nella ricerca",
       en: 'How the note will appear in search',
     },
     noteContent: {
@@ -1411,7 +1411,7 @@ export class TranslatorService {
       en: 'Lowest rated',
     },
     sort_popular: {
-      it: 'Più votate',
+      it: 'Più votati',
       en: 'Most rated',
     },
     sort_title: {
@@ -1632,7 +1632,7 @@ export class TranslatorService {
       en: "Reason",
     },
     reportNote: {
-      it: "Segnala la nota",
+      it: "Segnala l'appunto",
       en: "Report note",
     },
     reportUser: {
@@ -1640,7 +1640,7 @@ export class TranslatorService {
       en: "Report user",
     },
     reportNoteTitle: {
-      it: "Segnala la nota",
+      it: "Segnala l'appunto",
       en: "Report this note",
     },
     reportCommentTitle: {
@@ -1780,7 +1780,7 @@ export class TranslatorService {
       en: "Administrator",
     },
     targetType_note: {
-      it: "Nota",
+      it: "Appunto",
       en: "Note",
     },
     targetType_comment: {
@@ -1792,7 +1792,7 @@ export class TranslatorService {
       en: "User",
     },
     targetTypePlural_note: {
-      it: "Note",
+      it: "Appunti",
       en: "Notes",
     },
     targetTypePlural_comment: {
@@ -1832,7 +1832,7 @@ export class TranslatorService {
       en: "Users",
     },
     statNotes: {
-      it: "Note",
+      it: "Appunti",
       en: "Notes",
     },
     statComments: {
@@ -1904,7 +1904,7 @@ export class TranslatorService {
       en: "Reply",
     },
     openNote: {
-      it: "Apri la nota",
+      it: "Apri l'appunto",
       en: "Open the note",
     },
     dismissReports: {
@@ -1920,7 +1920,7 @@ export class TranslatorService {
       en: "The open reports on this content ({n}) will be closed without deleting it.",
     },
     deleteNoteTitle: {
-      it: "Eliminare la nota?",
+      it: "Eliminare l'appunto?",
       en: "Delete the note?",
     },
     deleteCommentTitle: {
@@ -1932,11 +1932,11 @@ export class TranslatorService {
       en: "Delete the account?",
     },
     adminDeleteNoteText: {
-      it: "La nota di {name} verrà eliminata con allegati, commenti e valutazioni. Non si potrà annullare.",
+      it: "L'appunto di {name} verrà eliminato con allegati, commenti e valutazioni. Non si potrà annullare.",
       en: "{name}'s note will be deleted with its attachments, comments and ratings. This cannot be undone.",
     },
     adminDeleteNoteNamed: {
-      it: "«{title}» verrà eliminata con allegati, commenti e valutazioni. Non si potrà annullare.",
+      it: "«{title}» verrà eliminato con allegati, commenti e valutazioni. Non si potrà annullare.",
       en: "\"{title}\" will be deleted with its attachments, comments and ratings. This cannot be undone.",
     },
     adminDeleteCommentText: {
@@ -1952,7 +1952,7 @@ export class TranslatorService {
       en: "The reply will be deleted. This cannot be undone.",
     },
     adminDeleteUserText: {
-      it: "L'account di {name} verrà eliminato con note, commenti, like e valutazioni. Non si potrà annullare.",
+      it: "L'account di {name} verrà eliminato con appunti, commenti, like e valutazioni. Non si potrà annullare.",
       en: "{name}'s account will be deleted with their notes, comments, likes and ratings. This cannot be undone.",
     },
     banUser: {
@@ -2028,7 +2028,7 @@ export class TranslatorService {
       en: "Make {name} a moderator?",
     },
     makeModeratorText: {
-      it: "Potrà gestire le segnalazioni, eliminare note e commenti e bloccare gli utenti.",
+      it: "Potrà gestire le segnalazioni, eliminare appunti e commenti e bloccare gli utenti.",
       en: "They will be able to handle reports, delete notes and comments and ban users.",
     },
     revokeModerator: {
@@ -2100,7 +2100,7 @@ export class TranslatorService {
       en: "Account deleted",
     },
     noteDeletedByStaff: {
-      it: "Nota eliminata",
+      it: "Appunto eliminato",
       en: "Note deleted",
     },
     userGone: {
@@ -2144,7 +2144,7 @@ export class TranslatorService {
       en: "Ban",
     },
     notesColumn: {
-      it: "Note",
+      it: "Appunti",
       en: "Notes",
     },
     commentsColumn: {
@@ -2188,7 +2188,7 @@ export class TranslatorService {
       en: "You can't moderate this user: it's you or someone with an equal or higher role.",
     },
     noNotesYet: {
-      it: "Nessuna nota.",
+      it: "Nessun appunto.",
       en: "No notes.",
     },
     noCommentsYet: {
@@ -2276,7 +2276,7 @@ export class TranslatorService {
       en: "{n} reports closed",
     },
     logAction_note_deleted: {
-      it: "Nota eliminata",
+      it: "Appunto eliminato",
       en: "Note deleted",
     },
     logAction_comment_deleted: {
