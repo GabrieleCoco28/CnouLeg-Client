@@ -67,6 +67,68 @@ mat-toolbar .admin-avatar {
   margin-right: 7px;
 }
 
+/*
+ * Transizioni tra le pagine (View Transitions del browser, avviate dal router;
+ * il tipo lo sceglie page-transitions.ts). La pagina vecchia esce in fretta,
+ * la nuova entra scorrendo di poco: da destra andando avanti, da sinistra
+ * tornando indietro (classe page-back). Dentro il pannello admin solo
+ * dissolvenza (page-fade): la pagina nuova compare sopra la vecchia, quindi
+ * header e menu, uguali nelle due, restano fermi.
+ * I browser senza View Transitions cambiano pagina subito, come prima.
+ */
+:root {
+  --page-shift: 32px;
+}
+
+html.page-back {
+  --page-shift: -32px;
+}
+
+::view-transition-old(root) {
+  animation: page-out 100ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: page-in 230ms cubic-bezier(0, 0, 0.2, 1) 70ms both;
+}
+
+html.page-fade::view-transition-old(root) {
+  animation: none;
+}
+
+html.page-fade::view-transition-new(root) {
+  animation: page-fade-in 160ms ease-out both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--page-shift)));
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--page-shift));
+  }
+}
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Chi ha chiesto al sistema meno animazioni non le vede (le salta anche page-transitions.ts) */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 body.light-theme {
   /* Palette del markdown (tema chiaro) */
   --md-text-normal: #222222;

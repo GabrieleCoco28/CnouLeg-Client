@@ -43,6 +43,16 @@ export class NavigationHistoryService {
     return this.trail.length > 1;
   }
 
+  /**
+   * Durante una navigazione Avanti/Indietro del browser (prima che finisca):
+   * true se si sta tornando indietro. La voce di arrivo ha già la sua cronologia
+   * in history.state, più corta di quella attuale se è una pagina precedente.
+   */
+  isPopstateBack(): boolean {
+    const target: unknown = history.state?.[TRAIL_KEY];
+    return !Array.isArray(target) || target.length <= this.trail.length;
+  }
+
   /** Indietro nella cronologia, oppure alla pagina di riserva se si è entrati da qui */
   back(fallback = '/'): void {
     if (this.canGoBack) {

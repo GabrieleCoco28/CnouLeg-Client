@@ -1,5 +1,11 @@
 import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import {
+  RouterModule,
+  Routes,
+  provideRouter,
+  withInMemoryScrolling,
+  withViewTransitions,
+} from '@angular/router';
 import { SearchComponent } from './search/search.component';
 import { NoteComponent } from './note/note.component';
 import { NoteNotFoundComponent } from './note-not-found/note-not-found.component';
@@ -11,6 +17,7 @@ import { UserComponent } from './user/user.component';
 import { UserNotFoundComponent } from './user-not-found/user-not-found.component';
 import { MarkdownEditorComponent } from './markdown-editor/markdown-editor.component';
 import { staffGuard } from './admin/staff.guard';
+import { choosePageTransition } from './page-transitions';
 
 const routes: Routes = [
   { path: '', component: SearchComponent, data: { state: 'search' } },
@@ -76,11 +83,19 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [
-    // Ogni pagina parte dall'alto. Al ritorno nella ricerca la posizione la
-    // ripristina SearchComponent, centrando la nota da cui si era usciti
-    RouterModule.forRoot(routes, { scrollPositionRestoration: 'top' }),
-  ],
+  // RouterModule senza forRoot porta solo le direttive (routerLink, router-outlet):
+  // il router lo configura provideRouter, che accetta anche le opzioni delle transizioni
+  imports: [RouterModule],
   exports: [RouterModule],
+  providers: [
+    provideRouter(
+      routes,
+      // Ogni pagina parte dall'alto. Al ritorno nella ricerca la posizione la
+      // ripristina SearchComponent, centrando la nota da cui si era usciti
+      withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
+      // Animazione tra le pagine (nessuna al primo caricamento): vedi page-transitions.ts
+      withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated: choosePageTransition })
+    ),
+  ],
 })
 export class AppRoutingModule {}
