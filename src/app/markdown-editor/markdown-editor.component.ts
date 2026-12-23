@@ -2599,7 +2599,7 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
       .replace(/\.[^.]+$/, '')
       .replace(/[_-]+/g, ' ')
       .trim()
-      .slice(0, this.titleRef.nativeElement.maxLength || 60);
+      .slice(0, this.titleRef.nativeElement.maxLength || 100);
     if (title) {
       this.titleRef.nativeElement.value = title;
       this.titleControl.setValue(title);

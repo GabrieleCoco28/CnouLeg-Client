@@ -359,7 +359,7 @@
             </div>
 
             <mat-form-field appearance="fill" class="modern-field">
-              <input matInput #titleRef maxlength="60" required autocomplete="off" [formControl]="titleControl"
+              <input matInput #titleRef maxlength="100" required autocomplete="off" [formControl]="titleControl"
                 [placeholder]="translator.t('title')" (blur)="updateTitleErrorMessage()">
               @if (titleControl.invalid) {
               <mat-error>

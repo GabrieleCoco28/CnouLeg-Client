@@ -162,7 +162,7 @@
           <div mat-card-avatar class="user-comment-avatar"></div>
           <mat-form-field appearance="fill" class="comment-field">
             <mat-label>{{translator.t('leaveAComment')}}</mat-label>
-            <textarea matInput rows="1" class="commentContent" style="resize: none;" maxlength="500" #commentContent
+            <textarea matInput rows="1" class="commentContent" style="resize: none;" maxlength="2000" #commentContent
               oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"'></textarea>
             <mat-hint align="end">{{commentContent.value.length}}/{{commentContent.maxLength}}</mat-hint>
           </mat-form-field>

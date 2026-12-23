@@ -37,7 +37,7 @@
             <div mat-card-avatar class="user-comment-avatar subcomment_avatar"></div>
             <mat-form-field appearance="fill" class="reply-field">
               <mat-label>{{translator.t('answerTheComment')}}</mat-label>
-              <textarea matInput rows="1" class="answer" style="resize: none;" maxlength="500" #subcommentContent
+              <textarea matInput rows="1" class="answer" style="resize: none;" maxlength="2000" #subcommentContent
                 oninput='this.style.height = "";this.style.height = this.scrollHeight + "px"'></textarea>
               <mat-hint align="end">{{subcommentContent.value.length}}/{{subcommentContent.maxLength}}</mat-hint>
             </mat-form-field>

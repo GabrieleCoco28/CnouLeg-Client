@@ -86,12 +86,19 @@
     margin-bottom: 0.9rem;
 }
 
+/* Titoli fino a 100 caratteri: nella card al massimo due righe, poi i puntini
+   (il titolo intero è nella pagina dell'appunto e nell'aria-label della card) */
 .note-title {
     margin: 0;
     font-size: 1.125rem;
     font-weight: 600;
     line-height: 1.35;
     overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .note-description {

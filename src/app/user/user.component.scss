@@ -277,6 +277,12 @@ mat-card.profile-info-card {
         flex-shrink: 0;
         opacity: 0.7;
     }
+
+    /* Istituto (100) e corso (80) possono andare a capo: il testo resta nella colonna */
+    > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
 }
 
 .edit-fields-grid {

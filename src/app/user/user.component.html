@@ -225,7 +225,7 @@
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript">
-        <input matInput #subjectRef (input)="updateCharCount('subject', subjectRef.value)" maxlength="40"
+        <input matInput #subjectRef (input)="updateCharCount('subject', subjectRef.value)" maxlength="80"
           [placeholder]="this.translator.t(subjectLabelKey)"
           [value]="$safeNavigationMigration(userInfo?.subject)">
       </mat-form-field>
@@ -238,7 +238,7 @@
       </div>
 
       <mat-form-field appearance="fill" class="modern-field no-subscript">
-        <input matInput #schoolRef (input)="updateCharCount('school', schoolRef.value)" maxlength="40"
+        <input matInput #schoolRef (input)="updateCharCount('school', schoolRef.value)" maxlength="100"
           [placeholder]="this.translator.t('profileInstitute')"
           [value]="$safeNavigationMigration(userInfo?.school)">
       </mat-form-field>

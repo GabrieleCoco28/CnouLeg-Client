@@ -203,7 +203,7 @@
                                     <span class="char-counter">{{schoolRef.value.trim().length}}/{{schoolRef.maxLength}}</span>
                                 </div>
                                 <mat-form-field appearance="fill" class="modern-field no-subscript">
-                                    <input matInput #schoolRef maxlength="40" [placeholder]="translator.t('profileInstitute')">
+                                    <input matInput #schoolRef maxlength="100" [placeholder]="translator.t('profileInstitute')">
                                 </mat-form-field>
                             </div>
 
@@ -213,7 +213,7 @@
                                     <span class="char-counter">{{subjectRef.value.trim().length}}/{{subjectRef.maxLength}}</span>
                                 </div>
                                 <mat-form-field appearance="fill" class="modern-field no-subscript">
-                                    <input matInput #subjectRef maxlength="40" [placeholder]="translator.t(subjectLabelKey)">
+                                    <input matInput #subjectRef maxlength="80" [placeholder]="translator.t(subjectLabelKey)">
                                 </mat-form-field>
                             </div>
                         </div>
