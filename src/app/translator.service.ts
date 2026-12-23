@@ -1358,6 +1358,14 @@ export class TranslatorService {
       it: 'Apri originale',
       en: 'Open original',
     },
+    viewerDownload: {
+      it: 'Scarica',
+      en: 'Download',
+    },
+    viewerDownloadError: {
+      it: "Download non riuscito. Riprova, oppure apri l'originale.",
+      en: 'Download failed. Try again, or open the original.',
+    },
     viewerLoadError: {
       it: 'Impossibile caricare il file',
       en: 'Unable to load the file',

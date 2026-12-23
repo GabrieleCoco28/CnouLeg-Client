@@ -209,6 +209,30 @@ video.viewer-media {
     --mat-progress-spinner-active-indicator-color: rgba(255, 255, 255, 0.7);
 }
 
+/* Download in corso, al posto dell'icona del pulsante */
+.viewer-btn-spinner {
+    --mat-progress-spinner-active-indicator-color: currentColor;
+}
+
+/* Download non riuscito: in basso al centro, sopra le foto, visibile anche a schermo intero */
+.viewer-notice {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    z-index: 5;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: rgba(32, 33, 36, 0.92);
+    color: #fff;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    text-align: center;
+    pointer-events: none;
+}
+
 .viewer-state {
     display: flex;
     flex-direction: column;

@@ -12,6 +12,16 @@
     </div>
 
     <div class="viewer-actions">
+      <!-- Scarica col nome del file (anche se sta sul dominio dell'API): vedi download() -->
+      <button mat-icon-button class="viewer-btn" type="button" (click)="download()"
+        [disabled]="failed.has(index)" [attr.aria-busy]="downloading"
+        [matTooltip]="translator.t('viewerDownload')" [attr.aria-label]="translator.t('viewerDownload')">
+        @if (downloading) {
+        <mat-spinner class="viewer-btn-spinner" diameter="20" strokeWidth="2.5"></mat-spinner>
+        } @else {
+        <mat-icon class="material-symbols-rounded">download</mat-icon>
+        }
+      </button>
       <a mat-icon-button class="viewer-btn" [href]="current?.url" target="_blank" rel="noopener"
         [matTooltip]="translator.t('viewerOpenOriginal')" [attr.aria-label]="translator.t('viewerOpenOriginal')">
         <mat-icon class="material-symbols-rounded">open_in_new</mat-icon>
@@ -29,6 +39,11 @@
       </button>
     </div>
   </header>
+
+  <!-- Dentro il viewer e non in una snackbar: a schermo intero si vede solo il viewer -->
+  @if (downloadFailed) {
+  <div class="viewer-notice" role="status">{{translator.t('viewerDownloadError')}}</div>
+  }
 
   <!-- Elementi: scorrimento orizzontale nativo con aggancio -->
   <div class="viewer-track" #track (scroll)="onScroll()" (wheel)="onWheel($event)">

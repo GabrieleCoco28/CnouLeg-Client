@@ -26,6 +26,30 @@ export interface MediaViewerData {
   index: number;
 }
 
+/** Estensione da aggiungere al nome scaricato se non ce l'ha, in base al tipo del file */
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+  'image/svg+xml': 'svg',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+};
+
+/** Per quanto resta visibile l'avviso di download non riuscito */
+const DOWNLOAD_NOTICE_MS = 4000;
+
+/** Nome del file scaricato: quello mostrato, senza cartelle, con l'estensione se manca */
+export function downloadFileName(name: string, mimeType: string): string {
+  const base = (name.split(/[\\/]/).pop() ?? '').trim() || 'cnouleg';
+  if (/\.[a-z0-9]{2,5}$/i.test(base)) return base;
+  const extension = EXTENSIONS[mimeType.split(';')[0].trim().toLowerCase()];
+  return extension ? `${base}.${extension}` : base;
+}
+
 /** Marca la voce di cronologia aggiunta all'apertura, così "indietro" chiude il viewer */
 const HISTORY_FLAG = 'mediaViewer';
 
@@ -103,6 +127,12 @@ export class MediaViewerComponent implements AfterViewInit, OnDestroy {
   private closedByHistory = false;
   private keySub?: Subscription;
 
+  /** Download in corso: spinner al posto dell'icona */
+  downloading = false;
+  /** Download non riuscito: avviso dentro il viewer per qualche secondo */
+  downloadFailed = false;
+  private downloadNoticeTimer?: ReturnType<typeof setTimeout>;
+
   constructor(
     @Inject(MAT_DIALOG_DATA) data: MediaViewerData,
     private dialogRef: MatDialogRef<MediaViewerComponent>,
@@ -115,6 +145,43 @@ export class MediaViewerComponent implements AfterViewInit, OnDestroy {
     history.pushState({ ...(history.state ?? {}), [HISTORY_FLAG]: true }, '');
 
     this.keySub = dialogRef.keydownEvents().subscribe((e) => this.onKeydown(e));
+  }
+
+  /**
+   * Scarica l'elemento mostrato. Il file sta sul dominio dell'API, dove l'attributo
+   * download di un link viene ignorato (il browser aprirebbe la foto o il video): lo si
+   * legge con fetch (il server risponde con CORS aperto) e lo si salva da un URL locale,
+   * col suo nome. Vale anche per gli URL blob: dell'editor.
+   */
+  async download(): Promise<void> {
+    const item = this.current;
+    if (!item || this.downloading) return;
+    this.downloading = true;
+    this.downloadFailed = false;
+    clearTimeout(this.downloadNoticeTimer);
+    try {
+      const response = await fetch(item.url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = downloadFileName(item.name, blob.type);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // Il browser ha già preso il file: l'URL locale si libera poco dopo
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    } catch {
+      this.downloadFailed = true;
+      this.downloadNoticeTimer = setTimeout(() => {
+        this.downloadFailed = false;
+        this.cdr.markForCheck();
+      }, DOWNLOAD_NOTICE_MS);
+    } finally {
+      this.downloading = false;
+      this.cdr.markForCheck();
+    }
   }
 
   /** Apre il viewer in un dialog a schermo pieno */
@@ -165,6 +232,7 @@ export class MediaViewerComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.downloadNoticeTimer);
     this.removeListeners.forEach((remove) => remove());
     clearTimeout(this.singleTapTimer);
     clearTimeout(this.zoomAnimationTimer);
