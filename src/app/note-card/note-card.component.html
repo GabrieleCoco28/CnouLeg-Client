@@ -27,7 +27,15 @@
   <div [class]="'note-card-body _id' + note._id">
     <h2 class="note-title">{{note.title}}</h2>
     @if (note.description) {
-    <p class="note-description">{{note.description}}</p>
+    <p #description class="note-description" [class.is-expanded]="descriptionExpanded"
+      [id]="'note-description-' + note._id">{{note.description}}</p>
+    <!-- Solo se il testo supera le 3 righe; non apre la nota (vedi toggleDescription) -->
+    @if (descriptionOverflows || descriptionExpanded) {
+    <button type="button" class="description-toggle" (click)="toggleDescription($event)"
+      [attr.aria-expanded]="descriptionExpanded" [attr.aria-controls]="'note-description-' + note._id">
+      {{translator.t(descriptionExpanded ? 'showLess' : 'descriptionShowAll')}}
+    </button>
+    }
     }
   </div>
 

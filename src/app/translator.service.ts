@@ -1899,6 +1899,10 @@ export class TranslatorService {
       it: "Mostra meno",
       en: "Show less",
     },
+    descriptionShowAll: {
+      it: "Mostra tutto",
+      en: "Show more",
+    },
     cannotModerate: {
       it: "Non puoi moderare questo contenuto: è tuo o di chi ha un ruolo uguale o superiore al tuo.",
       en: "You can't moderate this content: it's yours or belongs to someone with an equal or higher role.",

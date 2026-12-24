@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  NgZone,
+  OnDestroy,
+  Output,
+  ViewChild,
+} from '@angular/core';
 import { Note, avatarBackground } from '../cnou-leg-api.service';
 import { TranslatorService } from '../translator.service';
 
@@ -19,7 +29,7 @@ export interface NoteCardChipFilter {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class NoteCardComponent {
+export class NoteCardComponent implements OnDestroy {
   @Input({ required: true }) note!: Note;
   /** Nome dell'autore (se omesso si usa note.author_name) */
   @Input() authorName?: string;
@@ -36,7 +46,53 @@ export class NoteCardComponent {
   /** Immagine dell'autore con la sagoma sotto, se non si carica */
   readonly avatarBackground = avatarBackground;
 
-  constructor(public translator: TranslatorService) {}
+  /** Descrizione aperta per intero */
+  descriptionExpanded = false;
+  /** La descrizione supera le righe mostrate da chiusa: serve il pulsante */
+  descriptionOverflows = false;
+
+  private descriptionEl?: HTMLElement;
+  private resizeObserver?: ResizeObserver;
+
+  constructor(public translator: TranslatorService, private zone: NgZone) {}
+
+  /**
+   * Da chiusa la descrizione mostra 3 righe (vedi lo scss). Se ne ha di più compare
+   * "Mostra tutto": lo si ricontrolla quando cambia la sua dimensione, cioè al primo
+   * disegno, con un testo diverso o con la finestra più stretta o più larga.
+   */
+  @ViewChild('description') set descriptionRef(ref: ElementRef<HTMLElement> | undefined) {
+    this.resizeObserver?.disconnect();
+    this.descriptionEl = ref?.nativeElement;
+    if (!this.descriptionEl || typeof ResizeObserver === 'undefined') return;
+    // ResizeObserver lavora fuori da Angular: measure() rientra solo se qualcosa cambia
+    this.resizeObserver = new ResizeObserver(() => this.measureDescription());
+    this.resizeObserver.observe(this.descriptionEl);
+  }
+
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+  }
+
+  /** Apre o chiude la descrizione senza aprire la nota (la card intera è un link) */
+  toggleDescription(e: Event): void {
+    e.stopPropagation();
+    e.preventDefault();
+    this.descriptionExpanded = !this.descriptionExpanded;
+    if (this.descriptionExpanded) return;
+    // Richiusa: se l'inizio della card è salito sopra lo schermo, ci si torna
+    const card = this.descriptionEl?.closest('article');
+    if (card && card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'start' });
+  }
+
+  private measureDescription(): void {
+    const el = this.descriptionEl;
+    if (!el || this.descriptionExpanded) return;
+    const overflows = el.scrollHeight > el.clientHeight + 1;
+    if (overflows !== this.descriptionOverflows) {
+      this.zone.run(() => (this.descriptionOverflows = overflows));
+    }
+  }
 
   get hasRatings(): boolean {
     return (this.note.no_of_ratings ?? 0) > 0 || this.note.avg_rating > 0;

@@ -164,6 +164,8 @@ body.light-theme {
   --app-text: #1a1b1f;
   /* Stelle delle valutazioni: il colore primario del tema (azure 40, come i pulsanti pieni) */
   --rating-color: #005cbb;
+  /* Colore principale per testi cliccabili (es. "Mostra tutto" nelle card) */
+  --app-primary: #005cbb;
   background-color: var(--app-bg);
   color: var(--app-text);
 
@@ -238,6 +240,8 @@ body.dark-theme {
   --app-text: gainsboro;
   /* Stelle delle valutazioni: il colore primario del tema (azure 80, come i pulsanti pieni) */
   --rating-color: #abc7ff;
+  /* Colore principale per testi cliccabili (es. "Mostra tutto" nelle card) */
+  --app-primary: #abc7ff;
   background-color: var(--app-bg);
   color: var(--app-text);
 

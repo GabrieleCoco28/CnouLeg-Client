@@ -101,8 +101,8 @@
     overflow: hidden;
 }
 
-/* Descrizione intera (fino a 500 caratteri), con gli a capo dell'autore: serve a capire
-   di cosa parla l'appunto prima di aprirlo, tagliata perderebbe la sua utilità */
+/* Descrizione (fino a 500 caratteri) con gli a capo dell'autore: da chiusa 3 righe,
+   "Mostra tutto" la apre per intero senza aprire l'appunto */
 .note-description {
     margin: 0.35rem 0 0;
     font-size: 0.925rem;
@@ -110,6 +110,37 @@
     opacity: 0.72;
     white-space: pre-line;
     overflow-wrap: anywhere;
+
+    &:not(.is-expanded) {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+}
+
+/* Pulsante testuale sotto la descrizione, nel colore principale del tema */
+.description-toggle {
+    margin: 0.15rem 0 0;
+    padding: 0.2rem 0;
+    border: none;
+    background: none;
+    color: var(--app-primary);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
 }
 
 /* Footer con divisore, tag e voto */
