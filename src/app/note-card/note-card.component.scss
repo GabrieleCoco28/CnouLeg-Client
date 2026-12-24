@@ -101,16 +101,14 @@
     overflow: hidden;
 }
 
+/* Descrizione intera (fino a 500 caratteri), con gli a capo dell'autore: serve a capire
+   di cosa parla l'appunto prima di aprirlo, tagliata perderebbe la sua utilità */
 .note-description {
     margin: 0.35rem 0 0;
     font-size: 0.925rem;
     line-height: 1.5;
     opacity: 0.72;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    white-space: pre-line;
     overflow-wrap: anywhere;
 }
 
