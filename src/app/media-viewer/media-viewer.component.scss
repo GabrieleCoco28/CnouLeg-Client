@@ -212,6 +212,10 @@ video.viewer-media {
 /* Download in corso, al posto dell'icona del pulsante */
 .viewer-btn-spinner {
     --mat-progress-spinner-active-indicator-color: currentColor;
+    /* Il pulsante dà 24px a ogni svg che contiene: i cerchi dello spinner (20px)
+       uscivano dal riquadro e giravano fuori centro. Con 100% tornano alla misura
+       dello spinner, come fuori dai pulsanti */
+    --mat-icon-button-icon-size: 100%;
 }
 
 /* Download non riuscito: in basso al centro, sopra le foto, visibile anche a schermo intero */
