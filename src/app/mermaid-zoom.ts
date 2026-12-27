@@ -227,6 +227,7 @@ class DiagramZoom {
   /**
    * Riquadro abbastanza alto da poter ingrandire anche i diagrammi larghi e bassi:
    * alto come il diagramma alla larghezza leggibile, al massimo MAX_BOX_HEIGHT e il 60% dello schermo.
+   * Mai più basso dei pulsanti dello zoom, che altrimenti il riquadro taglierebbe.
    * Il diagramma resta centrato in verticale (vedi _markdown-content.scss)
    */
   private updateMinHeight(): void {
@@ -236,7 +237,10 @@ class DiagramZoom {
     const target = Math.min(readable, MAX_BOX_HEIGHT, window.innerHeight * 0.6);
     const style = getComputedStyle(this.viewport);
     const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-    const minHeight = target > fitted + 1 ? `${Math.round(target + padding)}px` : '';
+    // Pulsanti con lo stesso margine sopra e sotto (0 in stampa, dove sono nascosti)
+    const controls = this.controls.offsetHeight + 2 * this.controls.offsetTop;
+    const height = Math.max(target > fitted + 1 ? target + padding : 0, controls);
+    const minHeight = height > fitted + padding + 1 ? `${Math.round(height)}px` : '';
     if (this.viewport.style.minHeight !== minHeight) this.viewport.style.minHeight = minHeight;
   }
 
