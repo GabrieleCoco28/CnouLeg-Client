@@ -1720,7 +1720,8 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
   onMarkdownDragOver(event: DragEvent) {
     const types = event.dataTransfer?.types ?? [];
-    const accepted = types.includes(ATTACHMENT_DRAG_TYPE) || (types.includes('Files') && this.canInsertImageFiles);
+    // File dal dispositivo: immagini da inserire, o un documento da convertire
+    const accepted = types.includes(ATTACHMENT_DRAG_TYPE) || types.includes('Files');
     if (!accepted) return;
     event.preventDefault();
     event.dataTransfer!.dropEffect = 'copy';
@@ -1735,8 +1736,10 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
-   * File dal dispositivo o allegati della nota trascinati nel testo: vanno
-   * dove sono stati lasciati, se il browser sa dirlo
+   * File dal dispositivo o allegati della nota trascinati nel testo: le immagini
+   * vanno dove sono state lasciate, se il browser sa dirlo. I documenti (come
+   * "Carica documento") e i file Markdown vengono convertiti e aggiunti in fondo,
+   * uno dopo l'altro; un PDF solo da solo, perché Gemini può metterci un minuto
    */
   onMarkdownDrop(event: DragEvent) {
     this.textDropActive = false;
@@ -1747,9 +1750,29 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
       return;
     }
     const files = Array.from(event.dataTransfer?.files ?? []);
-    if (!files.length || !this.canInsertImageFiles) return;
+    if (!files.length) return;
+    // Il browser aprirebbe il file al posto dell'editor
     event.preventDefault();
-    this.insertImageFiles(files, '', this.textRangeAt(event.clientX, event.clientY));
+    const imports = files.filter((file) => DOCUMENT_EXTENSIONS.test(file.name) || MARKDOWN_EXTENSIONS.test(file.name));
+    if (imports.length > 1 && imports.some((file) => PDF_EXTENSION.test(file.name))) {
+      this.showSnack('dropOnePdf');
+      return;
+    }
+    // Le immagini lasciate insieme ai documenti vanno comunque nel testo
+    const images = files.filter((file) => !imports.includes(file));
+    if (images.length && this.canInsertImageFiles) {
+      this.insertImageFiles(images, '', this.textRangeAt(event.clientX, event.clientY));
+    }
+    if (imports.length) this.importFiles(imports);
+  }
+
+  /** Documenti e file Markdown trascinati insieme: uno dopo l'altro, nell'ordine */
+  private async importFiles(files: File[]): Promise<void> {
+    for (const file of files) {
+      if (MARKDOWN_EXTENSIONS.test(file.name)) await this.importMarkdownFile(file);
+      // Senza accesso è inutile continuare: il dialog è già aperto
+      else if (!(await this.importDocument(file))) return;
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -2462,11 +2485,14 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
    * Legge il file Markdown scelto e ne aggiunge il contenuto all'editor.
    * Se il titolo è ancora vuoto, lo ricava dal nome del file.
    */
-  async onMarkdownFileSelected(event: Event): Promise<void> {
+  onMarkdownFileSelected(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
+    if (file) this.importMarkdownFile(file);
+  }
 
-    if (!/\.(md|markdown|mdown|txt)$/i.test(file.name)) {
+  /** File Markdown scelto o trascinato nel testo: il contenuto va in fondo */
+  private async importMarkdownFile(file: File): Promise<void> {
+    if (!MARKDOWN_EXTENSIONS.test(file.name)) {
       console.warn('The file selected is not a Markdown file.');
       return;
     }
@@ -2492,46 +2518,57 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
    */
   onDocumentFileSelected(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
+    if (file) this.importDocument(file);
+  }
 
+  /**
+   * Documento scelto o trascinato nel testo: lo converte l'API. Finisce quando
+   * la conversione è finita (riuscita o no): false se serve prima l'accesso
+   */
+  private importDocument(file: File): Promise<boolean> {
     if (!DOCUMENT_EXTENSIONS.test(file.name)) {
       this.showSnack('documentUnsupported');
-      return;
+      return Promise.resolve(true);
     }
-    const isPdf = /\.pdf$/i.test(file.name);
+    const isPdf = PDF_EXTENSION.test(file.name);
     if (file.size > (isPdf ? PDF_MAX_BYTES : DOCUMENT_MAX_BYTES)) {
       this.showSnack(isPdf ? 'pdfTooLarge' : 'documentTooLarge');
-      return;
+      return Promise.resolve(true);
     }
     // L'endpoint richiede l'accesso: meglio chiederlo prima di caricare il file
     if (!localStorage.getItem('access_token')) {
       this.dialog.open(AccessDialogComponent);
-      return;
+      return Promise.resolve(false);
     }
 
     this.showSpinner(isPdf ? 'pdfConverting' : '');
-    this.cnoulegAPIService.convertDocument(file).subscribe({
-      next: (res) => {
-        this.hideSpinner();
-        const markdown = stripLocalImages(res?.response ?? '');
-        if (!markdown) {
-          this.showSnack('documentEmpty');
-          return;
-        }
-        this.appendMarkdown(markdown);
-        this.fillTitleFromFileName(file.name);
-      },
-      // Anche gli errori di Gemini sui PDF (HTTP 200 con l'errore nel corpo)
-      // arrivano qui: l'intercettore li trasforma in errori con il loro status
-      error: (err) => {
-        this.hideSpinner();
-        if (isAuthError(err)) {
-          this.dialog.open(AccessDialogComponent);
-          return;
-        }
-        console.error('Document conversion error:', err);
-        this.showDocumentError(err, isPdf);
-      },
+    return new Promise((resolve) => {
+      this.cnoulegAPIService.convertDocument(file).subscribe({
+        next: (res) => {
+          this.hideSpinner();
+          const markdown = stripLocalImages(res?.response ?? '');
+          if (!markdown) {
+            this.showSnack('documentEmpty');
+          } else {
+            this.appendMarkdown(markdown);
+            this.fillTitleFromFileName(file.name);
+          }
+          resolve(true);
+        },
+        // Anche gli errori di Gemini sui PDF (HTTP 200 con l'errore nel corpo)
+        // arrivano qui: l'intercettore li trasforma in errori con il loro status
+        error: (err) => {
+          this.hideSpinner();
+          if (isAuthError(err)) {
+            this.dialog.open(AccessDialogComponent);
+            resolve(false);
+            return;
+          }
+          console.error('Document conversion error:', err);
+          this.showDocumentError(err, isPdf);
+          resolve(true);
+        },
+      });
     });
   }
 
@@ -2609,6 +2646,9 @@ export class MarkdownEditorComponent implements AfterViewInit, OnDestroy {
 
 /** Documenti convertibili dall'API: Gemini per i PDF, il server per CSV e TSV, pandoc per gli altri */
 const DOCUMENT_EXTENSIONS = /\.(pdf|docx|odt|rtf|epub|xlsx|csv|tsv|pptx|ipynb|tex|typ)$/i;
+const PDF_EXTENSION = /\.pdf$/i;
+/** File Markdown (o di testo) da importare così come sono */
+const MARKDOWN_EXTENSIONS = /\.(md|markdown|mdown|txt)$/i;
 /** Limite dell'API per un documento */
 const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
 /** Limite dell'API per un PDF (inviato a Gemini in base64); le pagine le controlla il server */

@@ -10,9 +10,11 @@ import {
   QueryList,
   ViewChild,
   ViewChildren,
+  inject,
 } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { Subscription } from 'rxjs';
+import { Router, Scroll } from '@angular/router';
+import { Subscription, filter, take } from 'rxjs';
 import { TranslatorService } from '../translator.service';
 
 export interface MediaItem {
@@ -125,6 +127,9 @@ export class MediaViewerComponent implements AfterViewInit, OnDestroy {
   private scrollTarget: number | null = null;
   private scrollTargetTimer?: ReturnType<typeof setTimeout>;
   private closedByHistory = false;
+  /** Posizione della pagina sotto il viewer, presa all'apertura (vedi keepPageScroll) */
+  private pageScrollY = 0;
+  private readonly router = inject(Router);
   private keySub?: Subscription;
 
   /** Download in corso: spinner al posto dell'icona */
@@ -186,7 +191,9 @@ export class MediaViewerComponent implements AfterViewInit, OnDestroy {
 
   /** Apre il viewer in un dialog a schermo pieno */
   static open(dialog: MatDialog, data: MediaViewerData): MatDialogRef<MediaViewerComponent> {
-    return dialog.open(MediaViewerComponent, {
+    // Letta prima dell'apertura: col dialog aperto la pagina è bloccata e scrollY vale 0
+    const pageScrollY = window.scrollY;
+    const ref = dialog.open(MediaViewerComponent, {
       data,
       panelClass: 'media-viewer-panel',
       backdropClass: 'media-viewer-backdrop',
@@ -198,6 +205,8 @@ export class MediaViewerComponent implements AfterViewInit, OnDestroy {
       restoreFocus: true,
       closeOnNavigation: false,
     });
+    ref.componentInstance.pageScrollY = pageScrollY;
+    return ref;
   }
 
   get current(): MediaItem | undefined {
@@ -242,10 +251,25 @@ export class MediaViewerComponent implements AfterViewInit, OnDestroy {
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
+    this.keepPageScroll();
     // Chiuso con X/Esc/click fuori: si toglie la voce di cronologia aggiunta all'apertura
     if (!this.closedByHistory && history.state?.[HISTORY_FLAG]) {
       history.back();
     }
+  }
+
+  /**
+   * Chiudendo, la voce di cronologia del viewer se ne va (Indietro del browser o
+   * history.back()): il router lo vede come un ritorno allo stesso indirizzo e, con
+   * scrollPositionRestoration 'top', porterebbe la pagina in cima. Dopo il suo
+   * scroll (microtask: prima che la pagina venga disegnata) la si rimette dov'era.
+   */
+  private keepPageScroll(): void {
+    const top = this.pageScrollY;
+    const sub = this.router.events
+      .pipe(filter((e): e is Scroll => e instanceof Scroll), take(1))
+      .subscribe(() => queueMicrotask(() => window.scrollTo({ top, behavior: 'instant' })));
+    setTimeout(() => sub.unsubscribe(), 1000);
   }
 
   // ---------------------------------------------------------------- navigazione

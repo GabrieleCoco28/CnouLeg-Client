@@ -32,11 +32,16 @@
     </header>
 
     <!-- Contenuto Markdown -->
+    <!-- Il markdown nasce quando la nota è arrivata: ngx-markdown non annulla un rendering
+      già partito, e quello vuoto iniziale (lento al primo caricamento di KaTeX) poteva
+      finire dopo quello con il testo e lasciare la nota vuota -->
     <article class="note-content">
+      @if (noteInfo._id) {
       <markdown #markdownContainer mermaid lineNumbers [mermaidOptions]="mermaidOptions" emoji katex clipboard
         (ready)="renderKatex()" [clipboardButtonComponent]="copyComponent"
         [data]="formatMarkdown(noteInfo.markdown)" class="md">
       </markdown>
+      }
     </article>
 
     <!-- Allegati: Immagini -->

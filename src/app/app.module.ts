@@ -81,6 +81,8 @@ import { TruncateName } from './truncate-name-pipe';
 import { NumberSuffixPipe } from './number-suffix-pipe';
 
 import { MomentDateAdapter } from '@angular/material-moment-adapter';
+// Nomi italiani di mesi e giorni per il calendario (moment ha solo l'inglese di serie)
+import 'moment/locale/it';
 import { MY_FORMATS } from './cnou-leg-api.service';
 import { JwtInterceptorService } from './jwt-interceptor.service';
 import { ApiErrorInterceptor } from './api-error.interceptor';
@@ -204,6 +206,12 @@ import { MatRadioModule } from '@angular/material/radio';
                     intl.editableLabel = translator.t('stepEditable');
                     return intl;
                 },
+                deps: [TranslatorService],
+            },
+            // Calendario nella lingua del sito: mesi e giorni della settimana
+            {
+                provide: MAT_DATE_LOCALE,
+                useFactory: (translator: TranslatorService) => translator.getLanguage(),
                 deps: [TranslatorService],
             },
             {

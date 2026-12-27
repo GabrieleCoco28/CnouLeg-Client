@@ -878,6 +878,10 @@ export class TranslatorService {
       it: 'PDF (max 10 pagine), Word, Excel, CSV, PowerPoint, LibreOffice, RTF, ePub, Jupyter, LaTeX o Typst, convertito in Markdown',
       en: 'PDF (up to 10 pages), Word, Excel, CSV, PowerPoint, LibreOffice, RTF, ePub, Jupyter, LaTeX or Typst, converted to Markdown',
     },
+    dropOnePdf: {
+      it: 'I PDF si convertono uno alla volta: trascinane uno solo',
+      en: 'PDFs are converted one at a time: drop just one',
+    },
     documentUnsupported: {
       it: 'Formato non supportato: usa .pdf, .docx, .odt, .rtf, .epub, .xlsx, .csv, .tsv, .pptx, .ipynb, .tex o .typ.',
       en: 'Unsupported format: use .pdf, .docx, .odt, .rtf, .epub, .xlsx, .csv, .tsv, .pptx, .ipynb, .tex or .typ.',
@@ -1015,8 +1019,8 @@ export class TranslatorService {
       en: 'Import a .md or .txt file',
     },
     writeHerePlaceholder: {
-      it: 'Scrivi qui il tuo appunto in Markdown…',
-      en: 'Write your note here in Markdown…',
+      it: 'Scrivi qui il tuo appunto in Markdown, o trascina qui i documenti da convertire…',
+      en: 'Write your note here in Markdown, or drop documents here to convert them…',
     },
     startWritingOr: {
       it: 'Inizia a scrivere oppure:',
